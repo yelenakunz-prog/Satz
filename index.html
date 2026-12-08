@@ -112,7 +112,7 @@ const allDrinks=()=>[...(S.foods||[]).filter(f=>f[7]===1).map(f=>[f[0],f[1],f[2]
 let dp=null;
 function drinkInfo(){const x=allDrinks().find(d=>d[0]===dp.n);if(!x)return '';const k=x[1]*dp.ml/100;return (k>=1?Math.round(k)+' kcal, '+Math.round(x[3]*dp.ml/100)+' g Zucker/KH. ':'Ohne Kalorien. ')+(x[5]?'Zählt zum Trinken.':'Zählt nicht zum Trinken.')}
 function addDrink(k,n,ml){const x=allDrinks().find(d=>d[0]===n);if(!x||!(ml>0))return;const D=day(k),id=Date.now();D.drinks=D.drinks||[];D.drinks.push({id,n,ml,w:x[5]?ml:0});D.water+=x[5]?ml:0;
-if(x[1]*ml/100>=1){const f=v=>Math.round(v*ml/10)/10;D.food.push({id,n,g:ml,kcal:f(x[1]),p:f(x[2]),c:f(x[3]),f:f(x[4]),m:'Getränke'})}}
+if(x[1]*ml/100>=1){const f=v=>Math.round(v*ml/10)/10;D.food.push({id,n,g:ml,ml:1,kcal:f(x[1]),p:f(x[2]),c:f(x[3]),f:f(x[4]),zu:f(x[3]),m:'Getränke'})}}
 const peek=k=>Object.assign(DEF(),S.days[k]||{});
 const fmtD=ms=>{const d=new Date(ms);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'};
 const fmtW=w=>w==null?'BW':(+w).toString().replace('.',',');
@@ -172,7 +172,7 @@ ${skinHTML(D)}
 <div class="card"><h2>Erholung</h2><div class="row sb" style="margin-bottom:8px"><span>Sauna-Gänge</span><div class="dots">${[1,2,3].map(i=>`<button data-sauna="${i}" class="${D.sauna===i?'on':''}">${i}</button>`).join('')}</div></div>
 <div class="row sb" style="margin-bottom:8px"><span>Sauna-Timer</span><button data-sa="1">Starten</button></div>
 <div class="row sb"><span>Spagat-Routine</span><div class="row"><button data-rt="1">Starten</button><button class="ck ${D.str?'ok':''}" id="str" style="width:52px" aria-label="Dehnen erledigt">✓</button></div></div></div>
-<div class="card"><div class="row sb"><h2 style="margin:0">Körper</h2><button id="hpaste" style="min-height:36px">Aus Health einfügen</button></div><p id="hmsg" class="mute" style="margin:6px 0">${esc(hMsg)}</p>${WEEK[kd(sel).getDay()].includes('Wiegen')?'<p class="mute" style="margin-top:0">Heute wiegen: morgens, nüchtern, ohne Kleider.</p>':''}<div class="trio"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${wkg??''}"></label><label>Schlaf Std.<input id="sleep" inputmode="decimal" value="${esc(D.sleep)}"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${esc(D.rhr)}"></label></div></div>
+<div class="card"><div class="row sb"><h2 style="margin:0">Körper</h2><button id="hpaste" style="min-height:36px">Aus Health einfügen</button></div><p id="hmsg" class="mute" style="margin:6px 0">${esc(hMsg)}</p>${WEEK[kd(sel).getDay()].includes('Wiegen')?'<p class="mute" style="margin-top:0">Heute wiegen: morgens, nüchtern, ohne Kleider.</p>':''}${num(D.steps)!==''?`<p class="mute" style="margin:0 0 8px">${fmtN(num(D.steps))} Schritte${num(D.akcal)!==''?' · '+fmtN(num(D.akcal))+' aktive kcal':''}</p>`:''}<div class="trio"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${wkg??''}"></label><label>Schlaf Std.<input id="sleep" inputmode="decimal" value="${esc(D.sleep)}"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${esc(D.rhr)}"></label></div></div>
 <div class="card"><h2>Wohlbefinden</h2>${dots('en','Energie')}${dots('sl','Schlafqualität')}${dots('mo','Stimmung')}
 <div class="row" style="margin-top:10px">${TAGS.map(t=>`<button class="chip ${D.tags.includes(t)?'on':''}" data-tag="${t}">${t}</button>`).join('')}</div>
 <textarea id="note" rows="2" placeholder="Notiz zum Tag" style="margin-top:10px">${esc(D.note)}</textarea></div>
@@ -232,6 +232,9 @@ return `<h1>Verlauf</h1>${reviewHTML()}
 <div><span>Ruhepuls, Schnitt</span><span class="num">${avg(rh.slice(-14))}</span><div style="grid-column:1/-1">${spark(rh.slice(-30))}</div></div>
 ${ws.some(w=>w.fat)?`<div><span>Körperfett</span><span class="num">${fmtW(ws.filter(w=>w.fat).at(-1).fat)} %</span><div style="grid-column:1/-1">${spark(ws.filter(w=>w.fat).map(w=>w.fat))}</div></div>`:''}
 ${ws.some(w=>w.mus)?`<div><span>Muskelmasse</span><span class="num">${fmtW(ws.filter(w=>w.mus).at(-1).mus)} kg</span><div style="grid-column:1/-1">${spark(ws.filter(w=>w.mus).map(w=>w.mus))}</div></div>`:''}
+<div><span>Schritte, Schnitt</span><span class="num">${fmtN(+avg(dks.map(k=>num(S.days[k].steps)).filter(v=>v!=='').slice(-14)).replace(',','.')||0)}</span><div style="grid-column:1/-1">${spark(dks.map(k=>num(S.days[k].steps)).filter(v=>v!=='').slice(-30))}</div></div>
+<div><span>Aktive Kalorien, Schnitt</span><span class="num">${fmtN(+avg(dks.map(k=>num(S.days[k].akcal)).filter(v=>v!=='').slice(-14)).replace(',','.')||0)} kcal</span></div>
+${(S.vo2||[]).length?`<div><span>VO2max (Ausdauer)</span><span class="num">${fmtW(S.vo2.slice().sort((a,b)=>a.d.localeCompare(b.d)).at(-1).v)}</span></div>`:''}
 <div><span>HRV, Schnitt</span><span class="num">${avg(hv.slice(-14))} ms</span><div style="grid-column:1/-1">${spark(hv.slice(-30))}</div></div></div><p class="mute" style="margin-bottom:0">Schnitt der letzten 14 Einträge. Schlaf, Ruhepuls und HRV kommen per Apple-Health-Import (Daten) oder von Hand.</p></div>
 <div class="card"><h2>Zyklus und Kraft</h2>${cycleHTML()}</div>
 <div class="card"><h2>Zusammenhänge</h2>${ins}</div>`}
@@ -266,6 +269,11 @@ const FOODS=[["Haferflocken",370,13,59,7,"Portion",50],["Banane",95,1.1,21,.3,"S
 ["Gruyère",410,27,0,33,"Stück",30],["Mozzarella",254,18,1,19.5,"Kugel",125],["Feta",265,14,4,21,"Portion",50],["Hummus",280,7,13,22,"EL",20],
 ["Dunkle Schokolade 70%",580,8,35,42,"Reihe",20],["Milchschokolade",540,7,57,31,"Reihe",20],["Honig",304,.3,82,0,"TL",8],["Pizza Margherita",250,10,30,9,"Pizza",400],
 ["Orangensaft",45,.7,10,.2,"Glas",250],["Cola",42,0,10.6,0,"Dose",330],["Bier",43,.5,3.6,0,"Stange",300],["Wein",83,.1,2.6,0,"Glas",150]];
+/* Zucker und Ballaststoffe pro 100 g (Richtwerte) */
+const EXTRA={"Haferflocken":[1,10],"Banane":[17,2],"Apfel":[10,2.4],"Beeren (TK)":[5,4],"Orange":[9,2.2],"Magerquark":[4,0],"Skyr nature":[4,0],"Joghurt nature":[4.7,0],"Griechischer Joghurt 10%":[4,0],"Hüttenkäse":[3,0],"Milch":[4.8,0],"Haferdrink":[4,.8],"Sojadrink":[.5,.5],"Ei":[.7,0],"Whey Protein":[5,0],
+"Linsen (gekocht)":[1.8,8],"Kichererbsen (gekocht)":[4.8,7.6],"Reis (gekocht)":[.1,.4],"Teigwaren (gekocht)":[.6,1.8],"Quinoa (gekocht)":[.9,2.8],"Kartoffeln (gekocht)":[.8,1.8],"Süsskartoffel (gekocht)":[6.5,3.3],"Pommes frites":[.3,3.8],"Vollkornbrot":[3,7],"Ruchbrot":[2,4],"Zopf":[5,2],"Knäckebrot":[2,15],"Reiswaffel":[.5,3],"Tortilla Wrap":[3,3],
+"Müesli":[15,7],"Granola":[20,6],"Cornflakes":[8,3],"Brokkoli":[1.7,2.6],"Gemüse gemischt":[3,3],"Salat":[1,1.3],"Tomate":[2.6,1.2],"Gurke":[1.7,.5],"Avocado":[.7,6.7],"Erdnussbutter":[6,6],"Mandeln":[4.4,12.5],"Nüsse gemischt":[4,7],"Hummus":[.5,6],"Dunkle Schokolade 70%":[24,11],"Milchschokolade":[55,2],"Honig":[82,0],"Pizza Margherita":[3,2],"Orangensaft":[9,.2],"Cola":[10.6,0],"Wein":[1,0]};
+const ext=it=>it[8]||(EXTRA[it[0]]?{zu:EXTRA[it[0]][0],fi:EXTRA[it[0]][1]}:{});
 const MEALS=['Frühstück','Mittag','Abend','Snack','Getränke'];
 const GOALS={cut:['Fett verlieren',-.15],recomp:['Recomp',-.05],bulk:['Aufbau',.07]};
 const ACTS=[[1.45,'4x pro Woche'],[1.55,'6x Gym'],[1.7,'6x Gym + viel zu Fuss']];
@@ -283,42 +291,50 @@ if(full.length>=10&&ws.length>=3&&ws.at(-1)[0]-ws[0][0]>=10){const mx=ws.reduce(
 const sl=ws.reduce((a,b)=>a+(b[0]-mx)*(b[1]-my),0)/ws.reduce((a,b)=>a+(b[0]-mx)**2,0);const ai=full.reduce((a,b)=>a+b,0)/full.length;
 tdee=Math.min(form*1.25,Math.max(form*.75,ai-sl*7700));src=`Aus deinen Daten der letzten 4 Wochen: ${full.length} geloggte Tage, Gewichtstrend ${(sl*7).toFixed(2).replace('.',',')} kg pro Woche.`}
 const kcal=Math.round(Math.max(bmr*1.1,tdee*(1+GOALS[N.goal][1]))/10)*10,p=Math.round(1.8*kg),f=Math.round(.9*kg),c=Math.max(0,Math.round((kcal-p*4-f*9)/4));return {kcal,p,c,f,tdee,src}}
-function flHTML(){if(pick){const [n,k,p,c,f,un,ug]=pick.f,g=pick.g||0,x=v=>v*g/100;
-return `<div style="margin-top:10px"><strong>${esc(n)}</strong><div class="mute">pro 100 g: ${k} kcal, ${fmtW(p)} g Protein</div>
-<div class="row" style="margin:8px 0"><input id="fg" inputmode="decimal" value="${g}" style="width:110px" aria-label="Menge in Gramm"><span>g</span>${un?[1,2].map(m=>`<button data-unit="${m}">${m} ${esc(un)} (${ug*m} g)</button>`).join(''):''}</div>
+function flHTML(){if(pick){const [n,k,p,c,f,un,ug]=pick.f,g=pick.g||0,x=v=>v*g/100,u=pick.dr?'ml':'g',E=ext(pick.f);
+return `<div style="margin-top:10px"><strong>${esc(n)}</strong><div class="mute">pro 100 ${u}: ${k} kcal, ${fmtW(p)} g Protein${E.zu!=null?', '+fmtW(E.zu)+' g Zucker':''}</div>
+<label class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="checkbox" id="fdr" style="width:auto" ${pick.dr?'checked':''}> Getränk, zählt zum Trinken</label>
+<div class="row" style="margin:8px 0"><input id="fg" inputmode="decimal" value="${g}" style="width:110px" aria-label="Menge"><span>${u}</span>${un&&ug?[1,2].map(m=>`<button data-unit="${m}">${m} ${esc(un)} (${ug*m} ${u})</button>`).join(''):''}</div>
 <div class="row">${MEALS.map(m=>`<button class="chip ${pick.m===m?'on':''}" data-meal="${m}">${m}</button>`).join('')}</div>
 <p id="fprev" class="mute">${fmtN(x(k))} kcal · ${fmtN(x(p))} g P · ${fmtN(x(c))} g KH · ${fmtN(x(f))} g F</p>
 <div class="row"><button class="pri" id="fadd">Hinzufügen</button><button id="fcancel">Abbrechen</button></div></div>`}
 const q=fq.trim().toLowerCase(),list=q?allFoods().filter(x=>x[0].toLowerCase().includes(q)).slice(0,12):S.recent.map(n=>allFoods().find(x=>x[0]===n)).filter(Boolean).slice(0,8);
 return (q?'':'<div class="mute" style="margin-top:8px">Zuletzt gegessen</div>')+(list.map(x=>`<button data-pk="${esc(x[0])}" style="display:block;width:100%;text-align:left;margin-top:6px">${esc(x[0])} <span class="mute">${x[1]} kcal/100 g</span></button>`).join('')||`<p class="mute">${q?'Nichts gefunden. Leg es unten als eigenes Lebensmittel an.':'Noch nichts. Such oben nach einem Lebensmittel.'}</p>`)}
+function detHTML(fd){const sum=q=>{const a=fd.filter(e=>e[q]!=null);return [a.reduce((s,e)=>s+e[q],0),a.length]};const n=fd.length;
+const rows=[['Zucker','zu','höchstens ca. 50 g, besser unter 25 g'],['Ballaststoffe','fi','Ziel ca. 30 g'],['Gesättigte Fettsäuren','sf','eher wenig'],['Salz','sa','höchstens ca. 5 g']];
+return `<div class="lst" style="margin-top:8px">${rows.map(([l,q,h])=>{const [v,c]=sum(q);return `<div><span>${l} <span class="mute">${h}</span></span><span class="num">${c?fmtW(Math.round(v*10)/10)+' g':'–'}</span>${c&&c<n?`<span class="mute" style="grid-column:1/-1;font-size:12px">aus ${c} von ${n} Einträgen</span>`:''}</div>`}).join('')}</div>
+<p class="mute" style="margin-bottom:0">Gescannte Produkte liefern alle Werte, eigene Lebensmittel die, die du einträgst, bei den Standard-Lebensmitteln sind Zucker und Ballaststoffe Richtwerte.</p>`}
 function vEssen(){const D=day(sel),T=tot(D.food),N=need(),isT=sel===today();
 const mb=(l,a,b,u)=>`<div style="margin-top:10px"><div class="row sb"><span>${l}</span><span class="num">${fmtN(a)} / ${fmtN(b)} ${u}</span></div><div class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></div></div>`;
 return `<div class="datebar"><button data-d="-1" aria-label="Tag zurück">‹</button><div style="text-align:center"><h1>Essen</h1><span class="mute">${label(sel)}, ${kd(sel).toLocaleDateString('de-CH',{day:'numeric',month:'long'})}</span></div><button data-d="1" aria-label="Tag vor" ${isT?'disabled style="opacity:.3"':''}>›</button></div>
 <div class="card"><div class="row sb"><span class="big" style="font-size:44px">${fmtN(T.kcal)}</span><span class="mute">von ${fmtN(N.kcal)} kcal<br>noch ${fmtN(Math.max(0,N.kcal-T.kcal))}</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,T.kcal/N.kcal*100)}%"></i></div>
-${mb('Protein',T.p,N.p,'g')}${mb('Kohlenhydrate',T.c,N.c,'g')}${mb('Fett',T.f,N.f,'g')}</div>
+${mb('Protein',T.p,N.p,'g')}${mb('Kohlenhydrate',T.c,N.c,'g')}${mb('Fett',T.f,N.f,'g')}
+<details style="margin-top:12px"><summary><strong>Details</strong> <span class="mute">Zucker, Ballaststoffe, Salz</span></summary>${detHTML(D.food)}</details></div>
 <div class="card"><h2>Hinzufügen</h2><input id="fq" placeholder="Lebensmittel suchen" value="${esc(fq)}" autocomplete="off"><div id="fl">${flHTML()}</div>${tplHTML()}${offHTML()}</div>
-${MEALS.map(m=>{const es=D.food.filter(e=>e.m===m);if(!es.length)return '';return `<div class="card"><div class="row sb"><h2 style="margin:0">${m}</h2><span class="mute">${fmtN(tot(es).kcal)} kcal</span></div><div class="lst" style="margin-top:8px">${es.map(e=>`<div><span>${esc(e.n)} <span class="mute">${fmtN(e.g)} g · ${fmtN(e.p)} g P</span></span><span class="row" style="flex-wrap:nowrap"><span class="num">${fmtN(e.kcal)} kcal</span><button data-fdel="${e.id}" aria-label="Entfernen" style="min-height:36px;padding:0 10px">×</button></span></div>`).join('')}</div>${m!=='Getränke'?`<button data-tsave="${m}" style="margin-top:10px">Als Vorlage speichern</button>`:''}</div>`}).join('')}
+${MEALS.map(m=>{const es=D.food.filter(e=>e.m===m);if(!es.length)return '';return `<div class="card"><div class="row sb"><h2 style="margin:0">${m}</h2><span class="mute">${fmtN(tot(es).kcal)} kcal</span></div><div class="lst" style="margin-top:8px">${es.map(e=>`<div><span>${esc(e.n)} <span class="mute">${fmtN(e.g)} ${e.ml||e.m==='Getränke'?'ml':'g'} · ${fmtN(e.p)} g P</span></span><span class="row" style="flex-wrap:nowrap"><span class="num">${fmtN(e.kcal)} kcal</span><button data-fdel="${e.id}" aria-label="Entfernen" style="min-height:36px;padding:0 10px">×</button></span></div>`).join('')}</div>${m!=='Getränke'?`<button data-tsave="${m}" style="margin-top:10px">Als Vorlage speichern</button>`:''}</div>`}).join('')}
 <details class="card"><summary><strong>Eigenes Lebensmittel</strong> <span class="mute">(Werte von der Verpackung, pro 100 g)</span></summary>
 <div style="display:grid;gap:8px;margin-top:10px"><input id="nn" placeholder="Name, z. B. Proteinriegel Migros"><div class="trio"><label>kcal<input id="nk" inputmode="decimal"></label><label>Protein g<input id="np" inputmode="decimal"></label><label>KH g<input id="nc" inputmode="decimal"></label></div>
-<div class="trio"><label>Fett g<input id="nf" inputmode="decimal"></label><label>Portion<input id="nu" placeholder="Riegel"></label><label>g pro Portion<input id="ng" inputmode="decimal"></label></div><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="ndr" style="width:auto"> Getränk (pro 100 ml, erscheint unter Trinken)</label><button id="fnew">Speichern</button><span id="fnm" class="mute"></span></div></details>
+<div class="trio"><label>Fett g<input id="nf" inputmode="decimal"></label><label>Portion<input id="nu" placeholder="Riegel"></label><label>g pro Portion<input id="ng" inputmode="decimal"></label></div><div class="trio"><label>Zucker g<input id="nz" inputmode="decimal"></label><label>Ballastst. g<input id="nb" inputmode="decimal"></label><label>Salz g<input id="ns" inputmode="decimal"></label></div><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="ndr" style="width:auto"> Getränk (pro 100 ml, erscheint unter Trinken)</label><button id="fnew">Speichern</button><span id="fnm" class="mute"></span></div></details>
 <div class="card"><h2>Dein Bedarf</h2><div class="row">${Object.entries(GOALS).map(([k,v])=>`<button class="chip ${S.nut.goal===k?'on':''}" data-goal="${k}">${v[0]}</button>`).join('')}</div>
 <div class="row" style="margin-top:8px">${ACTS.map(a=>`<button class="chip ${S.nut.act===a[0]?'on':''}" data-act="${a[0]}">${a[1]}</button>`).join('')}</div>
 <div class="trio" style="margin-top:10px"><label>Grösse cm<input id="ncm" inputmode="numeric" value="${S.nut.cm}"></label><label>Alter<input id="nage" inputmode="numeric" value="${S.nut.age}"></label><label>Gewicht<input disabled value="${fmtW(curW())} kg"></label></div>
 <p class="mute" style="margin-bottom:0">Erhaltungsbedarf ca. ${fmtN(N.tdee)} kcal. ${esc(N.src)} Protein 1,8 g pro kg Körpergewicht. Werte sind Richtwerte, für Verpackungen leg eigene Lebensmittel an.</p></div>`}
 app.addEventListener('click',e=>{if(view!=='essen')return;const b=e.target.closest('button');if(!b)return;
-if(b.dataset.pk!=null){const f=allFoods().find(x=>x[0]===b.dataset.pk);if(f)pick={f,g:f[6]||100,m:defMeal()}}
+if(b.dataset.pk!=null){const f=allFoods().find(x=>x[0]===b.dataset.pk);if(f)pick={f,g:f[6]||100,m:f[7]===1?'Getränke':defMeal(),dr:f[7]===1}}
 else if(b.dataset.unit)pick.g=pick.f[6]*+b.dataset.unit;
 else if(b.dataset.meal)pick.m=b.dataset.meal;
 else if(b.id==='fcancel')pick=null;
-else if(b.id==='fadd'){const g=num(document.getElementById('fg').value);if(!(g>0))return;const [n,k,p,c,f]=pick.f,x=v=>Math.round(v*g/10)/10;
-day(sel).food.push({id:Date.now(),n,g,kcal:x(k),p:x(p),c:x(c),f:x(f),m:pick.m});S.recent=[n,...S.recent.filter(r=>r!==n)].slice(0,12);pick=null;fq=''}
-else if(b.dataset.fdel){const D=day(sel);D.food=D.food.filter(x=>x.id!==+b.dataset.fdel)}
+else if(b.id==='fadd'){const g=num(document.getElementById('fg').value);if(!(g>0))return;const [n,k,p,c,f]=pick.f,x=v=>Math.round(v*g/10)/10,E=ext(pick.f),D=day(sel),id=Date.now(),e={id,n,g,kcal:x(k),p:x(p),c:x(c),f:x(f),m:pick.m};
+for(const q of ['zu','fi','sf','sa'])if(E[q]!=null)e[q]=Math.round(E[q]*g)/100;if(pick.dr){e.ml=1;D.drinks=D.drinks||[];D.drinks.push({id,n,ml:g,w:g});D.water+=g}
+D.food.push(e);S.recent=[n,...S.recent.filter(r=>r!==n)].slice(0,12);pick=null;fq=''}
+else if(b.dataset.fdel){const D=day(sel),id=+b.dataset.fdel,dr=(D.drinks||[]).find(x=>x.id===id);if(dr){D.water=Math.max(0,D.water-(dr.w||0));D.drinks=D.drinks.filter(x=>x.id!==id)}D.food=D.food.filter(x=>x.id!==id)}
 else if(b.id==='fnew'){const v=id=>num(document.getElementById(id).value),n=document.getElementById('nn').value.trim();if(!n||v('nk')===''){document.getElementById('fnm').textContent='Name und kcal fehlen.';return}
-S.foods=[[n,v('nk'),v('np')||0,v('nc')||0,v('nf')||0,document.getElementById('nu').value.trim(),v('ng')||0,document.getElementById('ndr').checked?1:0],...S.foods.filter(x=>x[0]!==n)];pick={f:S.foods[0],g:v('ng')||100,m:defMeal()}}
+S.foods=[[n,v('nk'),v('np')||0,v('nc')||0,v('nf')||0,document.getElementById('nu').value.trim(),v('ng')||0,document.getElementById('ndr').checked?1:0,{zu:v('nz')===''?undefined:v('nz'),fi:v('nb')===''?undefined:v('nb'),sa:v('ns')===''?undefined:v('ns')}],...S.foods.filter(x=>x[0]!==n)];pick={f:S.foods[0],g:v('ng')||100,m:S.foods[0][7]===1?'Getränke':defMeal(),dr:S.foods[0][7]===1}}
 else if(b.dataset.goal)S.nut.goal=b.dataset.goal;
 else if(b.dataset.act)S.nut.act=+b.dataset.act;
 else return;
 save();render()});
+app.addEventListener('change',e=>{if(view!=='essen'||e.target.id!=='fdr'||!pick)return;pick.dr=e.target.checked;pick.m=pick.dr?'Getränke':defMeal();pick.g=num(document.getElementById('fg').value)||pick.g;render()});
 app.addEventListener('input',e=>{if(view!=='essen')return;const t=e.target;
 if(t.id==='fq'){fq=t.value;pick=null;document.getElementById('fl').innerHTML=flHTML()}
 else if(t.id==='fg'&&pick){pick.g=num(t.value)||0;const [,k,p,c,f]=pick.f,x=v=>v*pick.g/100;document.getElementById('fprev').textContent=`${fmtN(x(k))} kcal · ${fmtN(x(p))} g P · ${fmtN(x(c))} g KH · ${fmtN(x(f))} g F`}
@@ -436,11 +452,12 @@ const HOSTED=/github\.io$/.test(location.hostname);
 let offRes=null,offMsg='';
 function offHTML(){if(!HOSTED)return '';return `<div class="row" style="margin-top:8px"><button id="offq">Online suchen (Open Food Facts)</button><button id="scan">Strichcode scannen</button></div><div id="reader" style="margin-top:8px"></div><p class="mute">${esc(offMsg)}</p>
 ${offRes?offRes.map((x,i)=>`<button data-off="${i}" style="display:block;width:100%;text-align:left;margin-top:6px">${esc(x[0])} <span class="mute">${x[1]} kcal/100 g</span></button>`).join(''):''}`}
-const offItem=p=>{const n=p.nutriments||{},k=n['energy-kcal_100g']??(n.energy_100g?n.energy_100g/4.184:null);if(k==null)return null;const r=v=>Math.round((+v||0)*10)/10;
-return [String((p.product_name||'Produkt')+(p.brands?' ('+String(p.brands).split(',')[0]+')':'')).slice(0,60),Math.round(k),r(n.proteins_100g),r(n.carbohydrates_100g),r(n.fat_100g),'',+String(p.serving_quantity||'').replace(',','.')||0]};
-async function offSearch(q){offMsg='Suche…';offRes=null;render();try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments,serving_quantity&search_terms='+encodeURIComponent(q));const j=await r.json();offRes=(j.products||[]).map(offItem).filter(Boolean);offMsg=offRes.length?'':'Nichts gefunden.'}catch(e){offMsg='Keine Verbindung.'}render()}
-async function offCode(code){offMsg='Suche Produkt…';render();try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,brands,nutriments,serving_quantity');const j=await r.json();const it=j.product&&offItem(j.product);
-if(it){S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:defMeal()};offMsg=''}else offMsg='Produkt nicht gefunden. Leg es unten als eigenes Lebensmittel an.'}catch(e){offMsg='Keine Verbindung.'}render()}
+const offItem=p=>{const n=p.nutriments||{},k=n['energy-kcal_100g']??(n.energy_100g?n.energy_100g/4.184:null);if(k==null)return null;const r=v=>Math.round((+v||0)*10)/10,o=v=>v==null||v===''?undefined:r(v);
+const drink=/ml|cl|l$/i.test(String(p.product_quantity_unit||''))||/\d\s*(ml|cl|l)\b/i.test(String(p.quantity||''))||String(p.nutrition_data_per||'').includes('ml')||(p.categories_tags||[]).some(c=>/beverage|drinks|getranke|boissons/.test(c));
+return [String((p.product_name||'Produkt')+(p.brands?' ('+String(p.brands).split(',')[0]+')':'')).slice(0,60),Math.round(k),r(n.proteins_100g),r(n.carbohydrates_100g),r(n.fat_100g),drink?'Flasche':'',+String(p.serving_quantity||'').replace(',','.')||(drink?500:0),drink?1:0,{zu:o(n.sugars_100g),fi:o(n.fiber_100g),sf:o(n['saturated-fat_100g']),sa:o(n.salt_100g)}]};
+async function offSearch(q){offMsg='Suche…';offRes=null;render();try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments,serving_quantity,quantity,product_quantity_unit,nutrition_data_per,categories_tags&search_terms='+encodeURIComponent(q));const j=await r.json();offRes=(j.products||[]).map(offItem).filter(Boolean);offMsg=offRes.length?'':'Nichts gefunden.'}catch(e){offMsg='Keine Verbindung.'}render()}
+async function offCode(code){offMsg='Suche Produkt…';render();try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,brands,nutriments,serving_quantity,quantity,product_quantity_unit,nutrition_data_per,categories_tags');const j=await r.json();const it=j.product&&offItem(j.product);
+if(it){S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:it[7]===1?'Getränke':defMeal(),dr:it[7]===1};offMsg=''}else offMsg='Produkt nicht gefunden. Leg es unten als eigenes Lebensmittel an.'}catch(e){offMsg='Keine Verbindung.'}render()}
 let scanner=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function startScan(){try{if(!window.Html5Qrcode)await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');scanner=new Html5Qrcode('reader');
@@ -448,7 +465,7 @@ await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:1
 app.addEventListener('click',e=>{if(view!=='essen'||!HOSTED)return;const b=e.target.closest('button');if(!b)return;
 if(b.id==='offq'){const q=(document.getElementById('fq').value||'').trim();if(q.length<2){offMsg='Erst oben einen Suchbegriff eingeben.';render();return}offSearch(q)}
 else if(b.id==='scan'){if(scanner){scanner.stop().catch(()=>{});scanner=null;return}startScan()}
-else if(b.dataset.off!=null){const it=offRes[+b.dataset.off];S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:defMeal()};offRes=null;render()}});
+else if(b.dataset.off!=null){const it=offRes[+b.dataset.off];S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:it[7]===1?'Getränke':defMeal(),dr:it[7]===1};offRes=null;render()}});
 if(HOSTED&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* Skincare */
@@ -516,7 +533,8 @@ function importW(t){const map=new Map();for(const r of csv(t)){const st=pd(r.sta
 if(!map.has(id))map.set(id,{id,title:r.title,start:st,end:pd(r.end_time)||st,ex:[]});const w=map.get(id);let e=w.ex.find(x=>x.n===r.exercise_title);if(!e)w.ex.push(e={n:r.exercise_title,sets:[]});
 e.sets.push({w:r.weight_kg===''?null:+r.weight_kg,r:+r.reps||0,t:r.set_type})}
 const have=new Set(S.workouts.map(w=>w.id));let n=0;for(const w of map.values())if(!have.has(w.id)){S.workouts.push(w);n++}save();return n}
-function importH(t){let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);for(const f of ['sleep','rhr','hrv'])if(v[f]!=null&&(D[f]===''||D[f]==null))D[f]=String(v[f]).replace('.',',');n++}
+function importH(t){let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);for(const f of ['sleep','rhr','hrv','steps','akcal'])if(v[f]!=null&&(D[f]===''||D[f]==null||f==='steps'||f==='akcal'))D[f]=String(v[f]).replace('.',',');n++}
+S.vo2=S.vo2||[];for(const x of j.vo2||[])if(/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.v>0&&!S.vo2.some(y=>y.d===x.d))S.vo2.push({d:x.d,v:+x.v});
 for(const w of j.weights||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&+w.kg>20&&+w.kg<250){let o=S.weights.find(x=>x.d===w.d);if(!o){o={d:w.d,kg:+w.kg};S.weights.push(o)}else o.kg=+w.kg;if(+w.fat>0)o.fat=+w.fat}
 for(const w of j.workouts||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&SPORTS.includes(w.type))addSport({d:w.d,type:w.type,min:+w.min||0,km:+w.km||0,src:String(w.src||'Apple Health')})}catch(e){}save();return n}
 function importWi(t){let n=0;const rows=csv(t);if(!rows.length)return 0;const ks=Object.keys(rows[0]),K=re=>ks.find(k=>re.test(k));
