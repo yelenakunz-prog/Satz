@@ -206,7 +206,7 @@ const CO={train:0,skill:1,sauna:2,weigh:3,rest:4},cat=p=>p==='Ruhetag'?'rest':SK
 const items=plan.slice().sort((a,b)=>CO[cat(a)]-CO[cat(b)]).map(p=>{const done=p==='Sauna'?D.sauna>0:p==='Spagat'?D.str||sk('Spagat').log.includes(k):SK2[p]?sk(p).log.includes(k):p==='Wiegen'?S.weights.some(w=>w.d===k):p==='Ruhetag'?!ws.length&&k<t:ws.includes(p);return `<span class="tag c-${cat(p)} ${done?'done':''}">${p}${HINT[p]&&!done?' <span class="mute">'+HINT[p]+'</span>':''}${done?' ✓':''}</span>`}).join('');
 const extra=ws.filter(w=>!plan.includes(w)).map(w=>`<span class="tag c-train done">${esc(w)} ✓</span>`).join('');
 return `<div class="wk ${k===t?'now':''}"><div><strong>${kd(k).toLocaleDateString('de-CH',{weekday:'short'})}</strong><br><span class="mute">${fmtD(kd(k))}</span></div><div>${items}${extra}</div></div>`}).join('');
-return `<h1>Diese Woche</h1><div class="card"><div class="wlg">${[['var(--acc)','Training'],['#8b6cf0','Skills'],['#e8a33d','Sauna'],['#3b9ae8','Wiegen'],['#8a8f98','Ruhetag'],['var(--ok)','erledigt']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>${rows}<button data-goset="training" style="border:0;padding:0;min-height:34px;background:none;color:var(--acc);font-size:14px;margin-top:6px">${esc(RHYL2[rhyKey()]||'Rhythmus')} · ändern ›</button></div>${chHTML()}
+return `<h1>Diese Woche</h1><div class="card"><div class="wlg">${[['var(--acc)','Training'],['#8b6cf0','Skills'],['#e8a33d','Sauna'],['#3b9ae8','Wiegen'],['#8a8f98','Ruhetag'],['var(--ok)','erledigt']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>${rows}<button data-goset="training" style="border:0;padding:0;min-height:34px;background:none;color:var(--acc);font-size:14px;margin-top:6px">${esc(RHYL2[rhyKey()]||'Rhythmus')} · ändern ›</button></div>
 <div class="card"><h2>Wiegen</h2><p style="margin:0">Di und Fr morgens, nach dem WC, ohne Kleider. Es zählt der Trend, nicht der einzelne Tag.</p></div>
 ${(S.settings.hide||[]).includes('sauna')?'':`<div class="card"><h2>Sauna</h2><p style="margin-top:0">Nach dem Training oder am Ruhetag abends. 2 bis 3 Gänge à 8 bis 15 Min., dazwischen abkühlen und trinken.</p><button class="pri" data-sa="1" style="width:100%">Sauna-Timer starten</button></div>`}`}
 
@@ -1066,7 +1066,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='51';
+const APPV='52';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -1103,7 +1103,7 @@ ${L.map(c=>{const me={n:myName()+' (du)',v:chVal(c),me:1},all=[me,...Object.valu
 <div class="row" style="margin-top:8px"><button data-chshare="${esc(c.id)}" style="flex:1">Meinen Stand teilen</button><button data-chdel="${esc(c.id)}" aria-label="Challenge entfernen" style="padding:0 12px">×</button></div></div>`}).join('')}
 <div class="mute" style="margin-top:14px">Neue Challenge</div>${chNewHTML()}
 <details style="margin-top:10px"><summary class="mute">Link von jemandem einfügen</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="chin" placeholder="Link oder Code"><button data-chin="1">OK</button></div></details></div>`}
-setTimeout(()=>{const h=location.hash;if(h.startsWith('#c=')){const ok=chImport(h.slice(3));try{history.replaceState(null,'',location.pathname+'#woche')}catch(e){}if(ok&&S.onb)go('woche')}
+setTimeout(()=>{const h=location.hash;if(h.startsWith('#c=')){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(d.appshare){appShare();return}if(d.rate!=null){S.nut.rate=+d.rate||null;save();render();return}if(d.hevyplan){if(hevyApply(hevyPlan())){toast('Plan aus Hevy übernommen');render()}return}if(d.hevyno){const H=hevyPlan();if(H){S.settings.hevyNo=H.titles.join('|');save();render()}return}if(d.weekshare){weekShare();return}
 if(d.chnew){const [t,w]=d.chnew.split('|'),t0=today(),p=w==='m'?t0.slice(0,7):shift(t0,-((kd(t0).getDay()+6)%7));S.chal=S.chal||[];const c={id:'c'+rnd(10),t,p,o:{}};S.chal.push(c);save();render();chShare(c);return}
