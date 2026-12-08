@@ -95,7 +95,7 @@ const WEEK={2:['Wiegen','Ruhetag','Sauna','Spagat'],3:['Push'],4:['Pull'],5:['Wi
 /* Wochenplan: aus dem Ruhetag erzeugt, Push Pull Legs zweimal, Sauna und Spagat nach Legs und am Ruhetag */
 function makeWeek(rest,weigh){const w={},o=['Push','Pull','Legs'];for(let i=1;i<=6;i++){const d=(rest+i)%7,t=o[(i-1)%3];w[d]=[t,...(t==='Legs'?['Sauna','Spagat']:[])]}w[rest]=['Ruhetag','Sauna','Spagat'];for(const d of weigh)w[d]=['Wiegen',...w[d]];return w}
 
-const HINT={Wiegen:'morgens',Sauna:'abends',Spagat:'nach Sauna'};
+const HINT={Wiegen:'morgens',Sauna:'abends',Spagat:'nach Sauna',Dips:'nach Push',Klimmzug:'nach Pull',Handstand:'5 bis 10 Min.',Kopfstand:'5 Min.'};
 const SPAGAT=[["Ausfallschritt, Hüftbeuger links",45],["Ausfallschritt, Hüftbeuger rechts",45],["Halber Spagat, Beinrückseite links",45],["Halber Spagat, Beinrückseite rechts",45],["Taube links",60],["Taube rechts",60],["Frosch",60],["Grätschsitz, nach vorne lehnen",60],["Frontspagat mit Blöcken links",60],["Frontspagat mit Blöcken rechts",60],["Seitspagat an der Wand",60]];
 let S={v:1,workouts:[],days:{},weights:[],settings:{water:2500,rest:120},active:null,habits:[{id:'h1',name:'Lesen, 10 Seiten'}]};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)S=Object.assign(S,d)}catch(e){}
@@ -142,7 +142,7 @@ const last=sorted().find(w=>ORDER.includes(w.title)&&dk(new Date(w.start))<start
 if(last){const L=dk(new Date(last.start)),gap=Math.round((kd(start)-kd(L))/864e5);p=last.title==='Legs'?(gap>=2?0:3):ORDER4.indexOf(last.title)+1}
 const m={};for(let i=0;i<21;i++){m[shift(start,i)]=ORDER4[p%4];p++}return m}
 function planOf(k){const t=today(),done=wOn(k).map(w=>w.title).filter(x=>ORDER.includes(x));let type=done.length?done[0]:k<t?'Ruhetag':rotMap()[k]||'Push';
-const a=[type];if(type==='Legs'||type==='Ruhetag')a.push('Sauna','Spagat');if([2,5].includes(kd(k).getDay()))a.unshift('Wiegen');return a}
+const a=[type];if(type==='Push')a.push('Dips');if(type==='Pull')a.push('Klimmzug');if(type==='Legs')a.push('Handstand','Sauna','Spagat');if(type==='Ruhetag')a.push('Kopfstand','Handstand','Sauna','Spagat');if([2,5].includes(kd(k).getDay()))a.unshift('Wiegen');return a}
 function nextDay(){const m=rotMap();return m[today()]||m[shift(today(),1)]||'Push'}
 /* Home Gym: Hammer Kraftstation, Bank, Lang- und Kurzhanteln, EZ-Stange, Sprossenwand mit Klimmzug- und Dip-Stange, Schlingentrainer, Bänder */
 const HOME={"Chest Press (Machine)":"Brustpresse (Hammer)","Triceps Pushdown":"Trizeps am Seil (Hammer)","Lat Pulldown (Cable)":"Latzug (Hammer)","Seated Cable Row - Bar Grip":"Rudern am Kabel (Hammer)",
@@ -166,11 +166,11 @@ const wkg=(S.weights.find(w=>w.d===sel)||{}).kg;
 let tr;
 if(S.active)tr=`<div class="mute">Läuft gerade</div><div class="big">${esc(S.active.title)}</div><button class="pri" data-go="training" style="width:100%;margin-top:10px">Weiter</button>`;
 else if(ws.length)tr=`<div class="mute">Erledigt</div><div class="big">${ws.map(w=>esc(w.title)).join(' + ')} ✓</div>`;
-else if(isT)tr=nd==='Ruhetag'?`<div class="mute">Vorschlag</div><div class="big">Ruhetag</div><p class="mute">Nach Push, Pull und Legs kommt der Ruhetag. Gönn dir Sauna und Spagat.</p><div class="row">${ORDER.map(t=>`<button data-start="${t}">${t}</button>`).join('')}</div>`:
+else if(isT)tr=nd==='Ruhetag'?`<div class="mute">Vorschlag</div><div class="big">Ruhetag</div><p class="mute">Nach Push, Pull und Legs kommt der Ruhetag. Gönn dir Sauna, Spagat, Kopfstand und Handstand.</p><div class="row">${ORDER.map(t=>`<button data-start="${t}">${t}</button>`).join('')}</div>`:
 `<div class="mute">Heute dran</div><div class="big">${nd}</div><p class="mute">${P()[nd].length} Übungen, ca. 45 Min.</p><button class="pri" data-start="${nd}" style="width:100%">Training starten</button><div class="row" style="margin-top:8px">${ORDER.filter(t=>t!==nd).map(t=>`<button data-start="${t}">${t} statt</button>`).join('')}</div>`;
 else tr=`<div class="mute">Kein Training eingetragen</div><p style="margin:6px 0 8px">Training nachtragen:</p><div class="row">${ORDER.map(t=>`<button data-start="${t}">${t}</button>`).join('')}</div>`;
 return `<div class="datebar"><button data-d="-1" aria-label="Tag zurück">‹</button><div style="text-align:center"><h1>${label(sel)}</h1><span class="mute">${kd(sel).toLocaleDateString('de-CH',{day:'numeric',month:'long'})}${isT?'':' · nachtragen'}</span></div><button data-d="1" aria-label="Tag vor" ${isT?'disabled style="opacity:.3"':''}>›</button></div>
-${sel===today()?readyHTML():''}<div class="card">${tr}</div>${sel===today()?deloadHTML():''}
+${sel===today()?readyHTML():''}<div class="card">${tr}</div>${skTodayHTML()}${sel===today()?deloadHTML():''}
 <div class="card"><h2>Trinken</h2><div class="row sb"><span class="big" style="font-size:40px">${(D.water/1000).toFixed(2).replace('.',',')} l</span><span class="mute">Ziel ${(S.settings.water/1000).toString().replace('.',',')} l</span></div><div class="bar" style="margin:8px 0 12px"><i style="width:${pct}%"></i></div>
 <div class="row"><button data-dq="Wasser|250">+ Glas Wasser</button><button data-dq="Wasser|500">+ Flasche</button><button id="dother">Anderes Getränk</button><button id="dundo">Rückgängig</button></div>
 ${(D.drinks||[]).length?`<div class="mute" style="margin-top:8px">${D.drinks.map(x=>esc(x.n)+' '+x.ml+' ml').join(' · ')}</div>`:''}
@@ -194,11 +194,11 @@ ${skinHTML(D)}
 /* Woche */
 function vWoche(){const t=today(),mon=shift(t,-((kd(t).getDay()+6)%7));
 const rows=Array.from({length:7},(_,i)=>{const k=shift(mon,i),D=peek(k),ws=wOn(k).map(w=>w.title),plan=planOf(k);
-const items=plan.map(p=>{const done=p==='Sauna'?D.sauna>0:p==='Spagat'?D.str:p==='Wiegen'?S.weights.some(w=>w.d===k):p==='Ruhetag'?!ws.length&&k<t:ws.includes(p);return `<span class="tag ${done?'done':''}">${p}${HINT[p]&&!done?' <span class="mute">'+HINT[p]+'</span>':''}${done?' ✓':''}</span>`}).join('');
+const items=plan.map(p=>{const done=p==='Sauna'?D.sauna>0:p==='Spagat'?D.str||sk('Spagat').log.includes(k):SK2[p]?sk(p).log.includes(k):p==='Wiegen'?S.weights.some(w=>w.d===k):p==='Ruhetag'?!ws.length&&k<t:ws.includes(p);return `<span class="tag ${done?'done':''}">${p}${HINT[p]&&!done?' <span class="mute">'+HINT[p]+'</span>':''}${done?' ✓':''}</span>`}).join('');
 const extra=ws.filter(w=>!plan.includes(w)).map(w=>`<span class="tag done">${esc(w)} ✓</span>`).join('');
 return `<div class="wk ${k===t?'now':''}"><div><strong>${kd(k).toLocaleDateString('de-CH',{weekday:'short'})}</strong><br><span class="mute">${fmtD(kd(k))}</span></div><div>${items}${extra}</div></div>`}).join('');
 return `<h1>Diese Woche</h1><div class="card">${rows}</div>
-<div class="card"><h2>Dein Rhythmus</h2><p style="margin:0">Push, Pull, Legs, Ruhetag, dann wieder von vorne. Die App zählt ab deinem letzten Training: Lässt du einen Tag aus, verschiebt sich alles automatisch. Sauna und Spagat sind nach Legs und am Ruhetag eingeplant.</p></div>
+<div class="card"><h2>Dein Rhythmus</h2><p style="margin:0">Push, Pull, Legs, Ruhetag, dann wieder von vorne. Die App zählt ab deinem letzten Training: Lässt du einen Tag aus, verschiebt sich alles automatisch. Sauna und Spagat sind nach Legs und am Ruhetag eingeplant, dazu die Skills: Dips nach Push, Klimmzug nach Pull, Handstand an Legs und Ruhetag, Kopfstand am Ruhetag.</p></div>
 <div class="card"><h2>Wiegen</h2><p style="margin:0">Di und Fr, morgens nach dem WC, vor Essen und Trinken, <strong>ohne Kleider</strong>. Immer gleich, dann sind die Werte vergleichbar. Einzelne Tage schwanken um 1 bis 2 kg durch Wasser und Zyklus, zählen tut der Trend über mehrere Wochen.</p></div>
 <div class="card"><h2>Sauna</h2><p style="margin-top:0">Am besten <strong>nach</strong> dem Training oder am Ruhetag am Abend, nicht direkt davor, sonst fehlt dir Kraft. 2 bis 3 Gänge à 8 bis 15 Minuten, dazwischen abkühlen und viel trinken. 2 bis 4 Mal pro Woche reicht.</p><p class="mute">Sauna hilft vor allem beim Entspannen und kann den Schlaf verbessern. Muskeln baut sie nicht direkt auf. Bei Kopfschmerzen oder wenn du dich krank fühlst: lieber auslassen.</p><button class="pri" data-sa="1" style="width:100%">Sauna-Timer starten</button></div>
 <div class="card"><h2>Spagat zuhause</h2><p style="margin-top:0">Direkt nach der Sauna sind die Muskeln warm, das ist der beste Moment. 3 Mal pro Woche, ca. 11 Minuten. Dehnen soll ziehen, nie stechen.</p><div class="mute">${SPAGAT.map(s=>esc(s[0])+' · '+s[1]+' s').join('<br>')}</div><button class="pri" data-rt="1" style="width:100%;margin-top:12px">Routine starten</button></div>`}
@@ -388,6 +388,7 @@ return `<div class="card" style="border-color:var(--acc)"><strong>Heute angepass
 const skRes=(s,l)=>(s.res||[]).filter(r=>r.l===l);
 function skReady(n){const s=sk(n),st=SK2[n][s.lvl];if(!st)return false;if(st[2]==='n'){const from=shift(today(),-13);return s.log.filter(k=>k>=from).length>=st[4]}
 const ok=[...new Set(skRes(s,s.lvl).filter(r=>r.v>=st[4]).map(r=>r.d))];return ok.length>=2}
+function skTodayHTML(){const L=planOf(sel).filter(p=>SK2[p]);if(!L.length)return '';return `<div class="card"><h2>Skills heute</h2><div class="lst">${L.map(n=>{const s=sk(n),st=SK2[n][s.lvl],dn=s.log.includes(sel);return `<div><span><strong>${n}</strong> <span class="mute">${st?'Level '+(s.lvl+1)+': '+esc(st[0])+(st[2]!=='n'?', '+st[3]+' × '+st[4]+(st[2]==='s'?' s':' Wdh.'):''):'alle Level geschafft'}</span></span><span class="row" style="flex-wrap:nowrap"><button data-skgo="${n}" style="min-height:36px">Öffnen</button><button class="ck ${dn?'ok':''}" data-skq="${n}" style="width:48px" aria-label="${n} geübt">✓</button></span></div>`}).join('')}</div></div>`}
 function skStage(n){const s=sk(n),st=SK2[n][s.lvl],u=st[2]==='s'?'s':'Wdh.',tdy=s.log.includes(today()),rs=skRes(s,s.lvl).slice(-4),rd=skReady(n);
 const goal=st[2]==='n'?`Ziel: ${st[4]} Einheiten in 2 Wochen`:`Ziel: ${st[3]} × ${st[4]} ${u}${n==='Spagat'?' pro Seite':''}, an 2 Tagen geschafft`;
 const prog=st[2]==='n'?`${s.log.filter(k=>k>=shift(today(),-13)).length} von ${st[4]} Einheiten`:rs.length?'Zuletzt: '+rs.map(r=>r.v+' '+u).join(', '):'Noch kein Wert eingetragen.';
@@ -747,8 +748,16 @@ Klimmzug:[["Dead Hang","An der Stange hängen, Arme gestreckt, ruhig atmen.","s"
 ["Negative","Mit Sprung oder Box nach oben, dann 5 s langsam runter.","x",3,3],
 ["Erster Klimmzug","Ohne Hilfe, Kinn über die Stange.","x",1,1],
 ["3 Klimmzüge","Am Stück, sauber.","x",1,3],
-["5 Klimmzüge","Am Stück, sauber.","x",1,5]]};
-const SKTIP={Spagat:'Nur warm dehnen, 3 bis 4 Mal pro Woche reicht. Schmerz ist ein Stopp-Zeichen, Ziehen ist okay.',Kopfstand:'Das Gewicht gehört auf Unterarme oder Hände, nie auf den Nacken. Übe neben einer Wand und auf einer weichen Unterlage.',Handstand:'Vorher Handgelenke kreisen und auf den Handflächen vor und zurück lehnen. Kurze Sätze, oft üben bringt mehr als lange.',Klimmzug:'2 bis 3 Mal pro Woche, gut nach Pull oder am Ruhetag. Zwischen den Sätzen 2 Minuten Pause.'};
+["5 Klimmzüge","Am Stück, sauber.","x",1,5]],
+Dips:[["Stütz halten","Auf der Dip-Stange hochdrücken, Arme gestreckt, Schultern weg von den Ohren, Bauch fest.","s",3,20],
+["Bank-Dips mit gebeugten Knien","Hände hinter dir auf der Bank, Füsse am Boden, Knie 90 Grad. Ellbogen zeigen nach hinten.","x",3,10],
+["Bank-Dips mit gestreckten Beinen","Wie vorher, Beine gestreckt, Fersen am Boden.","x",3,12],
+["Negative Dips","Oben im Stütz starten, 5 s langsam runter bis die Oberarme etwa waagrecht sind, dann absteigen.","x",3,3],
+["Dips mit Band oder Maschine","Mit Gummiband an der Dip-Stange oder an der Dip-Maschine im Gym.","x",3,6],
+["Erster Dip","Ohne Hilfe runter und wieder hoch.","x",1,1],
+["5 Dips","Am Stück, sauber.","x",1,5],
+["10 Dips","Am Stück, sauber.","x",1,10]]};
+const SKTIP={Spagat:'Nur warm dehnen, 3 bis 4 Mal pro Woche reicht. Schmerz ist ein Stopp-Zeichen, Ziehen ist okay.',Kopfstand:'Das Gewicht gehört auf Unterarme oder Hände, nie auf den Nacken. Übe neben einer Wand und auf einer weichen Unterlage.',Handstand:'Vorher Handgelenke kreisen und auf den Handflächen vor und zurück lehnen. Kurze Sätze, oft üben bringt mehr als lange.',Klimmzug:'2 bis 3 Mal pro Woche, gut nach Pull oder am Ruhetag. Zwischen den Sätzen 2 Minuten Pause.',Dips:'Schultern unten, Oberkörper leicht nach vorne. Nur so tief, wie es ohne Schulterschmerz geht, etwa bis die Oberarme waagrecht sind. Passt gut ans Ende vom Push-Tag.'};
 const SKILLS=Object.fromEntries(Object.entries(SK2).map(([n,L])=>[n,L.map(x=>x[0])]));
 const SPORTS=['Laufen','Schwimmen','Ski','Wandern'];
 S.skills=S.skills||{};S.sport=S.sport||[];if(!S.skV){const k=S.skills.Klimmzug;if(k)k.lvl=[0,1,2,3,5,6,8][k.lvl]??k.lvl;S.skV=2}
@@ -757,6 +766,7 @@ const sk=n=>S.skills[n]||(S.skills[n]={lvl:0,log:[]});
 const PICT={Spagat:'<circle cx="32" cy="19" r="5"/><path d="M32 25v15M20 30l12 4 12-4M8 46l24-5 24 5"/>',
 Kopfstand:'<circle cx="32" cy="49" r="5"/><path d="M32 43V24M32 24l-4-16M32 24l4-16M22 55l10-12 10 12"/>',
 Handstand:'<circle cx="32" cy="43" r="5"/><path d="M32 37V20M32 20l-3-14M32 20l3-14M32 35l-8 19M32 35l8 19"/>',
+Dips:'<path d="M14 30v26M50 30v26"/><circle cx="32" cy="13" r="5"/><path d="M32 19v20M32 23l-18 7M32 23l18 7M32 39l-3 9 7 5"/>',
 Klimmzug:'<path d="M8 8h48"/><circle cx="32" cy="21" r="5"/><path d="M22 8l6 16M42 8l-6 16M32 27v15M32 42l-5 14M32 42l5 14"/>'};
 let skOpen=null;
 const ring=(n,pct,sz)=>{const r=40,c=2*Math.PI*r;return `<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*pct} ${c}" transform="rotate(-90 50 50)"/><g transform="translate(18 18)" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${PICT[n]}</g></svg>`};
@@ -768,7 +778,7 @@ return `<div class="card sk-detail"><button data-skc="1" style="border:0;padding
 <div class="sk-week">${wk.map(k=>`<span class="${s.log.includes(k)?'on':''}" title="${esc(k)}">${kd(k).toLocaleDateString('de-CH',{weekday:'narrow'})}</span>`).join('')}</div></div></div>
 <ol class="ladder">${L.map((t,i)=>{const st=i<s.lvl?'done':i===s.lvl?'cur':'lock';return `<li class="${st}"><span class="dot">${st==='done'?'✓':i+1}</span><div><div><strong>${esc(t)}</strong>${st!=='cur'&&SK2[n][i][2]!=='n'?` <span class="mute">${SK2[n][i][3]} × ${SK2[n][i][4]} ${SK2[n][i][2]==='s'?'s':'Wdh.'}</span>`:''}</div>${st==='cur'?skStage(n):''}</div></li>`}).join('')}</ol>
 ${s.lvl?`<button data-skb="${n}" style="margin-top:8px">Ein Level zurück</button>`:''}<p class="mute" style="margin-bottom:0">${s.log.length}x geübt. ${esc(SKTIP[n]||'')}</p></div>`}
-return `<div class="card"><h2>Skills</h2><p class="mute" style="margin-top:0">5 bis 10 Minuten am Ruhetag oder nach Pull und Legs.</p><div class="sk-grid">${Object.entries(SKILLS).map(([n,L])=>{const s=sk(n),tdy=s.log.includes(today());
+return `<div class="card"><h2>Skills</h2><p class="mute" style="margin-top:0">Verteilt auf deinen Rhythmus: Dips nach Push, Klimmzug nach Pull, Handstand an Legs und Ruhetag, Kopfstand und Spagat am Ruhetag. Je 5 bis 10 Minuten.</p><div class="sk-grid">${Object.entries(SKILLS).map(([n,L])=>{const s=sk(n),tdy=s.log.includes(today());
 return `<button class="sk-tile" data-sko="${n}">${ring(n,s.lvl/L.length,84)}<strong>${n}</strong><span class="mute">${s.lvl>=L.length?'Geschafft':'Level '+(s.lvl+1)+' / '+L.length}${tdy?' · heute ✓':''}</span></button>`}).join('')}</div></div>`}
 
 function sportHTML(){const list=S.sport.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8),yr=new Date().getFullYear()+'',tot=t=>S.sport.filter(x=>x.type===t&&x.d.startsWith(yr));
@@ -904,7 +914,7 @@ ${Pd.map(p=>`<div style="border-top:1px solid var(--line);padding:10px 0;margin-
 return `<div class="card"><div class="row sb"><h2 style="margin:0">Skincare</h2><button id="sked" style="min-height:36px">Produkte</button></div>${part('am','Morgen')}${part('pm','Abend')}
 <div class="mute" style="margin-top:12px">Haut heute</div><div class="row" style="margin-top:4px">${SKTAGS.map(t=>`<button class="chip ${D.skin.tags.includes(t)?'on':''}" data-skg="${t}">${t}</button>`).join('')}</div>
 <p class="mute" style="margin-bottom:0">Nach Training und Sauna: Gesicht kurz reinigen, Schweiss verstopft sonst die Poren.</p></div>`}
-app.addEventListener('click',e=>{if(view!=='heute')return;const b=e.target.closest('button');if(!b)return;const D=day(sel);D.skin=D.skin||{am:[],pm:[],tags:[]};
+app.addEventListener('click',e=>{if(view!=='heute')return;const b=e.target.closest('button');if(!b)return;if(b.dataset.skgo){skOpen=b.dataset.skgo;go('training');return}if(b.dataset.skq){const s=sk(b.dataset.skq);s.log=s.log.includes(sel)?s.log.filter(x=>x!==sel):[...s.log,sel];save();render();return}const D=day(sel);D.skin=D.skin||{am:[],pm:[],tags:[]};
 if(b.dataset.sk){const [n,id]=b.dataset.sk.split('|');D.skin[n]=D.skin[n].includes(id)?D.skin[n].filter(x=>x!==id):[...D.skin[n],id]}
 else if(b.dataset.skg){const t=b.dataset.skg;D.skin.tags=D.skin.tags.includes(t)?D.skin.tags.filter(x=>x!==t):[...D.skin.tags,t]}
 else if(b.id==='sked')skEd=!skEd;
