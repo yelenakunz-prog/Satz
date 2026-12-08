@@ -313,7 +313,7 @@ const sl=num(d.sleep);if(sl!==''){const dp=num(d.deep),s=clamp(sl/8*100-(sl<6?20
 if(!P.length)return null;let sc=P.reduce((a,[s,w])=>a+s*w,0)/P.reduce((a,[,w])=>a+w,0);const T=d.tags||[];if(T.includes('Muskelkater'))sc-=5;if(T.includes('Müde')||T.includes('Krank'))sc-=10;if(sl!==''&&sl<5.5)sc=Math.min(sc,60);if(sl!==''&&sl<4.5)sc=Math.min(sc,44);sc=Math.round(clamp(sc));
 const lv=sc>=70?['Gut erholt','Volle Power, heute darfst du auf Rekorde gehen.','var(--ok)']:sc>=45?['Okay','Normal trainieren, aber keine Rekordjagd erzwingen.','var(--ink)']:['Müde','Leichter Tag: ca. 10 % weniger Gewicht, ein Satz weniger, oder heute Ruhetag und Sauna.','var(--acc)'];
 return {sc,lv,why,k,few:nb<14,nb}}
-function readyHTML(small){const R=readiness();if(!R)return small?'':'<div class="card"><h2>Erholung</h2><p class="mute" style="margin:0">Importiere deine Apple-Health-Daten in den Einstellungen, dann siehst du hier jeden Tag, wie erholt du bist.</p></div>';
+function readyHTML(small){const R=readiness();if(!R)return small?'':'<div class="card"><h2>Erholung</h2><p class="mute" style="margin:0">Importiere deine Apple-Health-Daten in den Einstellungen, dann siehst du hier jeden Tag, wie erholt du bist.</p>'+(S.settings.lastSync?'<button data-hsclip="1" style="width:100%;margin-top:8px">⟳ Health aus Zwischenablage</button>':'')+'</div>';
 const old=R.k!==today()?` <span class="mute">(Stand ${R.k===shift(today(),-1)?'gestern':fmtD(kd(R.k))})</span>`:'';
 if(small)return `<div class="card"><div class="row sb"><span><strong>Erholung ${R.sc}</strong> · ${R.lv[0]}${old}</span></div><div class="mute" style="margin-top:4px">${R.lv[1]}</div></div>`;
 const d=S.days[R.k],st=['deep','rem','core','awake'].map(f=>num(d[f]));
@@ -1101,7 +1101,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='58';
+const APPV='59';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -1295,6 +1295,34 @@ const EXREN={"Bulgarian Split Squat (Kurzhantel)": "Bulgarian Split Squat (Dumbb
 function exMigrate(noSave){if(S.exV>=1)return;const R=n=>EXREN[n]||n;for(const w of S.workouts||[])for(const e of w.ex||[])e.n=R(e.n);if(S.active)for(const e of S.active.ex||[])e.n=R(e.n);for(const k of Object.keys(S.plan||{}))S.plan[k]=(S.plan[k]||[]).map(p=>Array.isArray(p)?[R(p[0]),...p.slice(1)]:p);
 for(const o of ['exNotes','restEx','past'])if(S[o]&&typeof S[o]==='object')for(const [a,b] of Object.entries(EXREN))if(S[o][a]!=null){if(S[o][b]==null)S[o][b]=S[o][a];delete S[o][a]}S.exV=1;if(!noSave)try{save()}catch(e){}}
 exMigrate();
+
+/* Health-Sync über einen Kurzbefehl (Shortcuts): Zeilen "2026-12-08;steps=8432;rhr=58;..." aus Zwischenablage oder Textdatei */
+const HSK={steps:'steps',schritte:'steps',akcal:'akcal',kcal:'akcal',aktiv:'akcal',bkcal:'bkcal',rhr:'rhr',ruhepuls:'rhr',hrv:'hrv',sleep:'sleep',schlaf:'sleep',exmin:'exmin',stand:'stand',whr:'whr',resp:'resp',spo2:'spo2',kg:'kg',gewicht:'kg',fat:'fat',vo2:'vo2'};
+function hkSync(text){const days={},weights=[],vo2=[];let n=0;
+for(const line of String(text||'').split(/\r?\n/)){const m=line.trim().match(/^(\d{4}-\d\d-\d\d)\s*[;,|]\s*(.*)$/);if(!m||m[1]>today())continue;const d=m[1],o={};
+for(const part of m[2].split(/[;|]/)){const kv=part.split('=');if(kv.length<2)continue;const k=HSK[kv[0].trim().toLowerCase()];if(!k)continue;let v=parseFloat(String(kv[1]).replace(/[^\d.,-]/g,'').replace(',','.'));if(!isFinite(v)||v<0)continue;
+if(k==='sleep'){if(v>86400)continue;if(v>1440)v/=3600;else if(v>24)v/=60;v=Math.round(v*10)/10;if(v<1||v>16)continue}
+if(k==='steps'&&v>100000)continue;if((k==='rhr'||k==='whr')&&(v<25||v>200))continue;if(k==='hrv'&&v>300)continue;if(k==='spo2'&&v<=1)v*=100;
+if(k==='kg'){if(v>20&&v<300)weights.push({d,kg:Math.round(v*10)/10});continue}if(k==='fat'){const w=weights.find(x=>x.d===d);if(w&&v>2&&v<70)w.fat=v<1?v*100:v;continue}if(k==='vo2'){if(v>10&&v<90)vo2.push({d,v});continue}
+o[k]=['steps','akcal','bkcal','exmin','stand'].includes(k)?Math.round(v):Math.round(v*10)/10}
+if(Object.keys(o).length||weights.some(w=>w.d===d)){days[d]=o;n++}}
+if(!n)return 0;snap();for(const [d,o] of Object.entries(days)){const D=day(d);for(const [k,v] of Object.entries(o))D[k]=String(v).replace('.',',')}
+for(const w of weights){let x=S.weights.find(y=>y.d===w.d);if(!x){x={d:w.d,kg:w.kg};S.weights.push(x)}else x.kg=w.kg;if(w.fat)x.fat=w.fat}S.weights.sort((a,b)=>a.d.localeCompare(b.d));
+S.vo2=S.vo2||[];for(const x of vo2)if(!S.vo2.some(y=>y.d===x.d))S.vo2.push(x);S.settings.lastSync=Date.now();save();return n}
+async function hkSyncClip(){let t='';try{t=await navigator.clipboard.readText()}catch(e){toast('Kein Zugriff auf die Zwischenablage. Tippe beim Hinweis auf „Paste“ oder nimm die Datei.');return}const n=hkSync(t);toast(n?`Health aktualisiert: ${n} ${n===1?'Tag':'Tage'} ✓`:'In der Zwischenablage sind keine Satz-Health-Daten. Lass zuerst den Kurzbefehl laufen.');render()}
+const HSYNC_HOWTO=`<ol style="padding-left:18px;margin:6px 0;font-size:14px">
+<li>App <strong>Shortcuts</strong> öffnen → <strong>+</strong> → Name „Satz Health“.</li>
+<li>Für jeden Wert die Aktion <strong>Find Health Samples</strong> hinzufügen: <em>Type</em> wählen (z. B. <strong>Steps</strong>), <em>Start Date is today</em>. Danach <strong>Calculate Statistics</strong>: bei Steps und Active Energy <strong>Sum</strong>, bei Resting Heart Rate und Heart Rate Variability <strong>Average</strong>.</li>
+<li>Für Schlaf: <em>Type</em> <strong>Sleep Analysis</strong>, <em>Start Date is in the last 1 day</em>, <em>Value is Asleep</em> → <strong>Get Details of Health Samples: Duration</strong> → <strong>Calculate Statistics: Sum</strong>.</li>
+<li>Für Gewicht: <em>Type</em> <strong>Weight</strong>, <em>Sort by Start Date, Latest First</em>, <em>Limit 1</em>.</li>
+<li>Aktion <strong>Text</strong> mit genau diesem Aufbau, die Werte als Variablen einsetzen:<br><code style="font-size:12px;word-break:break-all">Current Date (Format: yyyy-MM-dd);steps=Steps;akcal=Energie;rhr=Ruhepuls;hrv=HRV;sleep=Schlaf;kg=Gewicht</code></li>
+<li>Aktion <strong>Copy to Clipboard</strong>. Optional zusätzlich <strong>Append to Text File</strong> → Datei „Satz-Health.txt“ in iCloud Drive.</li>
+<li>Automatisch: Tab <strong>Automation</strong> → <strong>+</strong> → <strong>Time of Day</strong> (z. B. 21:00, täglich) → <strong>Run Immediately</strong> → Kurzbefehl „Satz Health“.</li>
+<li>In Satz: <strong>Health aus Zwischenablage</strong> tippen oder die Datei wählen.</li></ol><p class="mute" style="font-size:12px;margin:0">Werte, die fehlen, lässt du einfach weg. Die App liest auch mehrere Tage, eine Zeile pro Tag.</p>`;
+function hsyncHTML(){return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><strong>⟳ Health-Sync mit Kurzbefehl</strong><p class="mute keep" style="margin:4px 0 8px;font-size:14px">Schneller als der grosse Export: Ein Kurzbefehl holt jeden Abend Schritte, Kalorien, Ruhepuls, HRV, Schlaf und Gewicht.${S.settings.lastSync?' Zuletzt: '+new Date(S.settings.lastSync).toLocaleString('de-CH',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}</p>
+<button class="pri" data-hsclip="1" style="width:100%">📋 Health aus Zwischenablage</button><label class="mute" style="display:block;margin-top:8px;font-size:14px">oder Datei Satz-Health.txt<input type="file" id="hsfile" accept=".txt,text/plain"></label>
+<details style="margin-top:8px"><summary class="mute">Kurzbefehl einrichten (einmalig, ca. 10 Min.)</summary>${HSYNC_HOWTO}</details></div>`}
+setTimeout(()=>{app.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.hsclip)hkSyncClip()});app.addEventListener('change',e=>{if(e.target.id!=='hsfile'||!e.target.files[0])return;e.target.files[0].text().then(t=>{const n=hkSync(t);toast(n?`Health aktualisiert: ${n} ${n===1?'Tag':'Tage'} ✓`:'In der Datei sind keine Satz-Health-Daten.');render()})})},0);
 
 /* Muskelgruppen, Technik-Tipps, Scheiben, Satz-Typen */
 const MUS={"Incline Bench Press (Dumbbell)":["Brust","Schultern","Trizeps"],"Incline Bench Press (Barbell)":["Brust","Schultern","Trizeps"],"Chest Press (Machine)":["Brust","Trizeps"],"Chest Press (Hammer)":["Brust","Trizeps"],"Chest Fly (Machine)":["Brust"],
@@ -1520,7 +1548,7 @@ ${sec('musik','🎵','Musik',inClaude()?'Spotify über Claude':SP.rt?'Spotify ve
 ${inClaude()?'':sec('ki','💬','KI-Coach',S.settings.gemKey?'Gemini verbunden':'nicht eingerichtet',S.settings.gemKey?`<p style="margin-top:0;color:var(--ok);font-weight:600">Gemini-Schlüssel gespeichert ✓</p><button data-setkeyx="1">Schlüssel entfernen</button>`:`<p class="mute" style="margin-top:0">Der Coach läuft mit Google Gemini, kostenlos. Auf aistudio.google.com mit einem Google-Konto anmelden, „Get API key“, dann „Create API key“ und den Schlüssel hier einfügen.</p><input id="setkey" placeholder="Gemini API-Schlüssel" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri" data-setkey="1" style="width:100%;margin-top:8px">Speichern</button><p class="mute" style="font-size:12px">Im Gratis-Tarif darf Google gesendete Texte und Fotos zur Verbesserung seiner Produkte verwenden.</p>`)}
 ${sec('erinnerung','⏰','Erinnerungen im Kalender','Wiegen, Supplements, Backup',inner(icsHTML()))}
 <div class="mute" style="margin:18px 0 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Daten</div>
-${sec('import','📥','Importieren','Hevy, Strong, Apple Health',`<p class="mute" style="margin-top:0">Hevy: Profil, Einstellungen, Export & Import Data, Export Data</p>
+${sec('import','📥','Importieren','Hevy, Strong, Apple Health, Health-Sync',`${hsyncHTML()}<p class="mute" style="margin-top:0">Hevy: Profil, Einstellungen, Export & Import Data, Export Data</p>
 <label class="mute">Workouts (workout_data.csv)</label><input type="file" id="fw" accept=".csv,text/csv">
 <label class="mute" style="display:block;margin-top:10px">Strong von früher (strong_workouts.csv): nur deine Bestwerte, nicht der Split</label><input type="file" id="fst" accept=".csv,text/csv">
 <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><strong>Apple Health</strong> <span class="mute">Schlaf, Puls, HRV, Schritte, Gewicht, Workouts, Zyklus</span>${HK_HOWTO}<input type="file" id="hkz" accept=".zip,.xml,application/zip,text/xml"><p id="hkmsg" class="mute" style="margin:6px 0 0"></p></div>
