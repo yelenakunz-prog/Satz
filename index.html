@@ -136,11 +136,11 @@ if(atTop.every(s=>s.r>=hi))return {kg:top+inc,txt:'Steigern: '+fmtW(top+inc)+' k
 return {kg:top,txt:'Gleiches Gewicht, 1 Wdh. mehr als letztes Mal'}}
 /* Rhythmus statt fixer Wochentage: Push, Pull, Legs, Ruhetag, dann wieder von vorne.
    Gezählt wird ab deinem letzten Training, nicht nach Kalender. */
-const ORDER4=['Push','Pull','Legs','Ruhetag'];
+const RHY={ppl:['Push','Pull','Legs','Ruhetag'],ppl4:['Push','Pull','Ruhetag','Legs','Ruhetag'],ppl3:['Push','Ruhetag','Pull','Ruhetag','Legs','Ruhetag']},RHYL={ppl:'ca. 5 bis 6× pro Woche',ppl4:'ca. 4× pro Woche',ppl3:'ca. 3× pro Woche'},rhy=()=>RHY[S.settings.rhy]||RHY.ppl;
 function rotMap(){const t=today(),doneT=wOn(t).filter(w=>ORDER.includes(w.title));const start=doneT.length?shift(t,1):t;
 const last=sorted().find(w=>ORDER.includes(w.title)&&dk(new Date(w.start))<start);let p=0;
-if(last){const L=dk(new Date(last.start)),gap=Math.round((kd(start)-kd(L))/864e5);p=last.title==='Legs'?(gap>=2?0:3):ORDER4.indexOf(last.title)+1}
-const m={};for(let i=0;i<21;i++){m[shift(start,i)]=ORDER4[p%4];p++}return m}
+const O=rhy(),N=O.length;if(last){const L=dk(new Date(last.start)),gap=Math.round((kd(start)-kd(L))/864e5);p=O.indexOf(last.title)+1;let g=gap-1;while(O[p%N]==='Ruhetag'&&g>=1){p++;g--}}
+const m={};for(let i=0;i<21;i++){m[shift(start,i)]=O[p%N];p++}return m}
 function planOf(k){const t=today(),done=wOn(k).map(w=>w.title).filter(x=>ORDER.includes(x));let type=done.length?done[0]:k<t?'Ruhetag':rotMap()[k]||'Push';
 const a=[type];if(type==='Push')a.push('Dips');if(type==='Pull')a.push('Klimmzug');if(type==='Legs')a.push('Handstand','Sauna','Spagat');if(type==='Ruhetag')a.push('Kopfstand','Handstand','Sauna','Spagat');if([2,5].includes(kd(k).getDay()))a.unshift('Wiegen');return a}
 function nextDay(){const m=rotMap();return m[today()]||m[shift(today(),1)]||'Push'}
@@ -198,7 +198,7 @@ const items=plan.map(p=>{const done=p==='Sauna'?D.sauna>0:p==='Spagat'?D.str||sk
 const extra=ws.filter(w=>!plan.includes(w)).map(w=>`<span class="tag done">${esc(w)} ✓</span>`).join('');
 return `<div class="wk ${k===t?'now':''}"><div><strong>${kd(k).toLocaleDateString('de-CH',{weekday:'short'})}</strong><br><span class="mute">${fmtD(kd(k))}</span></div><div>${items}${extra}</div></div>`}).join('');
 return `<h1>Diese Woche</h1><div class="card">${rows}</div>
-<div class="card"><h2>Dein Rhythmus</h2><p style="margin:0">Push, Pull, Legs, Ruhetag, dann wieder von vorne. Die App zählt ab deinem letzten Training: Lässt du einen Tag aus, verschiebt sich alles automatisch. Sauna und Spagat sind nach Legs und am Ruhetag eingeplant, dazu die Skills: Dips nach Push, Klimmzug nach Pull, Handstand an Legs und Ruhetag, Kopfstand am Ruhetag.</p></div>
+<div class="card"><h2>Dein Rhythmus</h2><div class="row" style="margin-bottom:8px">${Object.keys(RHY).map(k=>`<button class="chip ${(S.settings.rhy||'ppl')===k?'on':''}" data-rhy="${k}">${RHYL[k]}</button>`).join('')}</div><p style="margin:0">${rhy().join(', ')}, dann wieder von vorne. Die App zählt ab deinem letzten Training: Lässt du einen Tag aus, verschiebt sich alles automatisch. Sauna und Spagat sind nach Legs und am Ruhetag eingeplant, dazu die Skills: Dips nach Push, Klimmzug nach Pull, Handstand an Legs und Ruhetag, Kopfstand am Ruhetag.</p></div>
 <div class="card"><h2>Wiegen</h2><p style="margin:0">Di und Fr, morgens nach dem WC, vor Essen und Trinken, <strong>ohne Kleider</strong>. Immer gleich, dann sind die Werte vergleichbar. Einzelne Tage schwanken um 1 bis 2 kg durch Wasser und Zyklus, zählen tut der Trend über mehrere Wochen.</p></div>
 <div class="card"><h2>Sauna</h2><p style="margin-top:0">Am besten <strong>nach</strong> dem Training oder am Ruhetag am Abend, nicht direkt davor, sonst fehlt dir Kraft. 2 bis 3 Gänge à 8 bis 15 Minuten, dazwischen abkühlen und viel trinken. 2 bis 4 Mal pro Woche reicht.</p><p class="mute">Sauna hilft vor allem beim Entspannen und kann den Schlaf verbessern. Muskeln baut sie nicht direkt auf. Bei Kopfschmerzen oder wenn du dich krank fühlst: lieber auslassen.</p><button class="pri" data-sa="1" style="width:100%">Sauna-Timer starten</button></div>
 <div class="card"><h2>Spagat zuhause</h2><p style="margin-top:0">Direkt nach der Sauna sind die Muskeln warm, das ist der beste Moment. 3 Mal pro Woche, ca. 11 Minuten. Dehnen soll ziehen, nie stechen.</p><div class="mute">${SPAGAT.map(s=>esc(s[0])+' · '+s[1]+' s').join('<br>')}</div><button class="pri" data-rt="1" style="width:100%;margin-top:12px">Routine starten</button></div>`}
@@ -319,8 +319,11 @@ ${L.length?`<div class="row" style="margin-top:10px"><button class="pri" data-sh
 app.addEventListener('change',e=>{if(e.target.id!=='estf')return;const f=e.target.files&&e.target.files[0];if(!f)return;(async()=>{try{const bm=await createImageBitmap(f),sc=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(estPhoto)URL.revokeObjectURL(estPhoto.url);estPhoto={blob,file:new File([blob],'essen.jpg',{type:'image/jpeg'}),url:URL.createObjectURL(blob)};estMsg=''}catch(err){estMsg='Foto konnte nicht geladen werden.'}render()})()});
 app.addEventListener('click',e=>{if(S.onb)return;const b=e.target.closest('button');if(!b)return;e.stopImmediatePropagation();suRead();const o=S.setup;
 if(b.dataset.su){const [k,v]=b.dataset.su.split('|');o[k]=v;render();return}
-if(b.id==='su_go'){const n=x=>+String(x).replace(',','.');S.nut.sex=o.sex;S.nut.goal=o.goal;if(n(o.age)>0)S.nut.age=n(o.age);if(n(o.cm)>0)S.nut.cm=n(o.cm);if(n(o.kg)>20)S.weights.push({d:today(),kg:n(o.kg)});S.where=o.where;if(!o.skin)S.settings.hide=[...new Set([...(S.settings.hide||[]),'skin'])];if(o.sex==='m')S.settings.hide=[...new Set([...(S.settings.hide||[]),'cycle'])];S.onb=1;save();go('heute');toast(o.name?'Willkommen, '+o.name+'!':'Los geht\'s!')}},true);
-app.addEventListener('change',e=>{if(['bkf','bkf2','bkfr'].includes(e.target.id)){const f=e.target.files&&e.target.files[0];if(f)restoreFile(f,e.target.id==='bkfr'?'replace':'merge')}});
+if(b.id==='su_go'){const n=x=>+String(x).replace(',','.');S.nut.sex=o.sex;S.nut.goal=o.goal;if(n(o.age)>0)S.nut.age=n(o.age);if(n(o.cm)>0)S.nut.cm=n(o.cm);if(n(o.kg)>20)S.weights.push({d:today(),kg:n(o.kg)});S.where=o.where;if(!o.skin)S.settings.hide=[...new Set([...(S.settings.hide||[]),'skin'])];if(o.sex==='m')S.settings.hide=[...new Set([...(S.settings.hide||[]),'cycle'])];o.step=2;save();render();scrollTo(0,0);return}
+if(b.dataset.surhy){S.settings.rhy=b.dataset.surhy;save();render();return}
+if(b.id==='su_back'){o.step=1;render();return}
+if(b.id==='su_done'){S.onb=1;delete o.step;save();go('heute');toast(o.name?'Willkommen, '+o.name+'!':'Los geht\'s!')}},true);
+app.addEventListener('change',e=>{if(e.target.id==='hkz'||e.target.id==='su_hk'){const f=e.target.files&&e.target.files[0];if(f)hkImportFile(f,document.getElementById(e.target.id==='hkz'?'hkmsg':'su_hkmsg'));return}if(e.target.id==='su_fw'){const f=e.target.files&&e.target.files[0];if(f)f.text().then(t=>{const n=importW(t);const m=document.getElementById('su_fwmsg');if(m)m.textContent=n+' Trainings übernommen.'});return}if(['bkf','bkf2','bkfr'].includes(e.target.id)){const f=e.target.files&&e.target.files[0];if(f)restoreFile(f,e.target.id==='bkfr'?'replace':'merge')}});
 app.addEventListener('keydown',e=>{if(e.target.id==='shin'&&e.key==='Enter'){e.preventDefault();const b=document.getElementById('shadd');if(b)b.click()}});
 const shopText=()=>'Einkaufsliste:\n'+shopItems().filter(x=>!S.shop.done.includes(x.n)).map(x=>'• '+x.n+(x.txt?', '+x.txt:'')).join('\n');
 
@@ -461,7 +464,7 @@ try{localStorage.setItem(KEY,JSON.stringify(d));noSave=true}catch(e){toast('Spei
 if(!snap()){toast('Der aktuelle Stand konnte nicht gesichert werden. Zusammenführen abgebrochen.');return}
 mergeBackup(d);for(const k of ['home','hide','lastBk','ics'])if(S.settings[k]==null&&d.settings&&d.settings[k]!=null)S.settings[k]=d.settings[k];if(!S.setup&&d.setup)S.setup=d.setup;const n=await putFotos(fotos);
 S.onb=1;const ok=save();render();toast(ok?'Backup zusammengeführt'+(n?', '+n+' Fotos':'')+(R.skip?', '+R.skip+' ungültige Einträge übersprungen':''):'Zusammengeführt, aber Speichern fehlgeschlagen.')}
-function vSetup(){const o=S.setup||(S.setup={name:'',sex:'w',age:'',cm:'',kg:'',goal:'recomp',where:'Gym',skin:true});
+function vSetup(){if(S.setup&&S.setup.step===2)return vSetup2();const o=S.setup||(S.setup={name:'',sex:'w',age:'',cm:'',kg:'',goal:'recomp',where:'Gym',skin:true});
 return `<h1>Willkommen bei Satz</h1><p class="mute">Ein paar Angaben, dann passt die App zu dir. Alles bleibt nur auf diesem Handy.</p>
 <div class="card" style="display:grid;gap:10px"><label>Vorname<input id="su_name" value="${esc(o.name)}" autocomplete="given-name"></label>
 <div class="row">${[['w','Frau'],['m','Mann']].map(([k,l])=>`<button class="chip ${o.sex===k?'on':''}" data-su="sex|${k}">${l}</button>`).join('')}</div>
@@ -471,7 +474,13 @@ return `<h1>Willkommen bei Satz</h1><p class="mute">Ein paar Angaben, dann passt
 <label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="su_skin" style="width:auto" ${o.skin?'checked':''}> Skincare-Bereich anzeigen</label>
 <button class="pri" id="su_go">Los geht's</button></div>
 <div class="card"><h2>Schon ein Backup?</h2><p class="mute" style="margin-top:0">Du ziehst auf ein neues Handy um? Lade hier deine Backup-Datei.</p><input type="file" id="bkf2" accept=".json,application/json"></div>`}
-function suRead(){const o=S.setup,v=id=>document.getElementById(id);if(!v('su_name'))return;o.name=v('su_name').value.trim();o.age=v('su_age').value;o.cm=v('su_cm').value;o.kg=v('su_kg').value;o.skin=v('su_skin').checked}
+function vSetup2(){const r=S.settings.rhy||'ppl';return `<h1>Fast fertig</h1>
+<div class="card"><h2>Trainingsplan</h2><p class="mute" style="margin-top:0">Push, Pull und Legs, so oft pro Woche:</p><div class="row">${Object.keys(RHY).map(k=>`<button class="chip ${r===k?'on':''}" data-surhy="${k}">${RHYL[k]}</button>`).join('')}</div>
+<p class="mute" style="margin:8px 0 0">${rhy().join(', ')}. Die Übungen kannst du später unter Training mit „Bearbeiten“ anpassen.</p></div>
+<div class="card"><h2>Apple Health</h2><p class="mute" style="margin-top:0">Schlaf, Puls, HRV, Schritte, Gewicht und Workouts übernehmen. Du kannst das auch später unter Daten machen.</p>${HK_HOWTO}<input type="file" id="su_hk" accept=".zip,.xml,application/zip,text/xml"><p id="su_hkmsg" class="mute" style="margin:6px 0 0"></p></div>
+<div class="card"><h2>Hevy</h2><p class="mute" style="margin-top:0">Trainings aus Hevy übernehmen: Hevy → Profile → Settings → Export &amp; Import Data → Export Data → Export Workouts, in Files sichern, hier wählen.</p><input type="file" id="su_fw" accept=".csv,text/csv"><p id="su_fwmsg" class="mute" style="margin:6px 0 0"></p></div>
+<div class="row"><button id="su_back">Zurück</button><button class="pri" id="su_done" style="flex:1">Fertig</button></div>`}
+function suRead(){const o=S.setup,v=id=>document.getElementById(id);if(!o||!v('su_name'))return;o.name=v('su_name').value.trim();o.age=v('su_age').value;o.cm=v('su_cm').value;o.kg=v('su_kg').value;o.skin=v('su_skin').checked}
 function icsFile(o){const p=n=>String(n).padStart(2,'0'),stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ev=[];let uid=0;
 const dt=(k,hm)=>k.replace(/-/g,'')+'T'+hm.replace(':','')+'00',next=wd=>{let k=today();while(kd(k).getDay()!==wd)k=shift(k,1);return k};
 const add=(sum,start,rrule,desc,dur=15)=>{const [h,m]=start.slice(9,13).match(/../g).map(Number),e=new Date(0,0,0,h,m+dur);ev.push(['BEGIN:VEVENT','UID:satz-'+(uid++)+'-'+stamp+'@satz','DTSTAMP:'+stamp,'DTSTART:'+start,'DTEND:'+start.slice(0,9)+p(e.getHours())+p(e.getMinutes())+'00','SUMMARY:'+sum,...(rrule?['RRULE:'+rrule]:[]),...(desc?['DESCRIPTION:'+desc]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+sum,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n'))};
@@ -487,6 +496,56 @@ function icsHTML(){const o=S.settings.ics||{wiegen:true,wt:'07:00',crea:true,ct:
 return `<div class="card"><h2>Erinnerungen im Kalender</h2><p class="mute" style="margin-top:0">Eine Web-App darf ohne Server keine Mitteilungen schicken. Darum erstellt die App Termine mit Erinnerung für deinen iPhone-Kalender.</p><div style="display:grid;gap:8px">
 ${cb('ic_w',o.wiegen,'Wiegen (Di und Fr)','ic_wt',o.wt)}${cb('ic_c',o.crea,'Kreatin (täglich)','ic_ct',o.ct)}${cb('ic_b',o.bk,'Backup (Sonntag 19 Uhr)')}${cb('ic_p',o.plan,'Trainingsplan, nächste 14 Tage','ic_pt',o.pt)}</div>
 <button class="pri" id="icsgo" style="width:100%;margin-top:10px">Kalender-Datei erstellen</button><p class="mute" style="font-size:13px;margin:6px 0 0">Danach „Add All“ (Alle hinzufügen) im Kalender tippen. Der Trainingsplan ändert sich mit deinem Rhythmus, erstell ihn darum alle 2 Wochen neu. Alte Termine löschst du im Kalender.</p></div>`}
+
+/* Apple Health direkt aus export.zip lesen (ohne Server, alles im Browser) */
+const HK_NEED=new Set(['BodyMass','BodyFatPercentage','LeanBodyMass','StepCount','ActiveEnergyBurned','BasalEnergyBurned','AppleExerciseTime','AppleStandHour','RestingHeartRate','WalkingHeartRateAverage','HeartRateVariabilitySDNN','RespiratoryRate','OxygenSaturation','AppleSleepingWristTemperature','TimeInDaylight','VO2Max','SleepAnalysis','MenstrualFlow']);
+const HK_SPORT={Running:'Laufen',Swimming:'Schwimmen',DownhillSkiing:'Ski',Snowboarding:'Ski',Hiking:'Wandern',Walking:'Wandern'},HK_GYM=new Set(['TraditionalStrengthTraining','FunctionalStrengthTraining','HighIntensityIntervalTraining','CrossTraining','CoreTraining']);
+const hkDate=s=>{const m=/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) ([+-]\d\d)(\d\d)$/.exec(s||'');return m?new Date(m[1]+'T'+m[2]+m[3]+':'+m[4]):new Date(NaN)};
+const hkAttr=s=>{const o={};let m;const re=/(\w+)="([^"]*)"/g;while((m=re.exec(s)))o[m[1]]=m[2];return o};
+function hkCollector(){const cut=shift(today(),-400),men=S.nut.sex==='m',A={},src={},lst={},stg={},wt={},fat={},lean={},vo2={},per=new Set(),wk=[],gym=[];let W=null,n=0;
+const add=(map,k,s,v)=>{const o=(map[k]=map[k]||{});o[s]=(o[s]||0)+v},put=(name,k,v)=>{(A[name]=A[name]||{})[k]=v},push=(name,k,v)=>{const o=(lst[name]=lst[name]||{});(o[k]=o[k]||[]).push(v)};
+function rec(a){const t=(a.type||'').replace(/^HK(Quantity|Category)TypeIdentifier/,'');if(!HK_NEED.has(t))return;const d=(a.startDate||'').slice(0,10),v=parseFloat(a.value),s=a.sourceName||'?';n++;
+if(t==='BodyMass'){if(v>0)wt[d]=a.unit==='lb'?v*.45359:v;return}if(t==='BodyFatPercentage'){if(v>0)fat[d]=v<1?v*100:v;return}if(t==='LeanBodyMass'){if(v>0)lean[d]=a.unit==='lb'?v*.45359:v;return}
+if(d<cut)return;
+if(t==='SleepAnalysis'){const val=(a.value||'').replace('HKCategoryValueSleepAnalysis',''),st=hkDate(a.startDate),en=hkDate(a.endDate),h=(en-st)/36e5;if(!(h>0)||h>16)return;const k=dk(new Date(en.getTime()+6*36e5));
+if(val.startsWith('Asleep'))add(src.sleep=src.sleep||{},k,s,h);const M={AsleepDeep:'deep',AsleepREM:'rem',AsleepCore:'core',Awake:'awake'}[val];if(M){const o=((stg[k]=stg[k]||{})[s]=stg[k][s]||{deep:0,rem:0,core:0,awake:0});o[M]+=h}return}
+if(t==='MenstrualFlow'){if(!men&&!/None$/.test(a.value||''))per.add(d);return}
+if(t==='AppleStandHour'){if(/Stood$/.test(a.value||''))add(src.stand=src.stand||{},d,s,1);return}
+if(!Number.isFinite(v))return;
+if(t==='StepCount')add(src.steps=src.steps||{},d,s,v);else if(t==='ActiveEnergyBurned')add(src.akcal=src.akcal||{},d,s,a.unit==='kJ'?v/4.184:v);else if(t==='BasalEnergyBurned')add(src.bkcal=src.bkcal||{},d,s,a.unit==='kJ'?v/4.184:v);
+else if(t==='AppleExerciseTime')add(src.exmin=src.exmin||{},d,s,v);else if(t==='TimeInDaylight')add(src.daylight=src.daylight||{},d,s,v);else if(t==='RestingHeartRate')put('rhr',d,Math.round(v));else if(t==='WalkingHeartRateAverage')put('whr',d,Math.round(v));
+else if(t==='HeartRateVariabilitySDNN')push('hrv',d,v);else if(t==='RespiratoryRate')push('resp',d,v);else if(t==='OxygenSaturation')push('spo2',d,v<=1?v*100:v);else if(t==='AppleSleepingWristTemperature')put('wtemp',d,a.unit==='degF'?(v-32)/1.8:v);else if(t==='VO2Max')vo2[d]=v}
+function wStart(a){const ty=(a.workoutActivityType||'').replace('HKWorkoutActivityType','');W={ty,a,km:0,hr:null,hrmax:null,kcal:null}}
+function wStat(a){if(!W)return;const t=a.type||'';if(/Distance/.test(t)&&a.sum){let v=parseFloat(a.sum);if(a.unit==='m')v/=1000;else if(a.unit==='mi')v*=1.60934;W.km=Math.max(W.km,v||0)}else if(/HeartRate$/.test(t)){if(a.average)W.hr=Math.round(+a.average);if(a.maximum)W.hrmax=Math.round(+a.maximum)}else if(/ActiveEnergyBurned/.test(t)&&a.sum)W.kcal=Math.round(a.unit==='kJ'?a.sum/4.184:+a.sum)}
+function wEnd(){if(!W)return;const a=W.a,d=(a.startDate||'').slice(0,10);if(d>='2024'){let min=parseFloat(a.duration)||0;if(a.durationUnit==='s')min/=60;else if(a.durationUnit==='hr')min*=60;
+if(!W.km&&a.totalDistance){let v=+a.totalDistance;if(a.totalDistanceUnit==='m')v/=1000;W.km=v||0}if(!W.kcal&&a.totalEnergyBurned)W.kcal=Math.round(+a.totalEnergyBurned);
+if(HK_SPORT[W.ty])wk.push({d,type:HK_SPORT[W.ty],min:Math.round(min),km:Math.round(W.km*10)/10,src:a.sourceName||'Apple Health'});
+else if(HK_GYM.has(W.ty)){const st=hkDate(a.startDate);if(!isNaN(st))gym.push({start:st.toISOString(),min:Math.round(min),kcal:W.kcal,hr:W.hr,hrmax:W.hrmax})}}W=null}
+let buf='';const RE=/<(\/?)(Record|Workout|WorkoutStatistics)\b([^>]*?)(\/?)>/g;
+function feed(txt,last){buf+=txt;const cut2=last?buf.length:buf.lastIndexOf('>')+1;if(cut2<=0)return;const seg=buf.slice(0,cut2);buf=buf.slice(cut2);let m;RE.lastIndex=0;
+while((m=RE.exec(seg))){const [,close,tag,body,self]=m;if(tag==='Record'){if(!close)rec(hkAttr(body))}else if(tag==='Workout'){if(close)wEnd();else{wStart(hkAttr(body));if(self)wEnd()}}else if(!close)wStat(hkAttr(body))}}
+function result(){const days={},best=o=>Math.max(...Object.values(o)),D=k=>days[k]=days[k]||{};
+for(const [f,map] of Object.entries(src))for(const [k,o] of Object.entries(map)){const v=best(o);if(f==='sleep'){if(v>=2)D(k).sleep=Math.round(v*10)/10}else if(f==='bkcal'){if(v>800)D(k).bkcal=Math.round(v)}else D(k)[f]=Math.round(v)}
+for(const [k,bys] of Object.entries(stg)){const b=Object.values(bys).sort((x,y)=>(y.deep+y.rem+y.core)-(x.deep+x.rem+x.core))[0];if(b.deep+b.rem+b.core>=2)for(const f of ['deep','rem','core','awake'])D(k)[f]=Math.round(b[f]*100)/100}
+for(const [f,o] of Object.entries(A))for(const [k,v] of Object.entries(o))D(k)[f]=f==='wtemp'?Math.round(v*100)/100:v;
+for(const [f,o] of Object.entries(lst))for(const [k,a] of Object.entries(o)){const v=a.reduce((x,y)=>x+y,0)/a.length;D(k)[f]=f==='resp'?Math.round(v*10)/10:Math.round(v)}
+for(const k of per)D(k).per=true;
+const weights=Object.keys(wt).sort().map(d=>{const w={d,kg:Math.round(wt[d]*10)/10};if(fat[d])w.fat=Math.round(fat[d]*10)/10;if(lean[d])w.mus=Math.round(lean[d]*10)/10;return w});
+return {v:'health1',days,weights,workouts:wk,gym,vo2:Object.keys(vo2).sort().map(d=>({d,v:Math.round(vo2[d]*10)/10})),n}}
+return {feed,result}}
+async function hkReadFile(file,onProg){const C=hkCollector();const zip=/\.zip$/i.test(file.name)||file.type==='application/zip';let read=0,tick=0;const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+const rd=file.stream().getReader();
+if(!zip){const dec=new TextDecoder();for(;;){const {done,value}=await rd.read();if(done){C.feed(dec.decode(),true);break}read+=value.length;C.feed(dec.decode(value,{stream:true}));if(++tick%8===0){onProg(read/file.size);await yieldUI()}}return C.result()}
+if(!window.fflate)await loadScript('https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js','sha384-DT0Ls0mO7JmjTnT+oBuMhEJzYJO1zUqzuuMXNdnOmOQRIpN2BgSjvBV/j50NngIT');
+let found=false,err=null,fin=false;const uz=new fflate.Unzip();uz.register(fflate.UnzipInflate);
+uz.onfile=f=>{if(!found&&/(^|\/)export\.xml$/.test(f.name)){found=true;const dec=new TextDecoder();f.ondata=(e,chunk,final)=>{if(e){err=e;return}C.feed(dec.decode(chunk,{stream:!final}),final);if(final)fin=true};f.start()}};
+for(;;){const {done,value}=await rd.read();if(err)throw err;if(done){uz.push(new Uint8Array(0),true);break}read+=value.length;uz.push(value);if(++tick%4===0){onProg(read/file.size);await yieldUI()}}
+if(err)throw err;if(!found)throw new Error('noxml');return C.result()}
+async function hkImportFile(file,msgEl){const say=t=>{if(msgEl)msgEl.textContent=t};say('Lese Apple Health… 0 %');
+try{const out=await hkReadFile(file,p=>say('Lese Apple Health… '+Math.min(99,Math.round(p*100))+' %'));if(!out.n){say('In der Datei sind keine passenden Health-Daten.');return 0}
+say('Übernehme…');const n=importH(JSON.stringify(out));render();const t=`Fertig: ${n} Tage, ${out.weights.length} Gewichte, ${out.workouts.length} Sport-Einheiten übernommen.`;for(const id of ['hkmsg','su_hkmsg']){const m=document.getElementById(id);if(m)m.textContent=t}toast(t);return n}
+catch(e){say(e&&e.message==='noxml'?'In der ZIP-Datei fehlt export.xml. Nimm die Datei „export.zip“ aus der Health-App.':'Lesen ging nicht. Versuch es nochmals oder entpacke die ZIP in der Files-App und wähle export.xml.');return 0}}
+const HK_HOWTO=`<ol class="mute" style="padding-left:18px;margin:6px 0"><li>Health-App öffnen, oben rechts auf dein Profilbild tippen.</li><li>Ganz unten <strong>Export All Health Data</strong> (Alle Gesundheitsdaten exportieren) → <strong>Export</strong>. Das dauert ein paar Minuten.</li><li>Im Teilen-Menü <strong>Save to Files</strong> (In Dateien sichern) wählen.</li><li>Hier unten die Datei <strong>export.zip</strong> auswählen. Alles bleibt auf deinem Handy.</li></ol>`;
 
 /* Muskelgruppen, Technik-Tipps, Scheiben, Satz-Typen */
 const MUS={"Incline Bench Press (Dumbbell)":["Brust","Schultern","Trizeps"],"Incline Bench Press (Barbell)":["Brust","Schultern","Trizeps"],"Chest Press (Machine)":["Brust","Trizeps"],"Brustpresse (Hammer)":["Brust","Trizeps"],"Chest Fly (Machine)":["Brust"],
@@ -686,7 +745,8 @@ function vDaten(){return `<h1>Daten</h1><p class="mute">Alles bleibt nur auf die
 <div class="card"><h2>Importieren</h2><p class="mute" style="margin-top:0">Hevy: Profil, Einstellungen, Export & Import Data, Export Data</p>
 <label class="mute">Workouts (workout_data.csv)</label><input type="file" id="fw" accept=".csv,text/csv">
 <label class="mute" style="display:block;margin-top:10px">Strong von früher (strong_workouts.csv): nur deine Bestwerte, nicht der Split</label><input type="file" id="fst" accept=".csv,text/csv">
-<label class="mute" style="display:block;margin-top:10px">Apple Health (apple-health-import.json): Gewicht, Schlaf, Puls, Schritte, Workouts</label><input type="file" id="fh" accept=".json,application/json"><p id="imsg" class="mute"></p></div>
+<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><strong>Apple Health</strong> <span class="mute">Schlaf, Puls, HRV, Schritte, Gewicht, Workouts, Zyklus</span>${HK_HOWTO}<input type="file" id="hkz" accept=".zip,.xml,application/zip,text/xml"><p id="hkmsg" class="mute" style="margin:6px 0 0"></p></div>
+<details style="margin-top:8px"><summary class="mute">Fertige Import-Datei (apple-health-import.json)</summary><input type="file" id="fh" accept=".json,application/json" style="margin-top:6px"></details><p id="imsg" class="mute"></p></div>
 
 <div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">${S.settings.lastBk?'Letztes Backup: '+fmtD(kd(S.settings.lastBk)):'Noch kein Backup gespeichert.'} Speichere die Datei mit „Save to Files“ in iCloud Drive.</p>
 <div class="row"><button class="pri" data-bkn="0">Backup speichern</button><button data-bkn="1">Mit Fotos</button></div>
@@ -1167,6 +1227,7 @@ else if(b.dataset.add){const e2=A.ex[+b.dataset.add],l=e2.sets.at(-1);e2.sets.pu
 else if(b.id==='addex'){const v=document.getElementById('newex').value.trim();if(!v)return;const known=Object.values(P()).flat().find(p=>p[0].toLowerCase()===v.toLowerCase());A.ex.push({n:known?known[0]:v,p:known||null,sets:[{w:known?suggest(known).kg:'',r:'',d:false}]})}
 else if(b.dataset.eq){const [i,q]=b.dataset.eq.split('|'),e2=A.ex[+i];e2.eq=e2.eq||[];e2.eq=e2.eq.includes(q)?e2.eq.filter(x=>x!==q):[...e2.eq,q]}
 else if(b.dataset.wshare){shareWorkout(b.dataset.wshare);return}
+else if(b.dataset.rhy)S.settings.rhy=b.dataset.rhy;
 else if(b.dataset.bkn!=null){backupFile(b.dataset.bkn==='1');return}
 else if(b.dataset.vtab){vTab=b.dataset.vtab;render();scrollTo(0,0);return}
 else if(b.id==='icsgo'){icsShare();return}
@@ -1200,7 +1261,7 @@ app.addEventListener('change',e=>{const t=e.target;
 if(t.id==='bw'){const v=num(t.value);S.weights=S.weights.filter(w=>w.d!==sel);if(v>20&&v<250)S.weights.push({d:sel,kg:v});save();return}
 if(t.id==='adate'&&S.active){S.active.date=t.value||today();save();return}
 if(t.id==='tdate'){if(t.value&&t.value<=today())sel=t.value;return}
-if(t.type!=='file'||!t.files[0]||t.id==='fgpx')return;const f=t.files[0];
+if(t.type!=='file'||!t.files[0]||!['fp','fw','fh','fst','fwi','fm'].includes(t.id))return;const f=t.files[0];
 if(t.id==='fp'){addFoto(f).catch(()=>{document.getElementById('fotos').insertAdjacentHTML('beforeend','<p class="mute">Foto konnte nicht gespeichert werden.</p>')});t.value='';return}
 f.text().then(x=>{const n=t.id==='fw'?importW(x):t.id==='fh'?importH(x):t.id==='fst'?importSt(x):t.id==='fwi'?importWi(x):importM(x);render();const m=document.getElementById('imsg');if(m)m.textContent=n+(t.id==='fw'?' Trainings':t.id==='fh'?' Tage Health-Daten':t.id==='fst'?' Übungen mit Bestwerten von früher':t.id==='fwi'?' Withings-Messungen':' Messungen')+' importiert.'})});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v&&v!==view&&VIEWS.includes(v)){view=v;render()}});
