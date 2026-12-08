@@ -517,6 +517,7 @@ if(!map.has(id))map.set(id,{id,title:r.title,start:st,end:pd(r.end_time)||st,ex:
 e.sets.push({w:r.weight_kg===''?null:+r.weight_kg,r:+r.reps||0,t:r.set_type})}
 const have=new Set(S.workouts.map(w=>w.id));let n=0;for(const w of map.values())if(!have.has(w.id)){S.workouts.push(w);n++}save();return n}
 function importH(t){let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);for(const f of ['sleep','rhr','hrv'])if(v[f]!=null&&(D[f]===''||D[f]==null))D[f]=String(v[f]).replace('.',',');n++}
+for(const w of j.weights||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&+w.kg>20&&+w.kg<250){let o=S.weights.find(x=>x.d===w.d);if(!o){o={d:w.d,kg:+w.kg};S.weights.push(o)}else o.kg=+w.kg;if(+w.fat>0)o.fat=+w.fat}
 for(const w of j.workouts||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&SPORTS.includes(w.type))addSport({d:w.d,type:w.type,min:+w.min||0,km:+w.km||0,src:String(w.src||'Apple Health')})}catch(e){}save();return n}
 function importWi(t){let n=0;const rows=csv(t);if(!rows.length)return 0;const ks=Object.keys(rows[0]),K=re=>ks.find(k=>re.test(k));
 const kd_=K(/^date/i),kw=K(/^weight/i),kf=K(/^fat mass/i),km=K(/^muscle/i);if(!kd_||!kw)return 0;
