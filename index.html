@@ -126,7 +126,8 @@ const label=k=>k===today()?'Heute':k===shift(today(),-1)?'Gestern':kd(k).toLocal
 const sorted=()=>S.workouts.slice().sort((a,b)=>b.start-a.start);
 const wOn=k=>S.workouts.filter(w=>dk(new Date(w.start))===k);
 function lastFor(name){for(const w of sorted()){const e=w.ex.find(x=>x.n===name);if(e){const ws=e.sets.filter(s=>s.t!=='warmup');if(ws.length)return {w,sets:ws,eq:e.eq||[]}}}return null}
-function suggest(p){const [n,,lo,hi,inc]=p;const l=lastFor(n);if(!l)return {kg:'',txt:'Neu: starte leicht, Ziel '+lo+' bis '+hi+' Wdh.'};
+function suggest(p){const r=suggest0(p);if(!deloadOn()||!(+r.kg>0))return r;const inc=p[4]||2.5,kg=Math.max(inc,Math.round(r.kg*.85/inc)*inc);return {kg,txt:'Deload: '+fmtW(kg)+' kg, 1 Satz weniger, locker bleiben'}}
+function suggest0(p){const [n,,lo,hi,inc]=p;const l=lastFor(n);if(!l)return {kg:'',txt:'Neu: starte leicht, Ziel '+lo+' bis '+hi+' Wdh.'};
 const top=Math.max(...l.sets.map(s=>+s.w||0));const atTop=l.sets.filter(s=>(+s.w||0)===top);
 if(atTop.every(s=>s.r>=hi))return {kg:top+inc,txt:'Steigern: '+fmtW(top+inc)+' kg, Ziel '+lo+'+ Wdh.'};
 return {kg:top,txt:'Gleiches Gewicht, 1 Wdh. mehr als letztes Mal'}}
@@ -136,7 +137,7 @@ const HOME={"Chest Press (Machine)":"Brustpresse (Hammer)","Triceps Pushdown":"T
 "Chest Supported T Bar Row":"Kurzhantel-Rudern auf Schrägbank","Reverse Fly Single Arm (Cable)":"Reverse Fly (Kurzhantel)","Bicep Curl (Cable)":"Curl mit EZ-Stange",
 "Romanian Deadlift (Smith Machine)":"Rumänisches Kreuzheben (Langhantel)","Leg Press (Machine)":"Bulgarian Split Squat (Kurzhantel)","Hip Thrust (Smith Machine)":"Hip Thrust (Langhantel auf Bank)","Leg Extension (Machine)":"Beinstrecker (Hammer)"};
 S.where=S.where||'Gym';
-function start(t,date){const hm=S.where==='Home';S.active={title:t,where:S.where,date:date||today(),start:Date.now(),ex:P()[t].map(p0=>{const p=hm&&HOME[p0[0]]?[HOME[p0[0]],...p0.slice(1)]:p0;const s=suggest(p);const l=lastFor(p[0]);return {n:p[0],p,eq:l?l.eq.slice():[],sets:Array.from({length:p[1]},()=>({w:s.kg,r:'',d:false}))}})};save();go('training')}
+function start(t,date){const hm=S.where==='Home';S.active={title:t,where:S.where,date:date||today(),start:Date.now(),ex:P()[t].map(p0=>{const p=hm&&HOME[p0[0]]?[HOME[p0[0]],...p0.slice(1)]:p0;const s=suggest(p);const l=lastFor(p[0]);return {n:p[0],p,ss:!!p0[5],eq:l?l.eq.slice():[],sets:Array.from({length:deloadOn()?Math.max(1,p[1]-1):p[1]},()=>({w:s.kg,r:'',d:false}))}})};save();go('training')}
 
 /* Zyklus und Streaks */
 function cycle(ref){const ks=Object.keys(S.days).filter(k=>S.days[k].per&&k<=ref).sort();const starts=ks.filter(k=>!(S.days[shift(k,-1)]||{}).per);
@@ -157,7 +158,7 @@ else if(isT)tr=nd==='Ruhetag'?`<div class="mute">Vorschlag</div><div class="big"
 `<div class="mute">Heute dran</div><div class="big">${nd}</div><p class="mute">${P()[nd].length} Übungen, ca. 45 Min.</p><button class="pri" data-start="${nd}" style="width:100%">Training starten</button><div class="row" style="margin-top:8px">${ORDER.filter(t=>t!==nd).map(t=>`<button data-start="${t}">${t} statt</button>`).join('')}</div>`;
 else tr=`<div class="mute">Kein Training eingetragen</div><p style="margin:6px 0 8px">Training nachtragen:</p><div class="row">${ORDER.map(t=>`<button data-start="${t}">${t}</button>`).join('')}</div>`;
 return `<div class="datebar"><button data-d="-1" aria-label="Tag zurück">‹</button><div style="text-align:center"><h1>${label(sel)}</h1><span class="mute">${kd(sel).toLocaleDateString('de-CH',{day:'numeric',month:'long'})}${isT?'':' · nachtragen'}</span></div><button data-d="1" aria-label="Tag vor" ${isT?'disabled style="opacity:.3"':''}>›</button></div>
-<div class="card">${tr}</div>
+<div class="card">${tr}</div>${sel===today()?deloadHTML():''}
 <div class="card"><h2>Trinken</h2><div class="row sb"><span class="big" style="font-size:40px">${(D.water/1000).toFixed(2).replace('.',',')} l</span><span class="mute">Ziel ${(S.settings.water/1000).toString().replace('.',',')} l</span></div><div class="bar" style="margin:8px 0 12px"><i style="width:${pct}%"></i></div>
 <div class="row"><button data-dq="Wasser|250">+ Glas Wasser</button><button data-dq="Wasser|500">+ Flasche</button><button id="dother">Anderes Getränk</button><button id="dundo">Rückgängig</button></div>
 ${(D.drinks||[]).length?`<div class="mute" style="margin-top:8px">${D.drinks.map(x=>esc(x.n)+' '+x.ml+' ml').join(' · ')}</div>`:''}
@@ -190,7 +191,7 @@ return `<h1>Diese Woche</h1><div class="card">${rows}</div>
 <div class="card"><h2>Spagat zuhause</h2><p style="margin-top:0">Direkt nach der Sauna sind die Muskeln warm, das ist der beste Moment. 3 Mal pro Woche, ca. 11 Minuten. Dehnen soll ziehen, nie stechen.</p><div class="mute">${SPAGAT.map(s=>esc(s[0])+' · '+s[1]+' s').join('<br>')}</div><button class="pri" data-rt="1" style="width:100%;margin-top:12px">Routine starten</button></div>`}
 
 /* Training */
-function vTraining(){const A=S.active;if(!A){const nd=nextDay();return `<h1>Training</h1><p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
+function vTraining(){const A=S.active;if(!A){const nd=nextDay();return `<h1>Training</h1>${deloadHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
 <div class="card"><div class="row" style="margin-bottom:10px">${['Gym','Home'].map(w=>`<button class="chip ${S.where===w?'on':''}" data-where="${w}">${w==='Gym'?'Gym':'Home Gym'}</button>`).join('')}</div><label class="mute">Datum (zum Nachtragen ändern)<input type="date" id="tdate" value="${sel}" max="${today()}"></label></div>
 ${ORDER.map(t=>edT===t?planEdHTML(t):`<div class="card"><div class="row sb"><h2 style="margin:0">${t}${t===nd?' <span class="mute">(dran)</span>':''}</h2><span class="row"><button data-edt="${t}">Bearbeiten</button><button class="${t===nd?'pri':''}" data-start="${t}">Start</button></span></div><div class="mute" style="margin-top:6px">${P()[t].map(p=>esc(S.where==='Home'&&HOME[p[0]]?HOME[p[0]]:p[0])+' '+p[1]+'×'+p[2]+'-'+p[3]).join('<br>')}</div></div>`).join('')}
 ${skillsHTML()}${sportHTML()}
@@ -200,13 +201,33 @@ return `<div class="row sb"><h1>${esc(A.title)}${A.where==='Home'?' <span class=
 <div class="row" style="margin-top:8px"><button id="cancel">Abbrechen</button><span id="cq"></span></div>
 <div class="card"><div class="row sb"><h2 style="margin:0">Musik</h2>${/^https:\/\/open\.spotify\.com\//.test(S.settings.playlist||'')?`<a href="${esc(S.settings.playlist)}" target="_blank" rel="noopener">Gym-Playlist öffnen</a>`:'<span class="mute">Playlist unter Daten hinterlegen</span>'}</div><div id="music" class="mute" style="margin-top:6px">${esc(npText())}</div></div>
 <div class="card"><label class="mute">Datum<input type="date" id="adate" value="${esc(A.date)}" max="${today()}"></label></div>
-${A.ex.map((e,i)=>{const l=lastFor(e.n),s=e.p?suggest(e.p):null;return `<div class="card"><h2 style="margin-bottom:2px">${esc(e.n)}</h2>
-<div class="mute">${e.p?'Ziel '+e.p[1]+' × '+e.p[2]+' bis '+e.p[3]+' Wdh.':''}${l?'<br>Letztes Mal: '+l.sets.map(x=>fmtW(x.w)+'×'+x.r).join(', ')+(l.eq.length?' (mit '+l.eq.map(esc).join(', ')+')':''):''}${s?'<br><strong style="color:var(--acc)">'+esc(s.txt)+'</strong>':''}</div>
+${deloadOn()?'<div class="card" style="border-color:var(--acc)"><strong>Deload-Woche</strong><div class="mute">Gewichte ca. 15 % leichter, ein Satz weniger. Ziel: erholen, nicht pushen.</div></div>':''}
+${A.ex.map((e,i)=>{const l=lastFor(e.n),s=e.p?suggest(e.p):null,ssA=e.ss&&i<A.ex.length-1,ssB=i>0&&A.ex[i-1].ss,best=bestOf(e.n),wu=i<2&&s&&+s.kg>0&&!e.sets.some(x=>x.t==='warmup')?warm(+s.kg,e.p&&e.p[4]):null;
+return `<div class="card" style="${ssA||ssB?'border-left:4px solid var(--acc)':''}">${ssA||ssB?`<div class="mute" style="color:var(--acc);font-weight:600">Supersatz ${ssA?'A':'B'}</div>`:''}<h2 style="margin-bottom:2px">${esc(e.n)}</h2>
+<div class="mute">${e.p?'Ziel '+e.p[1]+' × '+e.p[2]+' bis '+e.p[3]+' Wdh.':''}${l?'<br>Letztes Mal: '+l.sets.map(x=>fmtW(x.w)+'×'+x.r).join(', ')+(l.eq.length?' (mit '+l.eq.map(esc).join(', ')+')':''):''}${s?'<br><strong style="color:var(--acc)">'+esc(s.txt)+'</strong>':''}${best?'<br>Rekord: '+fmtW(best)+' kg':''}</div>
+${wu?`<div class="row" style="margin-top:6px"><span class="mute" style="flex:1">Aufwärmen: 8× ${fmtW(wu[0])} kg, 4× ${fmtW(wu[1])} kg</span><button data-wu="${i}" style="min-height:36px">+ Aufwärmen</button></div>`:''}
 <div class="set mute" style="font-size:13px"><span>#</span><span>kg</span><span>Wdh.</span><span></span></div>
-${e.sets.map((x,j)=>`<div class="set"><span>${j+1}</span><input inputmode="decimal" data-e="${i}" data-s="${j}" data-k="w" value="${esc(x.w)}" aria-label="Gewicht Satz ${j+1}"><input inputmode="numeric" data-e="${i}" data-s="${j}" data-k="r" value="${esc(x.r)}" placeholder="${e.p?e.p[2]+'-'+e.p[3]:''}" aria-label="Wiederholungen Satz ${j+1}"><button class="ck ${x.d?'ok':''}" data-ck="${i}.${j}" aria-label="Satz erledigt">✓</button></div>`).join('')}
-<div class="row" style="margin-top:6px"><button data-add="${i}">+ Satz</button>${EQ.map(q=>`<button class="chip ${(e.eq||[]).includes(q)?'on':''}" data-eq="${i}|${q}">${q}</button>`).join('')}</div></div>`}).join('')}
+${e.sets.map((x,j)=>`<div class="set"><span>${x.t==='warmup'?'A':e.sets.slice(0,j+1).filter(y=>y.t!=='warmup').length}</span><input inputmode="decimal" data-e="${i}" data-s="${j}" data-k="w" value="${esc(x.w)}" aria-label="Gewicht Satz ${j+1}"><input inputmode="numeric" data-e="${i}" data-s="${j}" data-k="r" value="${esc(x.r)}" placeholder="${e.p?e.p[2]+'-'+e.p[3]:''}" aria-label="Wiederholungen Satz ${j+1}"><button class="ck ${x.d?'ok':''}" data-ck="${i}.${j}" aria-label="Satz erledigt">✓</button></div>`).join('')}
+<div class="row" style="margin-top:6px"><button data-add="${i}">+ Satz</button>${EQ.map(q=>`<button class="chip ${(e.eq||[]).includes(q)?'on':''}" data-eq="${i}|${q}">${q}</button>`).join('')}</div>
+${i<A.ex.length-1?`<button class="chip ${e.ss?'on':''}" data-ss="${i}" style="margin-top:8px">⇄ Supersatz mit nächster Übung</button>`:''}</div>`}).join('')}
 <div class="card"><div class="row"><input id="newex" placeholder="Übung hinzufügen" style="flex:1"><button id="addex">Hinzufügen</button></div></div>
 <button class="pri" id="finish" style="width:100%">Training beenden und speichern</button>`}
+
+/* Rekorde, Aufwärmen, Deload, Hinweise */
+function bestOf(n){let b=0;for(const w of S.workouts)for(const e of w.ex)if(e.n===n)for(const x of e.sets)if(x.t!=='warmup')b=Math.max(b,+x.w||0);if(S.past&&S.past[n])b=Math.max(b,S.past[n].kg);return b||null}
+function warm(kg,inc){inc=inc||2.5;const r=v=>Math.max(inc,Math.round(v/inc)*inc);return [r(kg*.5),r(kg*.75)]}
+let toastT=null;function toast(m){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:20;background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:14px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)';document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,3500)}
+function deloadOn(){const d=S.deload&&S.deload.start;if(!d)return false;const n=(kd(today())-kd(d))/864e5;return n>=0&&n<7}
+function deloadCheck(){if(deloadOn())return null;const last=S.deload&&S.deload.start;if(last&&(kd(today())-kd(last))/864e5<21)return null;
+const mon=k=>shift(k,-((kd(k).getDay()+6)%7));let wk=0,m=shift(mon(today()),-7);
+while(wk<20){const cnt=new Set(S.workouts.filter(w=>{const k=dk(new Date(w.start));return k>=m&&k<shift(m,7)}).map(w=>dk(new Date(w.start)))).size;if(cnt<3||(last&&m<last))break;wk++;m=shift(m,-7)}
+const ks=Array.from({length:7},(_,i)=>shift(today(),-i)),k30=Array.from({length:30},(_,i)=>shift(today(),-i)),A=(a)=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,g=(ks,f)=>ks.map(k=>num(peek(k)[f])).filter(v=>v!=='');
+const sl=A(g(ks,'sleep')),h7=A(g(ks,'hrv')),h30=A(g(k30,'hrv')),en=ks.map(k=>peek(k).en).filter(Boolean),eA=en.length>=3?A(en):null;
+const why=[];if(sl!=null&&sl<6)why.push('wenig Schlaf ('+fmtW(Math.round(sl*10)/10)+' Std.)');if(h7&&h30&&h7<h30*.85)why.push('HRV tiefer als sonst');if(eA!=null&&eA<=2.5)why.push('wenig Energie');
+if(wk>=8||(wk>=5&&why.length))return {wk,why};return null}
+function deloadHTML(){const d=deloadCheck();if(deloadOn())return `<div class="card" style="border-color:var(--acc)"><strong>Deload-Woche läuft</strong><div class="mute">Bis ${fmtD(kd(shift(S.deload.start,6)))}: leichter trainieren, mehr schlafen.</div><button data-dl="0" style="margin-top:8px">Deload beenden</button></div>`;
+if(!d)return '';return `<div class="card" style="border-color:var(--acc)"><strong>Zeit für eine Deload-Woche?</strong><div class="mute">${d.wk} Wochen am Stück trainiert${d.why.length?', dazu '+d.why.join(', '):''}. Eine leichtere Woche (Gewichte ca. 15 % runter, ein Satz weniger) hilft dem Körper, stärker zurückzukommen.</div><div class="row" style="margin-top:8px"><button class="pri" data-dl="1">Deload starten</button><button data-dl="skip">Später</button></div></div>`}
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.dl==null)return;const v=b.dataset.dl;if(v==='1')S.deload={start:today()};else if(v==='0')S.deload={start:shift(today(),-7)};else S.deload={start:shift(today(),-14),skipped:1};save();render()});
 
 /* Fortschritt */
 function spark(vals){if(vals.length<2)return '';const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;const pts=vals.map((v,i)=>(i/(vals.length-1)*100).toFixed(1)+','+(40-(v-mn)/r*34).toFixed(1)).join(' ');
@@ -224,7 +245,7 @@ const e1=ks.filter(k=>tr.has(k)).map(k=>S.days[k].en),e0=ks.filter(k=>!tr.has(k)
 const sa=ks.filter(k=>S.days[shift(k,-1)]&&S.days[shift(k,-1)].sauna).map(k=>S.days[k].sl).filter(Boolean),sn=ks.filter(k=>!(S.days[shift(k,-1)]||{}).sauna).map(k=>S.days[k].sl).filter(Boolean);
 const hk=dks.filter(k=>(S.days[k].tags||[]).includes('Kopfschmerzen')),ho=dks.filter(k=>!(S.days[k].tags||[]).includes('Kopfschmerzen')&&S.days[k].water);
 ins=`<div class="lst"><div><span>Energie an Trainingstagen</span><span class="num">${avg(e1)}</span></div><div><span>Energie an Ruhetagen</span><span class="num">${avg(e0)}</span></div>${sa.length?`<div><span>Schlafqualität nach Sauna</span><span class="num">${avg(sa)}</span></div><div><span>Schlafqualität ohne Sauna</span><span class="num">${avg(sn)}</span></div>`:''}${hk.length?`<div><span>Wasser an Kopfschmerz-Tagen</span><span class="num">${avg(hk.map(k=>S.days[k].water/1000))} l</span></div><div><span>Wasser an anderen Tagen</span><span class="num">${avg(ho.map(k=>S.days[k].water/1000))} l</span></div>`:''}</div>`}
-return `<h1>Verlauf</h1>${reviewHTML()}
+return `<h1>Verlauf</h1>${reviewHTML()}${monthHTML()}
 <div class="card"><h2>Fotos</h2><p class="mute" style="margin-top:0">Gleiches Licht, gleiche Pose, alle 2 bis 4 Wochen. Bleibt nur auf diesem Gerät.</p><div id="fotos"><p class="mute">Lädt…</p></div><label class="mute" style="display:block;margin-top:10px">Foto hinzufügen (Datum: ${fmtD(kd(sel))})<input type="file" id="fp" accept="image/*"></label></div>
 <div class="card"><h2>Kraft pro Übung</h2><p class="mute" style="margin-top:0">Schwerster Arbeitssatz pro Einheit</p><div class="lst">${ex.map(x=>`<div><strong>${esc(x.n)}</strong><span class="num">${fmtW(x.pts.at(-1))} kg <span class="mute">(max ${fmtW(Math.max(...x.pts))}${S.past&&S.past[x.n]?', früher '+fmtW(S.past[x.n].kg)+' kg':''})</span></span><div style="grid-column:1/-1">${spark(x.pts)}</div></div>`).join('')||'<p class="mute">Noch keine Trainings.</p>'}</div></div>
 ${S.past&&Object.keys(S.past).length?`<details class="card"><summary><strong>Deine Bestwerte von früher</strong> <span class="mute">(Strong, ${Object.keys(S.past).length} Übungen)</span></summary><div class="lst" style="margin-top:10px">${Object.entries(S.past).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,p])=>{const now=S.workouts.flatMap(w=>w.ex.filter(e=>e.n===n).flatMap(e=>e.sets.filter(s=>s.t!=='warmup').map(s=>+s.w||0)));const m=now.length?Math.max(...now):null;return `<div><span>${esc(n)}<br><span class="mute">${esc(p.d.split('-').reverse().join('.'))}${m!=null?' · jetzt '+fmtW(m)+' kg ('+Math.round(m/p.kg*100)+' %)':''}</span></span><span class="num">${fmtW(p.kg)} kg × ${p.r}</span></div>`}).join('')}</div></details>`:''}
@@ -428,7 +449,19 @@ const food=D.map(d=>tot(d.food)).filter(t=>t.kcal>=800),sl=D.map(d=>num(d.sleep)
 const prs=[];for(const w of ws)for(const e of w.ex){const top=Math.max(...e.sets.filter(s=>s.t!=='warmup').map(s=>+s.w||0));const before=S.workouts.filter(x=>x.start<mon2ms(mon)).flatMap(x=>x.ex.filter(y=>y.n===e.n).flatMap(y=>y.sets.filter(s=>s.t!=='warmup').map(s=>+s.w||0)));if(before.length&&top>Math.max(...before)&&!prs.some(p=>p.n===e.n))prs.push({n:e.n,top})}
 return {tr:new Set(ws.map(w=>dk(new Date(w.start)))).size,kcal:food.length?food.reduce((a,b)=>a+b.kcal,0)/food.length:null,p:food.length?food.reduce((a,b)=>a+b.p,0)/food.length:null,sleep:sl.length?sl.reduce((a,b)=>a+b,0)/sl.length:null,wt:wt.length?wt.reduce((a,b)=>a+b,0)/wt.length:null,sauna:D.filter(d=>d.sauna).length,water:D.filter(d=>d.water).length?D.reduce((a,d)=>a+d.water,0)/D.filter(d=>d.water).length:null,skills:Object.values(S.skills||{}).reduce((a,s)=>a+s.log.filter(k=>ks.includes(k)).length,0),prs}}
 const mon2ms=k=>{const d=kd(k);d.setHours(0,0,0,0);return d.getTime()};
-let wkOff=-1;
+let wkOff=-1,moOff=0;
+function monthHTML(){const t=new Date();const m=new Date(t.getFullYear(),t.getMonth()+moOff,1),y=m.getFullYear(),mo=m.getMonth(),pre=y+'-'+pad(mo+1),inM=k=>k.startsWith(pre);
+const ws=S.workouts.filter(w=>inM(dk(new Date(w.start)))),before=S.workouts.filter(w=>dk(new Date(w.start))<pre+'-01');
+const dks=Object.keys(S.days).filter(inM),food=dks.map(k=>tot(S.days[k].food||[])).filter(x=>x.kcal>=800),wt=S.weights.filter(w=>inM(w.d)).sort((a,b)=>a.d.localeCompare(b.d)),ft=wt.filter(w=>w.fat);
+const prs=[];const names=[...new Set(ws.flatMap(w=>w.ex.map(e=>e.n)))];for(const n of names){const top=Math.max(...ws.flatMap(w=>w.ex.filter(e=>e.n===n).flatMap(e=>e.sets.filter(x=>x.t!=='warmup').map(x=>+x.w||0))));const old=before.flatMap(w=>w.ex.filter(e=>e.n===n).flatMap(e=>e.sets.filter(x=>x.t!=='warmup').map(x=>+x.w||0)));if(old.length&&top>Math.max(...old))prs.push(n+': '+fmtW(top)+' kg')}
+const A=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f=(v,d=1)=>v==null?'–':v.toFixed(d).replace('.',','),sl=A(dks.map(k=>num(S.days[k].sleep)).filter(v=>v!=='')),stp=A(dks.map(k=>num(S.days[k].steps)).filter(v=>v!==''));
+const row=(l,v)=>`<div><span>${l}</span><span class="num">${v}</span></div>`;
+return `<div class="card"><div class="row sb"><h2 style="margin:0">${m.toLocaleDateString('de-CH',{month:'long',year:'numeric'})}</h2><span class="row"><button data-mo="-1" aria-label="Monat zurück">‹</button><button data-mo="1" aria-label="Monat vor" ${moOff>=0?'disabled style="opacity:.3"':''}>›</button></span></div><div class="lst" style="margin-top:10px">
+${row('Trainings',ws.length)}${row('Gewicht',wt.length?fmtW(wt[0].kg)+' → '+fmtW(wt.at(-1).kg)+' kg':'–')}${row('Körperfett',ft.length?fmtW(ft[0].fat)+' → '+fmtW(ft.at(-1).fat)+' %':'–')}
+${row('Protein im Schnitt',food.length?fmtN(A(food.map(x=>x.p)))+' g':'–')}${row('Kalorien im Schnitt',food.length?fmtN(A(food.map(x=>x.kcal))):'–')}${row('Schlaf im Schnitt',f(sl)+' Std.')}${row('Schritte im Schnitt',stp==null?'–':fmtN(stp))}
+${row('Sauna-Tage',dks.filter(k=>S.days[k].sauna).length)}${row('Skill-Übungen',Object.values(S.skills||{}).reduce((a,s)=>a+s.log.filter(inM).length,0))}</div>
+${prs.length?`<div style="margin-top:12px"><strong>${prs.length} neue Rekorde</strong><div class="mute">${prs.map(esc).join('<br>')}</div></div>`:''}<p class="mute" style="margin-bottom:0">Fotos vom Monat vergleichst du unten bei Fotos.</p></div>`}
+app.addEventListener('click',e=>{if(view!=='fortschritt')return;const b=e.target.closest('button');if(!b||!b.dataset.mo)return;moOff=Math.min(0,moOff+ +b.dataset.mo);render()});
 function reviewHTML(){const t=today(),mon0=shift(t,-((kd(t).getDay()+6)%7)),mon=shift(mon0,7*(wkOff+1)-7),W=weekStats(mon),V=weekStats(shift(mon,-7)),N=need();
 const f=(v,d=1)=>v==null?'–':v.toFixed(d).replace('.',',');const dw=W.wt!=null&&V.wt!=null?W.wt-V.wt:null;
 const row=(l,v,hint)=>`<div><span>${l}</span><span class="num">${v}${hint?` <span class="mute">${hint}</span>`:''}</span></div>`;
@@ -632,11 +665,16 @@ else if(b.id==='hpaste'){const go=t=>{const r=healthApply(t,sel);hMsg=r;render()
 else if(b.id==='str')D.str=!D.str;
 else if(b.id==='happly'){const m=healthApply(document.getElementById('htxt').value,sel);render();const el=document.getElementById('hmsg2');if(el)el.textContent=m;return}
 else if(b.id==='per')D.per=!D.per;
-else if(b.dataset.ck){const [i,j]=b.dataset.ck.split('.').map(Number),x=A.ex[i].sets[j];x.d=!x.d;if(x.d)timer()}
+else if(b.dataset.ck){const [i,j]=b.dataset.ck.split('.').map(Number),e2=A.ex[i],x=e2.sets[j];x.d=!x.d;
+if(x.d){const w=num(x.w),bst=bestOf(e2.n);if(x.t!=='warmup'&&w>0&&bst&&w>Math.max(bst,e2.prMax||0)&&!x.pr){x.pr=1;e2.prMax=w;toast('🏆 Neuer Rekord: '+fmtW(w)+' kg bei '+e2.n+'!')}
+if(x.t==='warmup'){}else if(e2.ss&&i<A.ex.length-1)toast('Weiter mit Supersatz B: '+A.ex[i+1].n);else timer()}}
+else if(b.dataset.wu){const e2=A.ex[+b.dataset.wu],sg=suggest(e2.p),wu=warm(+sg.kg,e2.p[4]);e2.sets.unshift({w:wu[0],r:8,d:false,t:'warmup'},{w:wu[1],r:4,d:false,t:'warmup'})}
+else if(b.dataset.ss){const i=+b.dataset.ss,e2=A.ex[i];e2.ss=!e2.ss;const L=P()[A.title];if(L&&L[i])L[i][5]=e2.ss?1:0}
 else if(b.dataset.add){const e2=A.ex[+b.dataset.add],l=e2.sets.at(-1);e2.sets.push({w:l?l.w:'',r:'',d:false})}
 else if(b.id==='addex'){const v=document.getElementById('newex').value.trim();if(!v)return;const known=Object.values(P()).flat().find(p=>p[0].toLowerCase()===v.toLowerCase());A.ex.push({n:known?known[0]:v,p:known||null,sets:[{w:known?suggest(known).kg:'',r:'',d:false}]})}
 else if(b.dataset.eq){const [i,q]=b.dataset.eq.split('|'),e2=A.ex[+i];e2.eq=e2.eq||[];e2.eq=e2.eq.includes(q)?e2.eq.filter(x=>x!==q):[...e2.eq,q]}
-else if(b.id==='finish'){const ex=A.ex.map(e=>({n:e.n,eq:e.eq||[],sets:e.sets.filter(s=>s.d||s.r!=='').map(s=>({w:num(s.w)===''?null:num(s.w),r:+s.r||0,t:'normal'}))})).filter(e=>e.sets.length);
+else if(b.id==='finish'){const ex=A.ex.map(e=>({n:e.n,eq:e.eq||[],sets:e.sets.filter(s=>s.d||s.r!=='').map(s=>({w:num(s.w)===''?null:num(s.w),r:+s.r||0,t:s.t||'normal'}))})).filter(e=>e.sets.length);
+const prs=A.ex.reduce((a,e)=>a+e.sets.filter(x=>x.pr).length,0);if(prs)setTimeout(()=>toast('Training gespeichert, '+prs+(prs===1?' neuer Rekord':' neue Rekorde')+'!'),300);
 let st=A.start,en=Date.now();if(A.date&&A.date!==dk(new Date(A.start))){st=new Date(A.date+'T18:00').getTime();en=st+Math.max(45*6e4,Math.min(Date.now()-A.start,3*36e5))}
 if(ex.length)S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,ex});S.active=null;tEl.hidden=true;clearInterval(tInt)}
 else if(b.id==='cancel'){document.getElementById('cq').innerHTML='<button id="cancel2" class="pri">Ja, Training löschen</button>';return}
