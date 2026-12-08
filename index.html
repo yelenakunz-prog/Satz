@@ -100,7 +100,7 @@ const SPAGAT=[["Ausfallschritt, Hüftbeuger links",45],["Ausfallschritt, Hüftbe
 let S={v:1,workouts:[],days:{},weights:[],settings:{water:2500,rest:120},active:null,habits:[{id:'h1',name:'Lesen, 10 Seiten'}]};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)S=Object.assign(S,d)}catch(e){}
 S.plan=S.plan||JSON.parse(JSON.stringify(PLAN0));delete S.week;if(!S.onb&&(S.workouts.length||Object.keys(S.days).length||S.weights.length))S.onb=1;const P=()=>S.plan;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let saveErr=false,noSave=false;const save=()=>{if(noSave)return true;try{localStorage.setItem(KEY,JSON.stringify(S));if(saveErr){saveErr=false;const b=document.getElementById('saveerr');if(b)b.remove()}return true}catch(e){if(!saveErr){saveErr=true;setTimeout(()=>{if(document.getElementById('saveerr'))return;const b=document.createElement('div');b.id='saveerr';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:30;background:#d9432a;color:#fff;padding:10px 14px;font-weight:600;text-align:center';b.textContent='Speichern fehlgeschlagen, der Speicher ist voll. Mach jetzt ein Backup unter Daten und lösch alte Fotos.';document.body.appendChild(b)},0)}return false}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -155,7 +155,7 @@ function start(t,date,noAd){const hm=S.where==='Home';S.active={title:t,where:S.
 function cycle(ref){const ks=Object.keys(S.days).filter(k=>S.days[k].per&&k<=ref).sort();const starts=ks.filter(k=>!(S.days[shift(k,-1)]||{}).per);
 if(!starts.length)return null;const last=kd(starts.at(-1));let len=28;
 if(starts.length>1){const g=[];for(let i=1;i<starts.length;i++)g.push((kd(starts[i])-kd(starts[i-1]))/864e5);const r=g.filter(x=>x>=20&&x<=40);if(r.length)len=Math.round(r.reduce((a,b)=>a+b)/r.length)}
-const cd=Math.round((kd(ref)-last)/864e5)+1;if(cd>60)return null;const nx=new Date(last);nx.setDate(nx.getDate()+len);return {cd,nx}}
+const cd=Math.round((kd(ref)-last)/864e5)+1;if(cd>60)return null;const nx=new Date(last);nx.setDate(nx.getDate()+len);return {cd,nx,len}}
 const tage=n=>n+(n===1?' Tag':' Tage');
 function streak(test){let n=0,k=sel;if(!test(peek(k)))k=shift(k,-1);while(S.days[k]&&test(S.days[k])){n++;k=shift(k,-1)}return n}
 
@@ -189,7 +189,7 @@ ${S.habits.map(h=>`<div><span><strong>${esc(h.name)}</strong><br><span class="mu
 <!--K:well--><div class="card"><h2>Wohlbefinden</h2>${dots('en','Energie')}${dots('sl','Schlafqualität')}${dots('mo','Stimmung')}
 <div class="row" style="margin-top:10px">${TAGS.map(t=>`<button class="chip ${D.tags.includes(t)?'on':''}" data-tag="${t}">${t}</button>`).join('')}</div>
 <textarea id="note" rows="2" placeholder="Notiz zum Tag" style="margin-top:10px">${esc(D.note)}</textarea></div>
-<!--K:cycle-->${S.nut.sex==='m'?'':`<div class="card"><div class="row sb"><div><h2 style="margin:0">Zyklus</h2><span class="mute">${c?`Tag ${c.cd}${phaseOf(c.cd)?', '+phaseOf(c.cd):''}, nächste Periode ca. ${fmtD(c.nx)}`:'Trag deinen ersten Periodentag ein'}</span></div><button id="per" class="${D.per?'pri':''}">${D.per?'Periode ✓':'Periode'}</button></div></div>`}`)}
+<!--K:cycle-->${S.nut.sex==='m'?'':`<div class="card"><div class="row sb"><div><h2 style="margin:0">Zyklus</h2><span class="mute">${c?`Tag ${c.cd}${phaseOf(c.cd,c.len)?', ca. '+phaseOf(c.cd,c.len):''}, nächste Periode ca. ${fmtD(c.nx)}`:'Trag deinen ersten Periodentag ein'}</span></div><button id="per" class="${D.per?'pri':''}">${D.per?'Periode ✓':'Periode'}</button></div></div>`}`)}
 
 /* Woche */
 function vWoche(){const t=today(),mon=shift(t,-((kd(t).getDay()+6)%7));
@@ -246,7 +246,7 @@ for(const [l,v] of rows){x.strokeStyle='#30343b';x.lineWidth=2;x.beginPath();x.m
 x.fillStyle='#9a9ea6';fit(String(l),W*0.5,38,500);x.textAlign='left';x.fillText(String(l),80,y);
 x.fillStyle='#f2efe9';fit(String(v),W*0.42,50,700);x.textAlign='right';x.fillText(String(v),W-80,y);x.textAlign='left';y+=step}
 if(foot){x.fillStyle='#ff5a3c';fit(foot,W-160,38,700);x.fillText(foot,80,H-90)}
-const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'satz.png',{type:'image/png'});
+const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob){toast('Bild konnte nicht erstellt werden.');return}const f=new File([blob],'satz.png',{type:'image/png'});
 try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
 const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='satz.png';document.body.appendChild(a);a.click();a.remove()}
 function wInfo(w){const nw=e=>e.sets.filter(s=>s.t!=='warmup'),before=S.workouts.filter(x=>x.start<w.start),prs=[];
@@ -293,21 +293,21 @@ return {rows}}
 /* Erholungswert, Watch-Verbrauch, Einkaufsliste für zuhause */
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 function readiness(){const t=today();let k=null;for(let i=0;i<3;i++){const c=shift(t,-i),d=S.days[c];if(d&&(num(d.hrv)!==''||num(d.sleep)!=='')){k=c;break}}if(!k)return null;
-const d=S.days[k],base=f=>{const a=[];for(let i=1;i<=30;i++){const v=num((S.days[shift(k,-i)]||{})[f]);if(v!=='')a.push(v)}return a.length>=5?a.reduce((x,y)=>x+y,0)/a.length:null};
+const d=S.days[k];let nb=99;const base=f=>{const a=[];for(let i=1;i<=30;i++){const v=num((S.days[shift(k,-i)]||{})[f]);if(v!=='')a.push(v)}if(a.length<7)return null;nb=Math.min(nb,a.length);a.sort((x,y)=>x-y);const t=a.slice(Math.floor(a.length*.1),Math.ceil(a.length*.9));return t.reduce((x,y)=>x+y,0)/t.length};
 const P=[],why=[];const hv=num(d.hrv),hb=base('hrv');if(hv!==''&&hb){const s=clamp(50+(hv/hb-1)*250);P.push([s,.4]);why.push(['HRV',fmtN(hv)+' ms',`Schnitt ${fmtN(hb)}`,s])}
 const rh=num(d.rhr),rb=base('rhr');if(rh!==''&&rb){const s=clamp(50-(rh-rb)*8);P.push([s,.3]);why.push(['Ruhepuls',fmtN(rh),`Schnitt ${fmtN(rb)}`,s])}
 const sl=num(d.sleep);if(sl!==''){const dp=num(d.deep),s=clamp(sl/8*100-(sl<6?20:0));P.push([s,.3]);why.push(['Schlaf',fmtW(sl)+' Std.',dp!==''?'Tiefschlaf '+fmtW(Math.round(dp*10)/10)+' Std.':'Ziel 8 Std.',s])}
 if(!P.length)return null;let sc=P.reduce((a,[s,w])=>a+s*w,0)/P.reduce((a,[,w])=>a+w,0);const T=d.tags||[];if(T.includes('Muskelkater'))sc-=5;if(T.includes('Müde')||T.includes('Krank'))sc-=10;if(sl!==''&&sl<5.5)sc=Math.min(sc,60);if(sl!==''&&sl<4.5)sc=Math.min(sc,44);sc=Math.round(clamp(sc));
 const lv=sc>=70?['Gut erholt','Volle Power, heute darfst du auf Rekorde gehen.','var(--ok)']:sc>=45?['Okay','Normal trainieren, aber keine Rekordjagd erzwingen.','var(--ink)']:['Müde','Leichter Tag: ca. 10 % weniger Gewicht, ein Satz weniger, oder heute Ruhetag und Sauna.','var(--acc)'];
-return {sc,lv,why,k}}
+return {sc,lv,why,k,few:nb<14,nb}}
 function readyHTML(small){const R=readiness();if(!R)return small?'':'<div class="card"><h2>Erholung</h2><p class="mute" style="margin:0">Importiere deine Apple-Health-Daten unter Daten, dann siehst du hier jeden Tag, wie erholt du bist.</p></div>';
 const old=R.k!==today()?` <span class="mute">(Stand ${R.k===shift(today(),-1)?'gestern':fmtD(kd(R.k))})</span>`:'';
 if(small)return `<div class="card"><div class="row sb"><span><strong>Erholung ${R.sc}</strong> · ${R.lv[0]}${old}</span></div><div class="mute" style="margin-top:4px">${R.lv[1]}</div></div>`;
 const d=S.days[R.k],st=['deep','rem','core','awake'].map(f=>num(d[f]));
 return `<div class="card"><div class="row sb"><h2 style="margin:0">Erholung${old}</h2><span class="big" style="font-size:40px;color:${R.lv[2]}">${R.sc}</span></div><div class="bar" style="margin:8px 0"><i style="width:${R.sc}%;background:${R.lv[2]}"></i></div>
-<strong>${R.lv[0]}.</strong> <span class="mute">${R.lv[1]}</span>
+<strong>${R.lv[0]}.</strong> <span class="mute">${R.lv[1]}</span>${R.few?`<div class="mute" style="font-size:13px;margin-top:4px">Noch wenig Vergleichsdaten (${R.nb===99?'unter 7':R.nb} Tage). Der Wert ist eine grobe Schätzung, die App passt dein Training darum noch nicht automatisch an.</div>`:''}
 <div class="lst" style="margin-top:8px">${R.why.map(([l,v,h,s])=>`<div><span>${l} <span class="mute">${h}</span></span><span class="num">${v} ${s>=60?'↑':s<40?'↓':'·'}</span></div>`).join('')}</div>
-${st[0]!==''?`<div class="mute" style="margin-top:8px">Schlafphasen: Tief ${fmtW(Math.round(st[0]*10)/10)} · REM ${fmtW(Math.round(st[1]*10)/10)} · Kern ${fmtW(Math.round(st[2]*10)/10)} · Wach ${fmtW(Math.round(st[3]*10)/10)} Std.</div>`:''}</div>`}
+<div class="mute" style="font-size:13px;margin-top:6px">Berechnet aus HRV und Ruhepuls im Vergleich zu deinem Monatsschnitt und deiner Schlafdauer. Die Schlafphasen sind nur zur Info.</div>${st[0]!==''?`<div class="mute" style="margin-top:8px">Schlafphasen: Tief ${fmtW(Math.round(st[0]*10)/10)} · REM ${fmtW(Math.round(st[1]*10)/10)} · Kern ${fmtW(Math.round(st[2]*10)/10)} · Wach ${fmtW(Math.round(st[3]*10)/10)} Std.</div>`:''}</div>`}
 function watchTdee(){const a=[];for(let i=1;i<=21;i++){const d=S.days[shift(today(),-i)];if(!d)continue;const b=num(d.bkcal),k=num(d.akcal);if(b!==''&&k!==''&&b>800)a.push(b+k)}return a.length>=7?a.reduce((x,y)=>x+y,0)/a.length:null}
 function shopItems(){return [...(S.shop.items||[]).map(x=>({n:x,txt:'',own:1})),...shopList()]}
 function shopHTML(){S.shop.items=S.shop.items||[];const L=shopItems(),rs=S.shop.ids.map(id=>S.recipes.find(x=>x.id===id)).filter(Boolean);
@@ -320,7 +320,7 @@ app.addEventListener('change',e=>{if(e.target.id!=='estf')return;const f=e.targe
 app.addEventListener('click',e=>{if(S.onb)return;const b=e.target.closest('button');if(!b)return;e.stopImmediatePropagation();suRead();const o=S.setup;
 if(b.dataset.su){const [k,v]=b.dataset.su.split('|');o[k]=v;render();return}
 if(b.id==='su_go'){const n=x=>+String(x).replace(',','.');S.nut.sex=o.sex;S.nut.goal=o.goal;if(n(o.age)>0)S.nut.age=n(o.age);if(n(o.cm)>0)S.nut.cm=n(o.cm);if(n(o.kg)>20)S.weights.push({d:today(),kg:n(o.kg)});S.where=o.where;if(!o.skin)S.settings.hide=[...new Set([...(S.settings.hide||[]),'skin'])];if(o.sex==='m')S.settings.hide=[...new Set([...(S.settings.hide||[]),'cycle'])];S.onb=1;save();go('heute');toast(o.name?'Willkommen, '+o.name+'!':'Los geht\'s!')}},true);
-app.addEventListener('change',e=>{if(e.target.id==='bkf'||e.target.id==='bkf2'){const f=e.target.files&&e.target.files[0];if(f)restoreFile(f)}});
+app.addEventListener('change',e=>{if(['bkf','bkf2','bkfr'].includes(e.target.id)){const f=e.target.files&&e.target.files[0];if(f)restoreFile(f,e.target.id==='bkfr'?'replace':'merge')}});
 app.addEventListener('keydown',e=>{if(e.target.id==='shin'&&e.key==='Enter'){e.preventDefault();const b=document.getElementById('shadd');if(b)b.click()}});
 const shopText=()=>'Einkaufsliste:\n'+shopItems().filter(x=>!S.shop.done.includes(x.n)).map(x=>'• '+x.n+(x.txt?', '+x.txt:'')).join('\n');
 
@@ -376,7 +376,7 @@ ${res.length>1&&best.s-worst.s>.01?`<p style="margin:8px 0 0"><strong>Am ${best.
 
 /* Adaptive Planung, Skill-Coach, Zyklusmuster, Wochenbudget, Trendgewicht */
 const TGROUPS={Push:['Brust','Schultern','Trizeps'],Pull:['Rücken','Bizeps','Hintere Schulter'],Legs:['Quadrizeps','Beinbeuger','Po']};
-function adaptInfo(t){const why=[];let light=false;const R=readiness();if(R&&R.k===today()&&R.sc<45){light=true;why.push('Erholung nur '+R.sc)}
+function adaptInfo(t){const why=[];let light=false;const R=readiness();if(R&&R.k===today()&&!R.few&&R.sc<45){light=true;why.push('Erholung nur '+R.sc)}
 const l=sorted()[0];if(l){const gap=Math.round((kd(today())-kd(dk(new Date(l.start))))/864e5);if(gap>=5){light=true;why.push(gap+' Tage Pause, sanfter Wiedereinstieg')}}
 if(deloadOn())light=false;const c=setsPerMuscle(shift(today(),-6),today()),more=[],less=[];
 for(const g of TGROUPS[t]||[]){const v=c[g]||0;if(v>=18)less.push(g);else if(v<8&&!light)more.push(g)}return {light,why,more,less,c}}
@@ -404,17 +404,17 @@ ${st[2]==='n'?'':`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><inpu
 <div class="row" style="margin-top:8px"><button class="${tdy?'on':''}" data-skp="${n}">${tdy?'Heute geübt ✓':'Heute geübt'}</button><button class="${rd?'pri':''}" data-skl="${n}">${rd?'✓ Kriterium erfüllt, nächstes Level':'Geschafft'}</button></div></div>`}
 function cycleDeep(){const ks=Object.keys(S.days).sort(),rows={},all={};const M=[['sleep','Schlaf',' Std.',1],['sl','Schlafqualität','',1],['en','Energie','',1],['mo','Stimmung','',1],['hrv','HRV',' ms',0],['rhr','Ruhepuls','',0],['rpe','RPE im Training','',1]];
 const rpe={};for(const w of S.workouts){const a=w.ex.flatMap(e=>e.sets.filter(s=>s.rpe).map(s=>+s.rpe));if(a.length)rpe[dk(new Date(w.start))]=a.reduce((x,y)=>x+y,0)/a.length}
-let cyc=new Set();for(const k of ks){const c=cycle(k);if(!c||c.cd>40)continue;const ph=phaseOf(c.cd);if(!ph)continue;cyc.add(shift(k,-(c.cd-1)));const D=S.days[k];
+let cyc=new Set();for(const k of ks){const c=cycle(k);if(!c||c.cd>40)continue;const ph=phaseOf(c.cd,c.len);if(!ph)continue;cyc.add(shift(k,-(c.cd-1)));const D=S.days[k];
 for(const [f] of M){const v=f==='rpe'?rpe[k]:f==='en'||f==='mo'||f==='sl'?(D[f]||''):num(D[f]);if(v===''||v==null||v===0&&['en','mo','sl'].includes(f))continue;((rows[ph]=rows[ph]||{})[f]=rows[ph][f]||[]).push(+v);(all[f]=all[f]||[]).push(+v)}
 for(const t of ['Kopfschmerzen','Krämpfe','Müde']){const h=(D.tags||[]).includes(t)?1:0;((rows[ph]=rows[ph]||{})['#'+t]=rows[ph]['#'+t]||[]).push(h);(all['#'+t]=all['#'+t]||[]).push(h)}}
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))||1},out=[];
-for(const [f,l,u,dec] of M){const A=all[f];if(!A||A.length<10)continue;const m=avg(A),s=sd(A);for(const ph of Object.keys(rows)){const a=(rows[ph]||{})[f];if(!a||a.length<3)continue;const d=avg(a)-m;if(Math.abs(d)/s>=.45)out.push({z:Math.abs(d)/s,t:`${ph}: ${l} ${fmtW(Math.round(avg(a)*(dec?10:1))/(dec?10:1))}${u} statt ${fmtW(Math.round(m*(dec?10:1))/(dec?10:1))}${u}`,up:d>0,f})}}
-for(const t of ['Kopfschmerzen','Krämpfe','Müde']){const A=all['#'+t];if(!A||A.length<14)continue;const m=avg(A);for(const ph of Object.keys(rows)){const a=rows[ph]['#'+t];if(!a||a.length<4)continue;const r=avg(a);if(r>=.25&&r>=m*1.8)out.push({z:r*3,t:`${ph}: ${t} an ${Math.round(r*100)} % der Tage (sonst ${Math.round(m*100)} %)`})}}
+for(const [f,l,u,dec] of M){const A=all[f];if(!A||A.length<15)continue;const m=avg(A),s=sd(A);for(const ph of Object.keys(rows)){const a=(rows[ph]||{})[f];if(!a||a.length<5)continue;const d=avg(a)-m;if(Math.abs(d)/s>=.45)out.push({z:Math.abs(d)/s,t:`${ph}: ${l} ${fmtW(Math.round(avg(a)*(dec?10:1))/(dec?10:1))}${u} statt ${fmtW(Math.round(m*(dec?10:1))/(dec?10:1))}${u} (${a.length} Tage)`,up:d>0,f})}}
+for(const t of ['Kopfschmerzen','Krämpfe','Müde']){const A=all['#'+t];if(!A||A.length<14)continue;const m=avg(A);for(const ph of Object.keys(rows)){const a=rows[ph]['#'+t];if(!a||a.length<4)continue;const r=avg(a);if(r>=.25&&r>=m*1.8)out.push({z:r*3,t:`${ph}: ${t} an ${Math.round(r*100)} % der Tage (sonst ${Math.round(m*100)} %, ${a.length} Tage)`})}}
 return {n:ks.filter(k=>S.days[k].per&&!(S.days[shift(k,-1)]||{}).per).length,out:out.sort((a,b)=>b.z-a.z).slice(0,6)}}
 function cycleDeepHTML(){const R=cycleDeep();if(!R.n)return '';return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><strong>Deine persönlichen Muster</strong> <span class="mute">${R.n} ${R.n===1?'Zyklus':'Zyklen'}</span>
 ${R.out.length?`<div class="lst" style="margin-top:6px">${R.out.map(o=>`<div><span>${esc(o.t)}</span><span></span></div>`).join('')}</div>`:'<p class="mute" style="margin:6px 0 0">Noch keine klaren Muster. Trag Energie, Stimmung, Schlafqualität und Periode weiter ein.</p>'}
-<p class="mute" style="margin:6px 0 0;font-size:13px">Nur Unterschiede, die bei dir deutlich vom Durchschnitt abweichen. ${R.n<3?'Zuverlässig wird es ab etwa 3 Zyklen.':''}</p></div>`}
-function trendW(){const ws=S.weights.slice().sort((a,b)=>a.d.localeCompare(b.d));if(!ws.length)return null;let t=ws[0].kg,prev=ws[0].d;const out=[];for(const w of ws){const g=Math.max(1,(kd(w.d)-kd(prev))/864e5),a=1-Math.pow(.9,g);t+=a*(w.kg-t);prev=w.d;out.push({d:w.d,t})}return out}
+<p class="mute" style="margin:6px 0 0;font-size:13px">Nur Unterschiede, die bei dir deutlich vom Durchschnitt abweichen, mit mindestens 5 Tagen pro Phase. Phasen sind aus deiner Zykluslänge geschätzt, der Eisprung ist nicht gemessen. ${R.n<3?'Zuverlässig wird es ab etwa 3 Zyklen.':''}</p></div>`}
+function trendW(){const by={};for(const w of S.weights)if(w&&/^\d{4}-\d\d-\d\d$/.test(w.d)&&+w.kg>0)by[w.d]=+w.kg;const ws=Object.entries(by).map(([d,kg])=>({d,kg})).sort((a,b)=>a.d.localeCompare(b.d));if(!ws.length)return null;let t=ws[0].kg,prev=ws[0].d;const out=[];for(const w of ws){const g=Math.max(1,(kd(w.d)-kd(prev))/864e5),a=1-Math.pow(.9,g);t+=a*(w.kg-t);prev=w.d;out.push({d:w.d,t})}return out}
 function weekBudget(){const N=need(),t=today(),mon=shift(t,-((kd(t).getDay()+6)%7)),ks=Array.from({length:7},(_,i)=>shift(mon,i));let used=0;
 for(const k of ks){if(k>t)continue;const e=tot((peek(k).food)||[]).kcal;if(k<t)used+=e>=800?e:N.kcal}
 const restDays=ks.filter(k=>k>=t).length,todayE=tot(peek(t).food||[]).kcal,left=N.kcal*7-used,perDay=left/restDays,diff=perDay-N.kcal;return {N,used,left,restDays,perDay,diff,todayE}}
@@ -433,15 +433,34 @@ return p[0]+`<div class="row" style="margin:4px 0 12px;position:sticky;top:0;z-i
 function bkDueHTML(){if(sel!==today())return '';const n=S.workouts.length+Object.keys(S.days).length;if(n<5)return '';const last=S.settings.lastBk,snz=S.settings.bkSnooze;if(snz&&(kd(today())-kd(snz))/864e5<2)return '';
 const age=last?Math.round((kd(today())-kd(last))/864e5):null;if(age!=null&&age<7)return '';
 return `<div class="card" style="border-color:var(--acc)"><strong>Zeit für ein Backup</strong><div class="mute" style="margin:4px 0 8px">${age==null?'Du hast noch nie ein Backup gemacht.':'Letztes Backup vor '+age+' Tagen.'} Speichere es in iCloud Drive, dann ist nichts weg, auch wenn das iPhone kaputt geht.</div><div class="row"><button class="pri" data-bkn="0">Backup speichern</button><button data-bklater="1">Später</button></div></div>`}
-const blob2url=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-async function backupFile(withF){const d=JSON.parse(JSON.stringify(S));d.active=null;if(withF){try{const all=await tx('readonly',s=>s.getAll());d.fotos=await Promise.all((all||[]).map(async f=>({id:f.id,d:f.d,data:await blob2url(f.blob)})))}catch(e){}}
-const name='Satz-Backup-'+today()+(withF?'-mit-Fotos':'')+'.json',file=new File([JSON.stringify(d)],name,{type:'application/json'});let ok=false;
-try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
-if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();ok=true}
-S.settings.lastBk=today();save();render();toast('Backup erstellt. Wähle „Save to Files“ und iCloud Drive.')}
-async function restoreFile(f){try{const d=JSON.parse(await f.text());if(d.v!==1)throw 0;snap();const fotos=d.fotos;delete d.fotos;if(!S.workouts.length&&!Object.keys(S.days).length){delete d.active;Object.assign(S,d)}else{mergeBackup(d);for(const k of ['home','hide','lastBk','ics'])if(S.settings[k]==null&&d.settings&&d.settings[k]!=null)S.settings[k]=d.settings[k];if(!S.setup&&d.setup)S.setup=d.setup}let n=0;
-if(fotos&&fotos.length){const have=new Set(((await tx('readonly',s=>s.getAll()))||[]).map(x=>x.id));for(const x of fotos){if(have.has(x.id))continue;const blob=await (await fetch(x.data)).blob();await tx('readwrite',s=>s.put({id:x.id,d:x.d,blob}));n++}}
-S.onb=1;save();render();toast('Backup geladen'+(n?', '+n+' Fotos':''))}catch(e){toast('Diese Datei ist kein Satz-Backup.')}}
+const blob2url=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>j(f.error);f.readAsDataURL(b)});
+async function backupFile(withF){const d=JSON.parse(JSON.stringify(S));d.active=null;
+if(withF){let all;try{all=(await tx('readonly',s=>s.getAll()))||[]}catch(e){toast('Fotos konnten nicht gelesen werden. Backup abgebrochen, mach eines ohne Fotos.');return}
+const size=all.reduce((a,f)=>a+(f&&f.blob&&f.blob.size||0),0);if(size>150e6){toast('Zu viele Fotos für ein Backup ('+Math.round(size/1e6)+' MB). Lösch alte Fotos oder mach ein Backup ohne Fotos.');return}
+try{d.fotos=[];for(const f of all){if(!f||!(f.blob instanceof Blob))throw 0;d.fotos.push({id:f.id,d:f.d,data:await blob2url(f.blob)})}}catch(e){toast('Ein Foto ist nicht lesbar. Backup abgebrochen, mach eines ohne Fotos.');return}}
+let json;try{json=JSON.stringify(d)}catch(e){toast('Backup konnte nicht erstellt werden.');return}
+const name='Satz-Backup-'+today()+(withF?'-mit-Fotos':'')+'.json',file=new File([json],name,{type:'application/json'});let shared=false;
+try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});shared=true}}catch(e){if(e&&e.name==='AbortError'){toast('Abgebrochen, kein Backup gespeichert.');return}}
+if(!shared){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+S.settings.lastBk=today();save();render();toast(shared?'Backup übergeben. Kontrollier in der Files-App, ob es in iCloud Drive liegt.':'Backup heruntergeladen. Kontrollier in der Files-App unter Downloads.')}
+const isDate=k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k),isObj=o=>o&&typeof o==='object'&&!Array.isArray(o),fin=v=>v!==''&&v!=null&&Number.isFinite(+v);
+function cleanBackup(d){if(!isObj(d)||d.v!==1)return null;let skip=0;const c={v:1},arr=(k,ok)=>{if(d[k]==null)return;if(!Array.isArray(d[k])){skip++;return}c[k]=d[k].filter(x=>{const g=ok(x);if(!g)skip++;return g})};
+arr('workouts',w=>isObj(w)&&w.id!=null&&fin(w.start)&&Array.isArray(w.ex)&&w.ex.every(e=>isObj(e)&&typeof e.n==='string'&&Array.isArray(e.sets)));
+arr('weights',w=>isObj(w)&&isDate(w.d)&&fin(w.kg)&&+w.kg>20&&+w.kg<400);
+arr('recipes',r=>isObj(r)&&r.id!=null&&typeof r.n==='string');arr('sport',x=>isObj(x)&&isDate(x.d));arr('meas',x=>isObj(x)&&isDate(x.d));arr('vo2',x=>isObj(x)&&isDate(x.d)&&fin(x.v));
+arr('foods',f=>Array.isArray(f)&&typeof f[0]==='string'&&fin(f[1]));arr('habits',h=>isObj(h)&&typeof h.name==='string');arr('tpl',t=>isObj(t)&&Array.isArray(t.items));arr('recent',n=>typeof n==='string');arr('fav',n=>typeof n==='string');
+arr('fotos',f=>isObj(f)&&f.id!=null&&isDate(f.d)&&typeof f.data==='string'&&f.data.startsWith('data:image/'));
+if(d.days!=null){if(!isObj(d.days))skip++;else{c.days={};for(const [k,v] of Object.entries(d.days)){if(!isDate(k)||!isObj(v)){skip++;continue}const D={...v};for(const f of ['food','drinks'])if(D[f]!=null){if(!Array.isArray(D[f])){delete D[f];skip++}else D[f]=D[f].filter(e=>{const g=isObj(e)&&(f==='drinks'||fin(e.kcal));if(!g)skip++;return g})}if(D.tags!=null&&!Array.isArray(D.tags))delete D.tags;c.days[k]=D}}}
+for(const k of ['settings','nut','plan','skills','skin','setup','exNotes','restEx','past','shop','offc','recDraft'])if(isObj(d[k]))c[k]=d[k];else if(d[k]!=null)skip++;
+for(const k of ['where','onb','skV'])if(d[k]!=null&&typeof d[k]!=='object')c[k]=d[k];return {d:c,skip}}
+async function putFotos(fotos){if(!fotos||!fotos.length)return 0;let have=new Set();try{have=new Set(((await tx('readonly',s=>s.getAll()))||[]).map(x=>x.id))}catch(e){}let n=0;for(const x of fotos){if(have.has(x.id))continue;try{const blob=await (await fetch(x.data)).blob();await tx('readwrite',s=>s.put({id:x.id,d:x.d,blob}));n++}catch(e){}}return n}
+async function restoreFile(f,mode){if(f.size>300e6){toast('Die Datei ist zu gross für ein Satz-Backup.');return}let R;try{R=cleanBackup(JSON.parse(await f.text()))}catch(e){R=null}if(!R){toast('Diese Datei ist kein Satz-Backup.');return}
+const d=R.d,fotos=d.fotos;delete d.fotos;d.active=null;const empty=!S.workouts.length&&!Object.keys(S.days).length;
+if(mode==='replace'||empty){if(!empty&&!snap()){toast('Der aktuelle Stand konnte nicht gesichert werden. Wiederherstellen abgebrochen.');return}const nf=await putFotos(fotos);d.onb=1;
+try{localStorage.setItem(KEY,JSON.stringify(d));noSave=true}catch(e){toast('Speicher voll, Backup konnte nicht geladen werden.');return}toast('Backup geladen'+(nf?', '+nf+' Fotos':'')+(R.skip?', '+R.skip+' ungültige Einträge übersprungen':''));setTimeout(()=>location.reload(),900);return}
+if(!snap()){toast('Der aktuelle Stand konnte nicht gesichert werden. Zusammenführen abgebrochen.');return}
+mergeBackup(d);for(const k of ['home','hide','lastBk','ics'])if(S.settings[k]==null&&d.settings&&d.settings[k]!=null)S.settings[k]=d.settings[k];if(!S.setup&&d.setup)S.setup=d.setup;const n=await putFotos(fotos);
+S.onb=1;const ok=save();render();toast(ok?'Backup zusammengeführt'+(n?', '+n+' Fotos':'')+(R.skip?', '+R.skip+' ungültige Einträge übersprungen':''):'Zusammengeführt, aber Speichern fehlgeschlagen.')}
 function vSetup(){const o=S.setup||(S.setup={name:'',sex:'w',age:'',cm:'',kg:'',goal:'recomp',where:'Gym',skin:true});
 return `<h1>Willkommen bei Satz</h1><p class="mute">Ein paar Angaben, dann passt die App zu dir. Alles bleibt nur auf diesem Handy.</p>
 <div class="card" style="display:grid;gap:10px"><label>Vorname<input id="su_name" value="${esc(o.name)}" autocomplete="given-name"></label>
@@ -542,7 +561,8 @@ if(!m){if(SPICE.test(l)&&!/\d/.test(l)){out.push({n:'Gewürze',g:1,raw:l});conti
 let q=m[1]==='½'?.5:m[1]==='¼'?.25:m[1].includes('/')?(+m[1].split('/')[0]/+m[1].split('/')[1]):+m[1].replace(',','.');const u=(m[2]||'').toLowerCase().replace('.',''),rest=m[3]||'',f=matchFood(rest||l);
 if(!f){out.push({n:null,raw:l});continue}if(/^(el|tl|tbsp|tsp)$/.test(u)&&(SPICE.test(rest)||/^paprika\b/i.test(rest))){out.push({n:'Gewürze',g:1,raw:l});continue}let g=UNIT[u]?q*UNIT[u]:(f[6]?q*f[6]:q*100);if(!u&&q>20)g=q;out.push({n:f[0],g:Math.round(g),raw:l})}return out}
 function recNut(r){const t={kcal:0,p:0,c:0,f:0};for(const i of r.ing||[]){const f=allFoods().find(x=>x[0]===i.n);if(!f)continue;t.kcal+=f[1]*i.g/100;t.p+=f[2]*i.g/100;t.c+=f[3]*i.g/100;t.f+=f[4]*i.g/100}const s=r.serv||1;return {kcal:t.kcal/s,p:t.p/s,c:t.c/s,f:t.f/s}}
-const safeLink=u=>/^https:\/\//i.test(u||'')?u:'';
+const safeLink=u=>{try{const x=new URL(String(u||'').trim());return x.protocol==='https:'?x.href:''}catch(e){return ''}};
+const hostIs=(h,d)=>h===d||h.endsWith('.'+d);
 function recPrev(){const r=rEd,ing=parseIng(r.text),N=recNut({ing:ing.filter(i=>i.n),serv:r.serv});
 return `<div class="lst" style="margin-top:4px">${ing.map(i=>`<div><span>${i.n?esc(i.n):'<span style="color:var(--acc)">Nicht erkannt</span>'} <span class="mute">${esc(i.raw)}</span></span><span class="num">${i.n?fmtN(i.g)+' g':''}</span></div>`).join('')||'<p class="mute">Noch keine Zutaten erkannt.</p>'}</div>
 ${ing.length?`<p class="mute">Pro Portion: <strong>${fmtN(N.kcal)} kcal, ${fmtN(N.p)} g Protein</strong>, ${fmtN(N.c)} g KH, ${fmtN(N.f)} g Fett. Nicht erkannte Zutaten zählen nicht mit.</p>`:''}`}
@@ -560,11 +580,11 @@ const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;she
 function openRec(r){if(!r.id&&S.recDraft&&!S.recDraft.id)r=S.recDraft;rEd=r;rMsg='';sheet.innerHTML=recEditor();sheet.hidden=false;sheet.scrollTop=0;document.body.style.overflow='hidden'}
 function closeRec(){if(rEd&&!rEd.id&&(rEd.n||rEd.text)){readRec();S.recDraft=rEd;save();toast('Entwurf gespeichert, er ist beim nächsten „+ Neu“ wieder da')}rEd=null;sheet.hidden=true;sheet.innerHTML='';document.body.style.overflow='';render()}
 async function fetchRecipe(){const msg=t=>{const m=sheet.querySelector('#rfmsg');if(m)m.textContent=t};const u=(rEd.link||'').trim();
-if(!/^https:\/\//i.test(u)){msg('Füge zuerst den Link ein.');return}
-const host=new URL(u).hostname;let api=null;
-if(/tiktok\.com$/.test(host))api='https://www.tiktok.com/oembed?url='+encodeURIComponent(u);
-else if(/youtube\.com$|youtu\.be$/.test(host))api='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u);
-else if(/instagram\.com$/.test(host)){msg('Instagram gibt Beschreibungen leider nicht an andere Apps weiter. Tippe im Reel auf die Beschreibung, halte den Text gedrückt, kopiere ihn und füge ihn unten ein.');return}
+if(!safeLink(u)){msg('Füge zuerst einen gültigen https-Link ein.');return}
+const host=new URL(u).hostname.toLowerCase();let api=null;
+if(hostIs(host,'tiktok.com'))api='https://www.tiktok.com/oembed?url='+encodeURIComponent(u);
+else if(hostIs(host,'youtube.com')||hostIs(host,'youtu.be'))api='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u);
+else if(hostIs(host,'instagram.com')){msg('Instagram gibt Beschreibungen leider nicht an andere Apps weiter. Tippe im Reel auf die Beschreibung, halte den Text gedrückt, kopiere ihn und füge ihn unten ein.');return}
 if(!api){msg('Diese Seite kann die App nicht auslesen. Kopiere die Zutaten bitte von Hand.');return}
 msg('Lese aus…');try{const r=await fetch(api);const j=await r.json();const cap=String(j.title||'').trim();if(!cap)throw 0;
 const clean=cap.replace(/#\S+/g,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,' ').trim(),fd=clean.search(/\d/),title=(fd>0?clean.slice(0,fd):clean.split(/\n/)[0]).replace(/\b(zutaten|ingredients|rezept|recipe)\b\s*:?/gi,'').replace(/\s+/g,' ').replace(/[:\-–|,]+\s*$/,'').trim().slice(0,60),body=fd>0?clean.slice(fd):'';
@@ -670,7 +690,8 @@ function vDaten(){return `<h1>Daten</h1><p class="mute">Alles bleibt nur auf die
 
 <div class="card"><h2>Backup</h2><p class="mute" style="margin-top:0">${S.settings.lastBk?'Letztes Backup: '+fmtD(kd(S.settings.lastBk)):'Noch kein Backup gespeichert.'} Speichere die Datei mit „Save to Files“ in iCloud Drive.</p>
 <div class="row"><button class="pri" data-bkn="0">Backup speichern</button><button data-bkn="1">Mit Fotos</button></div>
-<label class="mute" style="display:block;margin-top:10px">Backup-Datei laden (wird zusammengeführt, nichts wird überschrieben)<input type="file" id="bkf" accept=".json,application/json"></label>
+<label class="mute" style="display:block;margin-top:10px">Backup zusammenführen (ergänzt fehlende Einträge, überschreibt nichts)<input type="file" id="bkf" accept=".json,application/json"></label>
+<label class="mute" style="display:block;margin-top:10px">Backup komplett wiederherstellen (ersetzt den aktuellen Stand, der vorher gesichert wird und mit „Rückgängig“ zurückkommt)<input type="file" id="bkfr" accept=".json,application/json"></label>
 <details style="margin-top:10px"><summary class="mute">Neues iPhone? So nimmst du alles mit</summary><ol class="mute" style="padding-left:18px;margin:6px 0">
 <li>Auf dem alten iPhone: Backup speichern <strong>mit Fotos</strong>, in iCloud Drive ablegen.</li><li>Auf dem neuen iPhone: Satz in Safari öffnen, Share → Add to Home Screen.</li><li>App öffnen, bei „Schon ein Backup?“ die Datei aus iCloud Drive wählen.</li><li>Apple Health und Hevy bleiben in deren Apps, die kannst du später neu importieren.</li></ol></details>
 <details style="margin-top:6px"><summary class="mute">Backup als Text (alte Methode)</summary><div class="row" style="margin-top:8px"><button id="cp">Backup kopieren</button><span id="cpm" class="mute"></span></div>
@@ -718,13 +739,13 @@ const curW=()=>{const w=S.weights.filter(x=>x.d<=sel).sort((a,b)=>a.d.localeComp
 const tot=a=>a.filter(e=>!e.plan).reduce((s,e)=>({kcal:s.kcal+e.kcal,p:s.p+e.p,c:s.c+e.c,f:s.f+e.f}),{kcal:0,p:0,c:0,f:0}),totAll=a=>a.reduce((s,e)=>({kcal:s.kcal+e.kcal,p:s.p+e.p,c:s.c+e.c,f:s.f+e.f}),{kcal:0,p:0,c:0,f:0});
 const defMeal=()=>{const h=new Date().getHours();return sel!==today()?'Mittag':h<10?'Frühstück':h<15?'Mittag':h<18?'Snack':'Abend'};
 function need(){const kg=curW(),N=S.nut,bmr=10*kg+6.25*N.cm-5*N.age+(N.sex==='m'?5:-161),form=bmr*N.act;let tdee=form,src='Mit Formel geschätzt. Nach 2 bis 3 Wochen Loggen und Wiegen rechnet die App mit deinen echten Daten.';
-const from=shift(sel,-28),ks=Object.keys(S.days).filter(k=>k>from&&k<=sel&&k<today()),full=ks.map(k=>tot(S.days[k].food||[]).kcal).filter(v=>v>=800);
+const from=shift(sel,-28),ks=Object.keys(S.days).filter(k=>k>from&&k<=sel&&k<today()),fmin=Math.max(800,form*(1+GOALS[N.goal][1])*.6),full=ks.map(k=>tot(S.days[k].food||[]).kcal).filter(v=>v>=fmin);
 const TW=trendW()||[],ws=TW.filter(w=>w.d>from&&w.d<=sel).map(w=>[(kd(w.d)-kd(from))/864e5,w.t]);
-if(full.length>=10&&ws.length>=3&&ws.at(-1)[0]-ws[0][0]>=10){const mx=ws.reduce((a,b)=>a+b[0],0)/ws.length,my=ws.reduce((a,b)=>a+b[1],0)/ws.length;
+if(full.length>=14&&ws.length>=4&&ws.at(-1)[0]-ws[0][0]>=14){const mx=ws.reduce((a,b)=>a+b[0],0)/ws.length,my=ws.reduce((a,b)=>a+b[1],0)/ws.length;
 const sl=ws.reduce((a,b)=>a+(b[0]-mx)*(b[1]-my),0)/ws.reduce((a,b)=>a+(b[0]-mx)**2,0);const ai=full.reduce((a,b)=>a+b,0)/full.length;
-tdee=Math.min(form*1.25,Math.max(form*.75,ai-sl*7700));src=`Aus deinen Daten der letzten 4 Wochen: ${full.length} geloggte Tage, Gewichtstrend ${(sl*7).toFixed(2).replace('.',',')} kg pro Woche.`}
+tdee=Math.min(form*1.25,Math.max(form*.75,ai-sl*7700));src=`Geschätzt aus den letzten 4 Wochen: ${full.length} vollständig geloggte Tage (Tage unter ${fmtN(fmin)} kcal zählen als unvollständig und nicht mit), Gewichtstrend ${(sl*7).toFixed(2).replace('.',',')} kg pro Woche. Ungenau, wenn du Essen vergisst.`}
 else{const wt=watchTdee();if(wt){tdee=Math.min(form*1.3,Math.max(form*.8,wt*.95));src=`Gemessen von deiner Apple Watch: Grundumsatz plus aktive Kalorien, Schnitt der letzten 3 Wochen ${fmtN(wt)} kcal (5 % abgezogen, weil die Watch eher zu hoch misst).`}}
-if(src.startsWith('Aus deinen')){const wt=watchTdee();if(wt)src+=` Deine Watch misst im Schnitt ${fmtN(wt)} kcal.`}
+if(src.startsWith('Geschätzt aus')){const wt=watchTdee();if(wt)src+=` Deine Watch misst im Schnitt ${fmtN(wt)} kcal.`}
 let kcal=Math.round(Math.max(bmr*1.1,tdee*(1+GOALS[N.goal][1]))/10)*10;const sig=[N.goal,N.act,N.cm,N.age].join('|'),wk=shift(today(),-((kd(today()).getDay()+6)%7));if(sel===today()){const K=N.k;if(K&&K.sig===sig&&K.w===wk)kcal=K.kcal;else{if(K&&K.sig===sig)kcal=Math.max(K.kcal-100,Math.min(K.kcal+100,kcal));N.k={w:wk,kcal,sig}}}const p=Math.round(1.8*kg),f=Math.round(.9*kg),c=Math.max(0,Math.round((kcal-p*4-f*9)/4));return {kcal,p,c,f,tdee,src}}
 function flHTML(){if(pick){const [n,k,p,c,f,un,ug]=pick.f,g=pick.g||0,x=v=>v*g/100,u=pick.dr?'ml':'g',E=ext(pick.f);
 return `<div style="margin-top:10px"><div class="row sb" style="flex-wrap:nowrap"><strong>${esc(n)}</strong><span class="row" style="flex-wrap:nowrap;gap:4px"><button data-shfav="${esc(n)}" aria-label="Auf die Einkaufsliste" style="min-height:36px;padding:0 10px">🛒</button><button data-fav="${esc(n)}" aria-label="Favorit" style="min-height:36px;padding:0 10px">${S.fav.includes(n)?'★':'☆'}</button></span></div><div class="mute">pro 100 ${u}: ${k} kcal, ${fmtW(p)} g Protein${E.zu!=null?', '+fmtW(E.zu)+' g Zucker':''}</div>
@@ -930,12 +951,12 @@ app.addEventListener('click',e=>{if(view!=='fortschritt')return;const b=e.target
 
 /* Zyklus und Kraft */
 const PHASES=[['Periode',1,5],['Follikelphase',6,13],['Eisprung',14,16],['Lutealphase',17,99]];
-const phaseOf=cd=>cd?(PHASES.find(p=>cd>=p[1]&&cd<=p[2])||[''])[0]:'';
+const phaseOf=(cd,len=28)=>{if(!cd)return '';const ov=Math.max(10,(len||28)-14);return cd<=5?'Periode':cd<ov-1?'Follikelphase':cd<=ov+1?'Eisprung':'Lutealphase'};
 function cycleStrength(){const best={};for(const w of S.workouts)for(const e of w.ex){const v=Math.max(0,...e.sets.filter(s=>s.t!=='warmup').map(s=>(+s.w||0)*(1+(+s.r||0)/30)));best[e.n]=Math.max(best[e.n]||0,v)}
-const by={};for(const w of S.workouts){const c=cycle(dk(new Date(w.start)));if(!c||c.cd>40)continue;const ph=phaseOf(c.cd);const sc=w.ex.map(e=>{const v=Math.max(0,...e.sets.filter(s=>s.t!=='warmup').map(s=>(+s.w||0)*(1+(+s.r||0)/30)));return best[e.n]?v/best[e.n]:null}).filter(v=>v);if(!sc.length)continue;(by[ph]=by[ph]||[]).push(sc.reduce((a,b)=>a+b,0)/sc.length)}
+const by={};for(const w of S.workouts){const c=cycle(dk(new Date(w.start)));if(!c||c.cd>40)continue;const ph=phaseOf(c.cd,c.len);const sc=w.ex.map(e=>{const v=Math.max(0,...e.sets.filter(s=>s.t!=='warmup').map(s=>(+s.w||0)*(1+(+s.r||0)/30)));return best[e.n]?v/best[e.n]:null}).filter(v=>v);if(!sc.length)continue;(by[ph]=by[ph]||[]).push(sc.reduce((a,b)=>a+b,0)/sc.length)}
 return PHASES.map(p=>[p[0],by[p[0]]||[]])}
 function cycleHTML(){const r=cycleStrength(),n=r.reduce((a,x)=>a+x[1].length,0);if(n<4)return '<p class="mute">Trag ein paar Perioden ein und trainiere weiter, dann siehst du hier, in welcher Zyklusphase du am stärksten bist.</p>'+cycleDeepHTML();
-const vals=r.filter(x=>x[1].length).map(x=>[x[0],x[1].reduce((a,b)=>a+b,0)/x[1].length,x[1].length]),mx=Math.max(...vals.map(v=>v[1]));
+const vals=r.filter(x=>x[1].length>=3).map(x=>[x[0],x[1].reduce((a,b)=>a+b,0)/x[1].length,x[1].length]),mx=Math.max(...vals.map(v=>v[1]));
 return `<div class="lst">${vals.map(v=>`<div><span>${v[0]} <span class="mute">${v[2]} Trainings</span></span><span class="num">${Math.round(v[1]*100)} %</span><div class="bar" style="grid-column:1/-1"><i style="width:${v[1]/mx*100}%;${v[1]===mx?'':'opacity:.5'}"></i></div></div>`).join('')}</div><p class="mute" style="margin-bottom:0">% deiner Bestleistung pro Übung, gemittelt. Jeder Zyklus ist anders, das hier ist dein eigenes Muster.</p>${cycleDeepHTML()}`}
 
 /* Online-Funktionen (nur in der installierten App auf GitHub Pages) */
@@ -951,8 +972,8 @@ async function offCode(code){S.offc=S.offc||{};const hit=S.offc[code];if(hit){co
 if(!navigator.onLine){offMsg='Kein Empfang und dieses Produkt hast du noch nie gescannt. Such es oben in deiner Liste oder leg es als eigenes Lebensmittel an.';render();return}offMsg='Suche Produkt…';render();try{const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,brands,nutriments,serving_quantity,quantity,product_quantity_unit,nutrition_data_per,categories_tags');const j=await r.json();const it=j.product&&offItem(j.product);
 if(it){S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];S.offc[code]={n:it[0],it};save();pick={f:it,g:it[6]||100,m:it[7]===1?'Getränke':defMeal(),dr:it[7]===1};offMsg=''}else offMsg='Produkt nicht gefunden. Leg es unten als eigenes Lebensmittel an.'}catch(e){offMsg='Keine Verbindung.'}render()}
 let scanner=null;
-function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function startScan(){try{if(!window.Html5Qrcode)await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');scanner=new Html5Qrcode('reader');
+function loadScript(src,sri){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(sri){s.integrity=sri;s.crossOrigin='anonymous'}s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function startScan(){try{if(!window.Html5Qrcode)await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js','sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+');scanner=new Html5Qrcode('reader');
 await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:120}},code=>{scanner.stop().catch(()=>{});scanner=null;offCode(code)},()=>{})}catch(e){offMsg='Kamera nicht verfügbar.';render()}}
 app.addEventListener('click',e=>{if(view!=='essen'||!HOSTED)return;const b=e.target.closest('button');if(!b)return;
 if(b.id==='offq'){const q=(document.getElementById('fq').value||'').trim();if(q.length<2){offMsg='Erst oben einen Suchbegriff eingeben.';render();return}offSearch(q)}
@@ -960,7 +981,7 @@ else if(b.id==='scan'){if(scanner){scanner.stop().catch(()=>{});scanner=null;ret
 else if(b.dataset.off!=null){const it=offRes[+b.dataset.off];S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:it[7]===1?'Getränke':defMeal(),dr:it[7]===1};offRes=null;render()}});
 if(HOSTED&&'serviceWorker' in navigator){let reg=null,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>reg=r).catch(()=>{});
 /* Neue Version automatisch laden, sobald sie da ist, aber nicht mitten im Tippen */
-navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}const go=()=>{const a=document.activeElement;if((a&&/INPUT|TEXTAREA/.test(a.tagName))||(typeof sheet!=='undefined'&&!sheet.hidden)||S.active){setTimeout(go,3000);return}location.reload()};go()});
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}const go=()=>{const a=document.activeElement;if((a&&/INPUT|TEXTAREA/.test(a.tagName))||(typeof sheet!=='undefined'&&!sheet.hidden)||S.active||!save()){setTimeout(go,3000);return}location.reload()};go()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg)reg.update().catch(()=>{})})}
 
 /* Skincare */
@@ -1021,7 +1042,7 @@ const u=f=>{const x=URL.createObjectURL(f.blob);urls.push(x);return x};const dd=
 el.innerHTML=(all.length>1?`<div class="cmp"><figure style="margin:0"><img src="${u(all[0])}" alt="Erstes Foto"><figcaption class="mute">${dd(all[0].d)}</figcaption></figure><figure style="margin:0"><img src="${u(all.at(-1))}" alt="Neuestes Foto"><figcaption class="mute">${dd(all.at(-1).d)}</figcaption></figure></div>`:'')+
 `<div class="pics">${all.slice().reverse().map(f=>`<figure><img src="${u(f)}" alt="Foto vom ${dd(f.d)}"><figcaption>${dd(f.d)}</figcaption><button data-delf="${f.id}">×</button></figure>`).join('')}</div>`}).catch(()=>{if(el.isConnected)el.innerHTML='<p class="mute">Fotos werden in dieser Ansicht nicht unterstützt.</p>'})}
 async function addFoto(file){const bm=await createImageBitmap(file);const sc=Math.min(1,1000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));await tx('readwrite',s=>s.put({id:Date.now(),d:sel,blob}));showFotos()}
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));await tx('readwrite',s=>s.put({id:Date.now()*1000+Math.floor(Math.random()*1000),d:sel,blob}));showFotos()}
 
 /* CSV */
 function csv(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);rows.push(r)}
@@ -1033,14 +1054,17 @@ if(!map.has(id))map.set(id,{id,title:r.title,start:st,end:pd(r.end_time)||st,ex:
 e.sets.push({w:r.weight_kg===''?null:+r.weight_kg,r:+r.reps||0,t:r.set_type})}
 const have=new Set(S.workouts.map(w=>w.id));let n=0;for(const w of map.values())if(!have.has(w.id)){S.workouts.push(w);n++}save();return n}
 /* Sicherheitskopie vor jedem Import, damit nichts verloren geht */
-function snap(){try{localStorage.setItem(KEY+'.prev',JSON.stringify(S));localStorage.setItem(KEY+'.prevAt',new Date().toLocaleString('de-CH'))}catch(e){}}
+function snap(){try{localStorage.setItem(KEY+'.prev',JSON.stringify(S));localStorage.setItem(KEY+'.prevAt',new Date().toLocaleString('de-CH'));return true}catch(e){return false}}
 /* Backup zusammenführen statt überschreiben */
+const itemKey=y=>y&&typeof y==='object'?(y.id!=null?'#'+y.id:JSON.stringify(y)):JSON.stringify(y);
+function mergeArr(cur,x){if(!Array.isArray(cur))return x.slice();const have=new Set(cur.map(itemKey)),out=cur.slice();for(const y of x){const k=itemKey(y);if(!have.has(k)){have.add(k);out.push(y)}}return out}
+function mergeObj(cur,x){if(!cur||typeof cur!=='object'||Array.isArray(cur))return JSON.parse(JSON.stringify(x));const o={...cur};for(const [k,v] of Object.entries(x)){const c=o[k];if(Array.isArray(v))o[k]=mergeArr(c,v);else if(v&&typeof v==='object')o[k]=mergeObj(c,v);else if(typeof v==='boolean')o[k]=!!c||v;else if(c===undefined||c===''||c===null)o[k]=v}return o}
 function mergeBackup(d){const ids=a=>new Set((a||[]).map(x=>x.id));
 const wid=ids(S.workouts);for(const w of d.workouts||[])if(!wid.has(w.id))S.workouts.push(w);
 for(const [k,v] of Object.entries(d.days||{})){const D=S.days[k];if(!D){S.days[k]=v;continue}
 for(const [f,x] of Object.entries(v)){const cur=D[f];
-if(Array.isArray(x)){if(!Array.isArray(cur)){D[f]=x;continue}if(x.length&&typeof x[0]==='object'){const have=new Set(cur.map(y=>y.id));for(const y of x)if(!have.has(y.id))cur.push(y)}else D[f]=[...new Set([...cur,...x])]}
-else if(x&&typeof x==='object'){D[f]=Object.assign({},x,cur||{})}
+if(Array.isArray(x)){D[f]=mergeArr(cur,x)}
+else if(x&&typeof x==='object'){D[f]=mergeObj(cur,x)}
 else if(typeof x==='boolean')D[f]=cur||x;
 else if(f==='water')D[f]=Math.max(+cur||0,+x||0);
 else if(cur===undefined||cur===''||cur===0||cur===null)D[f]=x}}
@@ -1160,8 +1184,8 @@ if(ex.length){S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,e
 else if(b.id==='cancel'){document.getElementById('cq').innerHTML='<button id="cancel2" class="pri">Ja, Training löschen</button>';return}
 else if(b.id==='cancel2')S.active=null;
 else if(b.id==='cp'){const m=document.getElementById('cpm');navigator.clipboard.writeText(JSON.stringify(S)).then(()=>m.textContent='Kopiert. In Notizen sichern.',()=>{document.getElementById('bk').value=JSON.stringify(S);m.textContent='Text unten markieren und kopieren.'});return}
-else if(b.id==='rs'){try{const d=JSON.parse(document.getElementById('bk').value);if(d.v!==1)throw 0;snap();mergeBackup(d);document.getElementById('bk').value=''}catch(err){document.getElementById('cpm').textContent='Backup nicht lesbar.';return}}
-else if(b.id==='undoimp'){try{const p=localStorage.getItem(KEY+'.prev');if(!p)return;S=Object.assign(S,JSON.parse(p))}catch(err){return}}
+else if(b.id==='rs'){try{const R=cleanBackup(JSON.parse(document.getElementById('bk').value));if(!R)throw 0;const d=R.d;delete d.fotos;d.active=null;if(!snap())throw 0;mergeBackup(d);document.getElementById('bk').value=''}catch(err){document.getElementById('cpm').textContent='Backup nicht lesbar.';return}}
+else if(b.id==='undoimp'){try{const p=localStorage.getItem(KEY+'.prev'),d=p&&JSON.parse(p);if(!d||d.v!==1)return;localStorage.setItem(KEY,p);noSave=true;location.reload()}catch(err){toast('Rückgängig ging nicht.')}return}
 else return;
 save();render()});
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.note!=null&&S.active){const n=S.active.ex[+t.dataset.note].n;const v=t.value.trim();if(v)S.exNotes[n]=t.value;else delete S.exNotes[n];save();return}
