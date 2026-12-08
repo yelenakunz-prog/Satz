@@ -476,14 +476,22 @@ else return;save();render()});
 /* Apple Health per Kurzbefehl: Text aus der Zwischenablage */
 let hMsg='';
 function hNum(line){const m=/(-?\d+(?:[.,]\d+)?)\s*([a-zA-ZäöüÄÖÜ]*)/.exec(line||'');if(!m)return null;return {v:parseFloat(m[1].replace(',','.')),u:m[2].toLowerCase()}}
+/* Dauer in Stunden aus Texten wie "7.2 hr", "432 min", "1 hr 12 min", "1:12:00", "25920 s" */
+function durH(x){x=String(x||'').toLowerCase().replace(/,(?=\d)/g,'.');let h=0,hit=false;const cl=/(\d+):(\d{1,2})(?::(\d{1,2}))?/.exec(x);
+if(cl){return +cl[1]+cl[2]/60+(cl[3]?cl[3]/3600:0)}
+x.replace(/(\d+(?:\.\d+)?)\s*(h(?:r|rs|ours?|our|rs)?|std\.?|stunden?|min(?:utes?|uten?)?|m\b|s(?:ec|ek|econds?|ekunden?)?\b)?/g,(m,n,u)=>{n=+n;hit=true;u=u||'';if(/^h|^std|^stund/.test(u))h+=n;else if(/^m/.test(u))h+=n/60;else if(/^s/.test(u))h+=n/3600;else h+=n>1440?n/3600:n>24?n/60:n;return m});
+return hit?h:null}
 function healthApply(t,k){t=String(t||'');if(!/satz/i.test(t))return 'In der Zwischenablage ist kein Text vom Satz-Kurzbefehl. Erst den Kurzbefehl ausführen.';
-const get=key=>{const L=t.split(/\n/).find(l=>l.toLowerCase().trim().startsWith(key));return L?hNum(L.split(':').slice(1).join(':')):null};
-const D=day(k),done=[];const sl=get('schlaf'),rh=get('ruhepuls'),hv=get('hrv'),kg=get('gewicht');
-if(sl&&sl.v>0){let h=sl.v;if(/^s/.test(sl.u)||(!sl.u&&h>1440))h=h/3600;else if(/^min/.test(sl.u)||(!sl.u&&h>24))h=h/60;if(h>0&&h<16){D.sleep=String(Math.round(h*10)/10).replace('.',',');done.push('Schlaf '+D.sleep+' Std.')}}
+const lines=t.split(/\r?\n/),blocks={};let cur=null;
+for(const l of lines){const m=/^\s*(schlaf|ruhepuls|hrv|gewicht)\s*:(.*)$/i.exec(l);if(m){cur=m[1].toLowerCase();blocks[cur]=[m[2]]}else if(cur&&l.trim()&&!/^\s*satz\s*$/i.test(l))blocks[cur].push(l)}
+const first=key=>blocks[key]?hNum(blocks[key].join(' ')):null;
+const D=day(k),done=[];
+if(blocks.schlaf){const h=blocks.schlaf.map(durH).filter(v=>v!=null).reduce((a,b)=>a+b,0);if(h>0&&h<16){D.sleep=String(Math.round(h*10)/10).replace('.',',');done.push('Schlaf '+D.sleep+' Std.')}}
+const rh=first('ruhepuls'),hv=first('hrv'),kg=first('gewicht');
 if(rh&&rh.v>25&&rh.v<200){D.rhr=String(Math.round(rh.v));done.push('Ruhepuls '+D.rhr)}
 if(hv&&hv.v>1&&hv.v<300){D.hrv=String(Math.round(hv.v));done.push('HRV '+D.hrv+' ms')}
 if(kg&&kg.v>20&&kg.v<250){S.weights=S.weights.filter(w=>w.d!==k);S.weights.push({d:k,kg:Math.round(kg.v*10)/10});done.push('Gewicht '+fmtW(Math.round(kg.v*10)/10)+' kg')}
-save();return done.length?('Übernommen: '+done.join(', ')+'.').replace('..','.'):'Keine Werte erkannt. Prüf die Zeilen im Kurzbefehl.'}
+save();return done.length?('Übernommen: '+done.join(', ')+'.').replace('..','.'):'Keine Werte erkannt. Prüf, ob im Text-Schritt blaue Variablen stehen und nicht [Klammern].'}
 function render(){app.innerHTML={heute:vHeute,woche:vWoche,essen:vEssen,training:vTraining,fortschritt:vFort,daten:vDaten}[view]();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));if(view==='fortschritt')showFotos()}
 function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render();scrollTo(0,0)}
 
