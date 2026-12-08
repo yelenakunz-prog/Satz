@@ -451,8 +451,8 @@ else if(b.dataset.off!=null){const it=offRes[+b.dataset.off];S.foods=[it,...S.fo
 if(HOSTED&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* Skincare */
-S.skin=S.skin||{products:[{id:'p1',n:'La Roche-Posay Effaclar Reinigungsgel',step:'Reinigen',am:1,pm:1},{id:'p2',n:'CeraVe Moisturising Lotion',step:'Feuchtigkeit',am:1,pm:1},{id:'p3',n:'e.l.f. Sonnenschutz-Stick',step:'Sonnenschutz',am:1,pm:0}]};
-S.skin.products.forEach(p=>{if(p.id==='p3'&&/fehlt noch/.test(p.n))p.n='e.l.f. Sonnenschutz-Stick'});
+S.skin=S.skin||{products:[{id:'p1',n:'La Roche-Posay Effaclar Reinigungsgel',step:'Reinigen',am:1,pm:1},{id:'p2',n:'CeraVe Moisturising Lotion',step:'Feuchtigkeit',am:1,pm:1},{id:'p3',n:'e.l.f. Invisi-Stick LSF 50',step:'Sonnenschutz',am:1,pm:0}]};
+S.skin.products.forEach(p=>{if(p.id==='p3'&&/fehlt noch|Sonnenschutz-Stick/.test(p.n))p.n='e.l.f. Invisi-Stick LSF 50'});
 let skEd=false;
 const SKTAGS=['Haut gut','Unreinheiten','Trocken','Fettig','Gerötet'];
 function skinHTML(D){D.skin=D.skin||{am:[],pm:[],tags:[]};const Pd=S.skin.products,st=n=>{let c=0,k=sel;if(!(peek(k).skin||{})[n]||!peek(k).skin[n].length)k=shift(k,-1);while(S.days[k]&&S.days[k].skin&&S.days[k].skin[n].length>=Pd.filter(p=>p[n]).length&&Pd.filter(p=>p[n]).length){c++;k=shift(k,-1)}return c};
