@@ -461,7 +461,7 @@ function bkDueHTML(){if(sel!==today())return '';const n=S.workouts.length+Object
 const age=last?Math.round((kd(today())-kd(last))/864e5):null;if(age!=null&&age<7)return '';
 return `<div class="card" style="border-color:var(--acc)"><strong>Zeit für ein Backup</strong><div class="mute" style="margin:4px 0 8px">${age==null?'Du hast noch nie ein Backup gemacht.':'Letztes Backup vor '+age+' Tagen.'} Speichere es in iCloud Drive, dann ist nichts weg, auch wenn das iPhone kaputt geht.</div><div class="row"><button class="pri" data-bkn="0">Backup speichern</button><button data-bklater="1">Später</button></div></div>`}
 const blob2url=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>j(f.error);f.readAsDataURL(b)});
-async function backupFile(withF){const d=JSON.parse(JSON.stringify(S));d.active=null;if(d.settings)delete d.settings.gemKey;
+async function backupFile(withF){const d=JSON.parse(JSON.stringify(S));d.active=null;if(d.settings)delete d.settings.gemKey;try{const rr=await rtx('readonly',st=>st.getAll());if(rr&&rr.length)d.routes=rr}catch(e){}
 if(withF){let all;try{all=(await tx('readonly',s=>s.getAll()))||[]}catch(e){toast('Fotos konnten nicht gelesen werden. Backup abgebrochen, mach eines ohne Fotos.');return}
 const size=all.reduce((a,f)=>a+(f&&f.blob&&f.blob.size||0),0);if(size>150e6){toast('Zu viele Fotos für ein Backup ('+Math.round(size/1e6)+' MB). Lösch alte Fotos oder mach ein Backup ohne Fotos.');return}
 try{d.fotos=[];for(const f of all){if(!f||!(f.blob instanceof Blob))throw 0;d.fotos.push({id:f.id,d:f.d,data:await blob2url(f.blob)})}}catch(e){toast('Ein Foto ist nicht lesbar. Backup abgebrochen, mach eines ohne Fotos.');return}}
@@ -479,14 +479,14 @@ arr('extraR',n=>typeof n==='string');arr('skAct',n=>typeof n==='string');arr('su
 arr('fotos',f=>isObj(f)&&f.id!=null&&isDate(f.d)&&typeof f.data==='string'&&f.data.startsWith('data:image/'));
 if(d.days!=null){if(!isObj(d.days))skip++;else{c.days={};for(const [k,v] of Object.entries(d.days)){if(!isDate(k)||!isObj(v)){skip++;continue}const D={...v};for(const f of ['food','drinks'])if(D[f]!=null){if(!Array.isArray(D[f])){delete D[f];skip++}else D[f]=D[f].filter(e=>{const g=isObj(e)&&(f==='drinks'||fin(e.kcal));if(!g)skip++;return g})}if(D.tags!=null&&!Array.isArray(D.tags))delete D.tags;c.days[k]=D}}}
 for(const k of ['settings','nut','plan','skills','skin','setup','exNotes','restEx','past','shop','offc','recDraft','eq','run'])if(isObj(d[k]))c[k]=d[k];else if(d[k]!=null)skip++;
-arr('chal',x=>isObj(x)&&typeof x.id==='string');for(const k of ['where','onb','skV','suppV','me'])if(d[k]!=null&&typeof d[k]!=='object')c[k]=d[k];return {d:c,skip}}
+arr('chal',x=>isObj(x)&&typeof x.id==='string');arr('routes',x=>isObj(x)&&typeof x.id==='string'&&Array.isArray(x.pts)&&x.pts.length<5000);for(const k of ['where','onb','skV','suppV','me'])if(d[k]!=null&&typeof d[k]!=='object')c[k]=d[k];return {d:c,skip}}
 async function putFotos(fotos){if(!fotos||!fotos.length)return 0;let have=new Set();try{have=new Set(((await tx('readonly',s=>s.getAll()))||[]).map(x=>x.id))}catch(e){}let n=0;for(const x of fotos){if(have.has(x.id))continue;try{const blob=await (await fetch(x.data)).blob();await tx('readwrite',s=>s.put({id:x.id,d:x.d,blob}));n++}catch(e){}}return n}
 async function restoreFile(f,mode){if(f.size>300e6){toast('Die Datei ist zu gross für ein Satz-Backup.');return}let R;try{R=cleanBackup(JSON.parse(await f.text()))}catch(e){R=null}if(!R){toast('Diese Datei ist kein Satz-Backup.');return}
-const d=R.d,fotos=d.fotos;delete d.fotos;d.active=null;const empty=!S.workouts.length&&!Object.keys(S.days).length;
-if(mode==='replace'||empty){if(!empty&&!snap()){toast('Der aktuelle Stand konnte nicht gesichert werden. Wiederherstellen abgebrochen.');return}const nf=await putFotos(fotos);d.onb=1;
+const d=R.d,fotos=d.fotos,routes=d.routes;delete d.fotos;delete d.routes;const putR=async()=>{let k=0;for(const r of routes||[]){try{await routePut(r);k++}catch(e){}}return k};d.active=null;const empty=!S.workouts.length&&!Object.keys(S.days).length;
+if(mode==='replace'||empty){if(!empty&&!snap()){toast('Der aktuelle Stand konnte nicht gesichert werden. Wiederherstellen abgebrochen.');return}const nf=await putFotos(fotos);await putR();d.onb=1;
 try{localStorage.setItem(KEY,JSON.stringify(d));noSave=true}catch(e){toast('Speicher voll, Backup konnte nicht geladen werden.');return}toast('Backup geladen'+(nf?', '+nf+' Fotos':'')+(R.skip?', '+R.skip+' ungültige Einträge übersprungen':''));setTimeout(()=>location.reload(),900);return}
 if(!snap()){toast('Der aktuelle Stand konnte nicht gesichert werden. Zusammenführen abgebrochen.');return}
-mergeBackup(d);for(const k of ['home','hide','lastBk','ics'])if(S.settings[k]==null&&d.settings&&d.settings[k]!=null)S.settings[k]=d.settings[k];if(!S.setup&&d.setup)S.setup=d.setup;const n=await putFotos(fotos);
+mergeBackup(d);for(const k of ['home','hide','lastBk','ics'])if(S.settings[k]==null&&d.settings&&d.settings[k]!=null)S.settings[k]=d.settings[k];if(!S.setup&&d.setup)S.setup=d.setup;const n=await putFotos(fotos);await putR();
 S.onb=1;const ok=save();render();toast(ok?'Backup zusammengeführt'+(n?', '+n+' Fotos':'')+(R.skip?', '+R.skip+' ungültige Einträge übersprungen':''):'Zusammengeführt, aber Speichern fehlgeschlagen.')}
 function vSetup(){if(S.setup&&S.setup.step===2)return vSetup2();const o=S.setup||(S.setup={name:'',sex:'w',age:'',cm:'',kg:'',goal:'recomp',where:'Gym',skin:true});
 return `<h1>Willkommen bei Satz</h1><p class="mute">Ein paar Angaben, dann passt die App zu dir. Alles bleibt nur auf diesem Handy.</p>
@@ -935,7 +935,8 @@ const plan=Object.entries(P()).map(([t,L])=>t+': '+L.map(p=>p[0]+' '+p[1]+'x'+p[
 return `Name: ${st.name||'unbekannt'}, ${n.sex==='m'?'Mann':'Frau'}${n.age?', '+n.age+' Jahre':''}${n.cm?', '+n.cm+' cm':''}, Gewicht ca. ${(()=>{try{return fmtW(curW())}catch(e){return '?'}})()} kg, Ziel: ${({cut:'abnehmen',bulk:'zunehmen',recomp:'Muskeln aufbauen und Fett verlieren',keep:'halten'})[n.goal]||n.goal||'?'}. Trainiert im ${S.where==='Home'?'Home Gym':'Gym'}.
 Heute gegessen: ${Math.round(T.kcal||0)} kcal, ${Math.round(T.p||0)} g Protein${N&&N.kcal?' (Ziel ca. '+Math.round(N.kcal)+' kcal, '+Math.round(N.p||0)+' g Protein)':''}.
 Aktueller Plan (Rhythmus ${rhy().join(', ')}):\n${plan}
-Letzte Trainings:\n${ws||'keine'}`}
+Letzte Trainings:\n${ws||'keine'}
+Aktuelle Einstellungen: ${aiSettingsNow()}`}
 const AI_SYS=`Du bist der Coach in der Fitness-App „Satz“. Antworte auf Deutsch in Schweizer Schreibweise (ss statt ß), freundlich, kurz und konkret, ohne Gedankenstriche. Keine Diagnosen; bei Schmerzen oder gesundheitlichen Fragen auf Fachpersonen verweisen.
 Die App kann zwei Dinge direkt übernehmen, nutze dafür genau diese Formate (jede Angabe auf eigener Zeile, ohne Aufzählungszeichen davor):
 1) Essen eintragen (bei Foto oder Beschreibung einer Mahlzeit): pro Bestandteil eine Zeile
@@ -944,19 +945,39 @@ SATZ: Name 150 g | kcal | Protein g | Kohlenhydrate g | Fett g
 ROUTINE: Name
 ÜBUNG: Übungsname | Sätze | min Wdh | max Wdh
 Verwende englische Übungsnamen wie in Hevy, z. B. „Lat Pulldown (Cable)“ oder „Bench Press (Dumbbell)“, wenn möglich die aus dem aktuellen Plan.
+3) Einstellungen der App ändern, wenn die Person das will oder es klar hilft (pro Änderung eine Zeile):
+EINSTELLUNG: ziel = abnehmen | recomp | halten | aufbau
+EINSTELLUNG: tempo = 0.5   (kg pro Woche, oder automatisch)
+EINSTELLUNG: zielgewicht = 62
+EINSTELLUNG: kalorien = 1900   (eigenes Ziel, oder automatisch)
+EINSTELLUNG: protein = 120
+EINSTELLUNG: wasser = 2.5   (Liter)
+EINSTELLUNG: schritte = 10000
+EINSTELLUNG: pause = 90   (Sekunden zwischen Sätzen)
+EINSTELLUNG: sportziel = 150   (Minuten pro Woche)
+EINSTELLUNG: supplement = Name | Menge | Morgens/Mittags/Abends/Vor dem Training/Nach dem Training/Vor dem Schlafen | jeden Tag oder Trainingstage
+EINSTELLUNG: supplement_weg = Name
+EINSTELLUNG: skill_an = Handstand   (oder skill_aus; Skills: Spagat, Kopfstand, Handstand, Klimmzug, Dips, Liegestütz, L-Sit, Pistol Squat, Krähe, Brücke, Muscle-up, Front Lever, Handstand-Liegestütz, Planche, Human Flag)
+EINSTELLUNG: bereich_an = sport   (oder bereich_aus; Bereiche: essen, supplements, skills, dehnen, sport, skincare, sauna, zyklus)
+EINSTELLUNG: wiegen = Sa   (Wochentage, z. B. Di, Fr)
+EINSTELLUNG: sauna = Sa, So   (oder automatisch)
+EINSTELLUNG: laufplan = start
+EINSTELLUNG: plan = Routine A, Routine B   (Reihenfolge der Trainingstage; die Routinen müssen existieren oder in derselben Antwort mit ROUTINE erstellt werden)
+EINSTELLUNG: rhythmus = Ruhetag nach dem ganzen Plan | Ruhetag nach jedem Training
+Ändere nur, was gewünscht ist. Keine Diagnosen, keine extremen Defizite (höchstens ca. 1 % des Körpergewichts pro Woche).
 Erkläre davor oder danach in 1 bis 3 Sätzen, was du vorschlägst. Die App zeigt dann Knöpfe zum Übernehmen.`;
 function aiParse(t){const food=[];const re=/SATZ:\s*([^|\n]+?)\s*\|\s*(\d+(?:[.,]\d+)?)\s*(?:kcal)?\s*\|\s*(\d+(?:[.,]\d+)?)\s*g?\s*\|\s*(\d+(?:[.,]\d+)?)\s*g?\s*\|\s*(\d+(?:[.,]\d+)?)/gi,n=v=>+String(v).replace(',','.');let m;
 while((m=re.exec(t))){const gm=m[1].match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*g$/);food.push({n:(gm?gm[1]:m[1]).trim().slice(0,60),g:gm?n(gm[2]):0,kcal:n(m[2]),p:n(m[3]),c:n(m[4]),f:n(m[5])})}
 const rout=[];let cur=null;for(const line of t.split('\n')){const r=line.match(/^\s*\**ROUTINE:\**\s*(.+?)\s*$/i);if(r){cur={n:r[1].replace(/\*/g,'').trim().slice(0,30),ex:[]};rout.push(cur);continue}
 const u=line.match(/^\s*\**(?:ÜBUNG|UEBUNG):\**\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)/i);if(u&&cur){const nm=u[1].trim().slice(0,60),inc=/dumbbell|kurzhantel/i.test(nm)?1:/barbell|langhantel|smith/i.test(nm)?2.5:/push-up|pull-up|dip|liegestütz|klimmzug|plank/i.test(nm)?0:2.5;cur.ex.push([nm,Math.min(8,+u[2]||3),+u[3]||8,Math.max(+u[3]||8,+u[4]||12),inc])}}
-const txt=t.split('\n').filter(l=>!/^\s*\**(SATZ|ROUTINE|ÜBUNG|UEBUNG):/i.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
-return {txt,food,rout:rout.filter(r=>r.ex.length)}}
+const set=aiSetParse(t.split('\n'));const txt=t.split('\n').filter(l=>!/^\s*\**(SATZ|ROUTINE|ÜBUNG|UEBUNG|EINSTELLUNG):/i.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+return {txt,food,rout:rout.filter(r=>r.ex.length),set}}
 const aiMd=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
 function aiHTML(){const C=S.chat||[],mode=aiMode();
 const msgs=C.map((m,i)=>{if(m.r==='u')return `<div style="align-self:flex-end;max-width:85%;background:var(--acc);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 12px">${m.img?'📷 ':''}${aiMd(m.t)}</div>`;const P=aiParse(m.t);
 return `<div style="align-self:flex-start;max-width:92%;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:10px 12px">${aiMd(P.txt)}
 ${P.food.length?`<div class="lst" style="margin-top:10px;font-size:14px">${P.food.map(f=>`<div><span>${esc(f.n)}${f.g?' <span class="mute">'+fmtW(f.g)+' g</span>':''}</span><span class="num">${Math.round(f.kcal)} kcal · ${fmtW(Math.round(f.p))} g P</span></div>`).join('')}<div><strong>Total</strong><strong class="num">${Math.round(P.food.reduce((a,f)=>a+f.kcal,0))} kcal</strong></div></div>${m.done?`<p style="color:var(--ok);margin:8px 0 0;font-weight:600">✓ Eingetragen</p>`:`<div class="row" style="margin-top:8px;gap:6px">${['Frühstück','Mittag','Abend','Snack'].map(x=>`<button class="chip" data-aifood="${i}|${x}">+ ${x}</button>`).join('')}</div>`}`:''}
-${P.rout.map((r,j)=>`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><strong>${esc(r.n)}</strong><div class="mute" style="font-size:13px">${r.ex.map(e=>esc(e[0])+' '+e[1]+'×'+e[2]+'-'+e[3]).join('<br>')}</div>${(m.saved||[]).includes(j)?`<p style="color:var(--ok);margin:6px 0 0;font-weight:600">✓ Als Routine gespeichert</p>`:`<button class="pri" data-airout="${i}|${j}" style="margin-top:6px;width:100%">Als Routine speichern</button>`}</div>`).join('')}</div>`}).join('');
+${P.set.length?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><strong>⚙️ Einstellungen</strong><ul style="margin:4px 0;padding-left:18px;font-size:14px">${P.set.map(c=>`<li>${esc(c.l)}</li>`).join('')}</ul>${m.setDone?'<p style="color:var(--ok);margin:4px 0 0;font-weight:600">✓ Übernommen</p>':`<button class="pri" data-aiset="${i}" style="width:100%">Übernehmen</button>`}</div>`:''}${P.rout.map((r,j)=>`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><strong>${esc(r.n)}</strong><div class="mute" style="font-size:13px">${r.ex.map(e=>esc(e[0])+' '+e[1]+'×'+e[2]+'-'+e[3]).join('<br>')}</div>${(m.saved||[]).includes(j)?`<p style="color:var(--ok);margin:6px 0 0;font-weight:600">✓ Als Routine gespeichert</p>`:`<button class="pri" data-airout="${i}|${j}" style="margin-top:6px;width:100%">Als Routine speichern</button>`}</div>`).join('')}</div>`}).join('');
 const setup=!mode?`<div class="card"><h2>KI-Coach einrichten</h2><p style="margin-top:0">Der Coach läuft mit Google Gemini. Das ist kostenlos, du brauchst nur einmal einen eigenen Schlüssel.</p>
 <p>So gehts: Auf aistudio.google.com mit einem Google-Konto anmelden, auf „Get API key“ tippen, „Create API key“ wählen und den Schlüssel hier einfügen. Er bleibt nur auf diesem Gerät.</p>
 <input id="aikey" placeholder="Gemini API-Schlüssel" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="pri" data-aikey="1" style="width:100%;margin-top:8px">Speichern</button>
@@ -988,6 +1009,7 @@ if(d.aisend){aiSend(document.getElementById('aiq').value);return}if(d.aist){aiSe
 if(d.aikey){const v=document.getElementById('aikey').value.trim();if(v.length<20){toast('Das sieht nicht nach einem Schlüssel aus.');return}S.settings.gemKey=v;save();aiDraw();return}
 if(d.aikeyx){delete S.settings.gemKey;save();aiDraw();return}
 if(d.aifood){const [i,m]=d.aifood.split('|'),M=S.chat[+i],P=aiParse(M.t),D=day(sel);let id=Date.now();for(const f of P.food)D.food.push({id:id++,n:f.n,g:f.g||0,kcal:f.kcal,p:f.p,c:f.c,f:f.f,m,est:f.g?0:1});M.done=1;save();toast(P.food.length+' Einträge bei '+m+(sel!==today()?' ('+fmtD(kd(sel))+')':''));aiDraw();return}
+if(d.aiset){const i=+d.aiset,M=S.chat[i],P=aiParse(M.t);if(!snap()){toast('Konnte nicht sichern, abgebrochen.');return}P.rout.forEach((r,j)=>{if(P.set.some(c=>c.plan&&c.plan.includes(r.n))&&!(M.saved||[]).includes(j)){S.plan[r.n]=r.ex;if(!(S.extraR||[]).includes(r.n))S.extraR=[...(S.extraR||[]),r.n];M.saved=[...(M.saved||[]),j]}});let n=0,miss=[];for(const c of P.set){try{if(c.f()===false)miss.push(c.l);else n++}catch(e){miss.push(c.l)}}setHome();M.setDone=1;save();toast(n+' Einstellungen übernommen'+(miss.length?'. Nicht möglich: '+miss.join(', ')+(miss.some(x=>/Skill/.test(x))?' (höchstens '+SKMAX+' Skills aktiv)':''):''));aiDraw();return}
 if(d.airout){const [i,j]=d.airout.split('|').map(Number),M=S.chat[i],r=aiParse(M.t).rout[j];let n=r.n;if(S.plan[n]||ORDER.includes(n)){let k=2;while(S.plan[n+' '+k])k++;n=n+' '+k}S.plan[n]=r.ex;S.extraR=[...(S.extraR||[]),n];M.saved=[...(M.saved||[]),j];save();toast('Routine „'+n+'“ gespeichert. Du findest sie unter Training.');aiDraw();return}});
 sheet.addEventListener('change',e=>{if(!aiO||e.target.id!=='aif')return;const f=e.target.files&&e.target.files[0];if(!f)return;(async()=>{try{const bm=await createImageBitmap(f),sc=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!blob)throw 0;aiImg={blob,url:URL.createObjectURL(blob)};aiDraw()}catch(err){toast('Foto konnte nicht gelesen werden.')}})()});
 sheet.addEventListener('keydown',e=>{if(aiO&&e.target.id==='aiq'&&e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();aiSend(e.target.value)}});
@@ -1066,7 +1088,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='54';
+const APPV='55';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -1225,6 +1247,34 @@ ${R?`<div class="card"><h2>${run?'Pace':'Tempo'}</h2>${lineChart(spd,R.pts.map(p
 function closeRoute(){rOpen=null;sheet.hidden=true;sheet.innerHTML='';document.body.style.overflow='';render()}
 setTimeout(()=>app.addEventListener('click',e=>{const r=e.target.closest('[data-ropen]');if(r)openRoute(r.dataset.ropen)}),0);
 setTimeout(()=>sheet.addEventListener('click',e=>{if(!rOpen)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.rclose){closeRoute();return}if(b.dataset.rdel){if(!confirm('Diese Einheit löschen?'))return;S.sport=S.sport.filter(x=>x.id!==b.dataset.rdel);routeDel(b.dataset.rdel).catch(()=>{});save();closeRoute()}}),0);
+
+/* KI-Coach: Einstellungen vorschlagen und mit einem Tipp übernehmen */
+const AREAK={essen:'essen',supplements:'supp',supp:'supp',skills:'skills',dehnen:'dehnen',sport:'sport',skincare:'skin',skin:'skin',sauna:'sauna',zyklus:'cycle',cycle:'cycle'};
+const WDMAP={mo:1,di:2,mi:3,do:4,fr:5,sa:6,so:0};
+const pDays=v=>[...new Set(String(v).toLowerCase().split(/[ ,;\/]+/).map(x=>WDMAP[x.slice(0,2)]).filter(x=>x!=null))];
+function aiSetParse(lines){const out=[];for(const raw of lines){const m=raw.match(/^\s*\**EINSTELLUNG:\**\s*([^=|:]+?)\s*[=:|]\s*(.+?)\s*$/i);if(!m)continue;const k=m[1].toLowerCase().trim(),v=m[2].replace(/\*+$/,'').trim(),n=num(v.replace(/[^\d.,]/g,''));let c=null;
+if(k==='ziel'){const g={abnehmen:'cut',cut:'cut',recomp:'recomp',halten:'keep',keep:'keep',aufbau:'bulk',zunehmen:'bulk',bulk:'bulk'}[v.toLowerCase()];if(g)c={l:'Ziel: '+GOALS[g][0],f:()=>{S.nut.goal=g}}}
+else if(k==='tempo'){if(/auto/i.test(v))c={l:'Tempo: automatisch',f:()=>{S.nut.rate=null}};else if(n>0&&n<=1.5)c={l:'Tempo: '+fmtW(n)+' kg pro Woche',f:()=>{const g=S.nut.goal,R=RATES[g];S.nut.rate=R?R.reduce((a,b)=>Math.abs(b[0]-n)<Math.abs(a[0]-n)?b:a)[0]:null}}}
+else if(k==='zielgewicht'&&n>25&&n<300)c={l:'Zielgewicht: '+fmtW(n)+' kg',f:()=>{S.nut.tgt=n}};
+else if(k==='kalorien'&&n>=1000&&n<=6000)c={l:'Eigenes Kalorienziel: '+fmtN(n)+' kcal',f:()=>{S.nut.own={...(S.nut.own||{}),kcal:Math.round(n)}}};
+else if(k==='protein'&&n>=30&&n<=400)c={l:'Eigenes Proteinziel: '+fmtN(n)+' g',f:()=>{S.nut.own={...(S.nut.own||{}),p:Math.round(n)}}};
+else if(k==='kalorien'&&/auto|aus|weg/i.test(v))c={l:'Kalorienziel wieder automatisch',f:()=>{S.nut.own=null}};
+else if(k==='wasser'){const ml=n<20?n*1000:n;if(ml>=500&&ml<=8000)c={l:'Wasser pro Tag: '+fmtW(ml/1000)+' l',f:()=>{S.settings.water=Math.round(ml)}}}
+else if(k==='schritte'&&n>=1000&&n<=50000)c={l:'Schrittziel: '+fmtN(n),f:()=>{S.settings.stepGoal=Math.round(n)}};
+else if(k==='pause'&&n>=15&&n<=600)c={l:'Pause zwischen Sätzen: '+n+' s',f:()=>{S.settings.rest=Math.round(n)}};
+else if(k==='sportziel'&&n>=10&&n<=2000)c={l:'Sport-Wochenziel: '+n+' Min.',f:()=>{S.settings.spGoal=Math.round(n)}};
+else if(k==='supplement'){const [nm,dose,time,days]=v.split('|').map(x=>(x||'').trim());if(nm){const T=SUPT.find(x=>x.toLowerCase()===String(time||'').toLowerCase())||(SUPP0[nm]||[])[1]||'Morgens';c={l:'Supplement: '+nm+(dose?' '+dose:'')+', '+T,f:()=>{if(!(S.supps||[]).some(x=>x.n.toLowerCase()===nm.toLowerCase()))supAddQuiet(nm,dose,T,/train/i.test(days||'')?'train':'all')}}}}
+else if(k==='supplement_weg'){c={l:'Supplement entfernen: '+v,f:()=>{S.supps=(S.supps||[]).filter(x=>x.n.toLowerCase()!==v.toLowerCase())}}}
+else if(k==='skill_an'||k==='skill_aus'){const nm=Object.keys(SK2).find(x=>x.toLowerCase()===v.toLowerCase());if(nm)c={l:(k==='skill_an'?'Skill aktivieren: ':'Skill pausieren: ')+nm,f:()=>{const a=new Set(S.skAct||skActive());if(k==='skill_an'){if(a.size>=SKMAX&&!a.has(nm))return false;a.add(nm)}else a.delete(nm);S.skAct=[...a]}}}
+else if(k==='bereich_an'||k==='bereich_aus'){const a=AREAK[v.toLowerCase()];if(a)c={l:(k==='bereich_an'?'Einschalten: ':'Ausblenden: ')+(AREAS.find(x=>x[0]===a)||[0,0,v])[2],f:()=>areaSet(a,k==='bereich_an')}}
+else if(k==='wiegen'){const d=pDays(v);if(d.length)c={l:'Wiegen: '+dayNames(d),f:()=>{S.settings.wDays=d}}}
+else if(k==='sauna'){if(/auto/i.test(v))c={l:'Sauna: automatisch',f:()=>{S.settings.sauDays=null}};else{const d=pDays(v);if(d.length)c={l:'Sauna: '+dayNames(d),f:()=>{S.settings.sauDays=d}}}}
+else if(k==='laufplan'&&/start/i.test(v))c={l:'Laufplan 5 km starten',f:()=>{S.run=S.run||{w:0,s:0}}};
+else if(k==='plan'){const days=v.split(/,|;/).map(x=>x.trim()).filter(Boolean).slice(0,7);if(days.length)c={l:'Trainingsplan: '+days.join(', '),plan:days,f:()=>{const ok=days.filter(d=>S.plan[d]);if(!ok.length)return;S.settings.split='own';S.settings.cdays=ok;if(!S.settings.rhy||!/^own/.test(S.settings.rhy))S.settings.rhy='own1';setOrder()}}}
+else if(k==='rhythmus'){const r=/jedem|nach jedem|2/i.test(v)?'own2':'own1';c={l:'Rhythmus: '+(r==='own2'?'Ruhetag nach jedem Training':'Ruhetag nach dem ganzen Plan'),f:()=>{S.settings.rhy=r;setOrder()}}}
+if(c)out.push(c)}return out}
+function supAddQuiet(n,dose,time,days){const d=SUPP0[n]||['','Morgens'];S.supps=[...(S.supps||[]),{id:n==='Creatin'&&!(S.supps||[]).some(x=>x.id==='crea')?'crea':'s'+Date.now()+Math.random().toString(36).slice(2,5),n:n.slice(0,40),dose:(dose||d[0]).slice(0,30),time:time||d[1],days:days||'all'}]}
+function aiSettingsNow(){const N=S.nut;return `Ziel ${GOALS[N.goal]?GOALS[N.goal][0]:N.goal}${N.rate?', Tempo '+N.rate+' kg/Woche':''}${N.tgt?', Zielgewicht '+N.tgt+' kg':''}${N.own?', eigenes Ziel '+JSON.stringify(N.own):''}; Wasser ${S.settings.water} ml; Schritte ${S.settings.stepGoal||8000}; Pause ${S.settings.rest} s; Supplements: ${(S.supps||[]).map(x=>x.n).join(', ')||'keine'}; aktive Skills: ${skActive().join(', ')||'keine'}; Bereiche aus: ${AREAS.filter(a=>!areaOn(a)).map(a=>a[0]).join(', ')||'keine'}; Wiegen: ${dayNames(wDays())}; Sauna: ${sauDays()?dayNames(sauDays()):'automatisch'}; Routinen: ${Object.keys(S.plan).join(', ')}; Plan: ${ORDER.join(', ')}`}
 
 /* Muskelgruppen, Technik-Tipps, Scheiben, Satz-Typen */
 const MUS={"Incline Bench Press (Dumbbell)":["Brust","Schultern","Trizeps"],"Incline Bench Press (Barbell)":["Brust","Schultern","Trizeps"],"Chest Press (Machine)":["Brust","Trizeps"],"Brustpresse (Hammer)":["Brust","Trizeps"],"Chest Fly (Machine)":["Brust"],
