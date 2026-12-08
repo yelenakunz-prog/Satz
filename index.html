@@ -260,7 +260,7 @@ x.fillStyle='#f2efe9';fit(String(v),W*0.42,50,700);x.textAlign='right';x.fillTex
 if(foot){x.fillStyle='#ff5a3c';fit(foot,W-160,38,700);x.fillText(foot,80,H-90)}
 const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob){toast('Bild konnte nicht erstellt werden.');return}const f=new File([blob],'satz.png',{type:'image/png'});
 try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
-const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='satz.png';document.body.appendChild(a);a.click();a.remove()}
+dlAnchor('satz.png',blob)}
 function wInfo(w){const nw=e=>e.sets.filter(s=>s.t!=='warmup'),before=S.workouts.filter(x=>x.start<w.start),prs=[];
 for(const e of w.ex){const top=Math.max(0,...nw(e).map(s=>+s.w||0)),old=before.flatMap(x=>x.ex.filter(y=>y.n===e.n).flatMap(y=>nw(y).map(s=>+s.w||0)));if(top>0&&old.length&&top>Math.max(...old))prs.push(e.n)}
 const best=w.ex.map(e=>{const s=nw(e).slice().sort((a,b)=>e1rm(b)-e1rm(a))[0];return s&&+s.w>0?[e.n,fmtW(s.w)+' kg × '+s.r]:null}).filter(Boolean);
@@ -461,12 +461,14 @@ function bkDueHTML(){if(sel!==today())return '';const n=S.workouts.length+Object
 const age=last?Math.round((kd(today())-kd(last))/864e5):null;if(age!=null&&age<7)return '';
 return `<div class="card" style="border-color:var(--acc)"><strong>Zeit für ein Backup</strong><div class="mute" style="margin:4px 0 8px">${age==null?'Du hast noch nie ein Backup gemacht.':'Letztes Backup vor '+age+' Tagen.'} Speichere es in iCloud Drive, dann ist nichts weg, auch wenn das iPhone kaputt geht.</div><div class="row"><button class="pri" data-bkn="0">Backup speichern</button><button data-bklater="1">Später</button></div></div>`}
 const blob2url=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>j(f.error);f.readAsDataURL(b)});
+async function dlSave(name,blob){if(!(window.claude&&window.claude.use))return null;try{const d=await window.claude.use('downloads');if(!d)return null;await d.save({filename:name,data:blob});return 'ok'}catch(e){return e&&e.code==='declined'?'declined':null}}
+function dlAnchor(name,blob){dlSave(name,blob).then(r=>{if(r===null){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}})}
 async function backupFile(withF){const d=JSON.parse(JSON.stringify(S));d.active=null;if(d.settings)delete d.settings.gemKey;try{const rr=await rtx('readonly',st=>st.getAll());if(rr&&rr.length)d.routes=rr}catch(e){}
 if(withF){let all;try{all=(await tx('readonly',s=>s.getAll()))||[]}catch(e){toast('Fotos konnten nicht gelesen werden. Backup abgebrochen, mach eines ohne Fotos.');return}
 const size=all.reduce((a,f)=>a+(f&&f.blob&&f.blob.size||0),0);if(size>150e6){toast('Zu viele Fotos für ein Backup ('+Math.round(size/1e6)+' MB). Lösch alte Fotos oder mach ein Backup ohne Fotos.');return}
 try{d.fotos=[];for(const f of all){if(!f||!(f.blob instanceof Blob))throw 0;d.fotos.push({id:f.id,d:f.d,data:await blob2url(f.blob)})}}catch(e){toast('Ein Foto ist nicht lesbar. Backup abgebrochen, mach eines ohne Fotos.');return}}
 let json;try{json=JSON.stringify(d)}catch(e){toast('Backup konnte nicht erstellt werden.');return}
-const name='Satz-Backup-'+today()+(withF?'-mit-Fotos':'')+'.json',file=new File([json],name,{type:'application/json'});let shared=false;
+const name='Satz-Backup-'+today()+(withF?'-mit-Fotos':'')+'.json',file=new File([json],name,{type:'application/json'});let shared=false;if(inClaude()){const r=await dlSave(name,file);if(r==='declined'){toast('Abgebrochen, kein Backup gespeichert.');return}if(r==='ok'){S.settings.lastBk=today();save();render();toast('Backup gespeichert. Kontrollier in der Files-App.');return}}
 try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});shared=true}}catch(e){if(e&&e.name==='AbortError'){toast('Abgebrochen, kein Backup gespeichert.');return}}
 if(!shared){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 S.settings.lastBk=today();save();render();toast(shared?'Backup übergeben. Kontrollier in der Files-App, ob es in iCloud Drive liegt.':'Backup heruntergeladen. Kontrollier in der Files-App unter Downloads.')}
@@ -515,7 +517,7 @@ if(o.plan){const m=rotMap();for(const [k,t] of Object.entries(m).slice(0,14))if(
 return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Satz//DE','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')}
 async function icsShare(){const v=id=>document.getElementById(id),o={wiegen:v('ic_w').checked,wt:v('ic_wt').value||'07:00',crea:v('ic_c').checked,ct:v('ic_ct').value||'08:00',bk:v('ic_b').checked,plan:v('ic_p').checked,pt:v('ic_pt').value||'18:00'};S.settings.ics=o;save();
 const f=new File([icsFile(o)],'Satz-Erinnerungen.ics',{type:'text/calendar'}),url=URL.createObjectURL(f);try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
-const a=document.createElement('a');a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+dlAnchor(f.name,f)}
 function icsHTML(){const o=S.settings.ics||{wiegen:true,wt:'07:00',crea:true,ct:'08:00',bk:true,plan:false,pt:'18:00'};const cb=(id,c,l,t,tv)=>`<div class="row sb" style="flex-wrap:nowrap"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="${id}" style="width:auto" ${c?'checked':''}> ${l}</label>${t?`<input type="time" id="${t}" value="${tv}" style="width:110px">`:''}</div>`;
 return `<div class="card"><h2>Erinnerungen im Kalender</h2><p class="mute" style="margin-top:0">Eine Web-App darf ohne Server keine Mitteilungen schicken. Darum erstellt die App Termine mit Erinnerung für deinen iPhone-Kalender.</p><div style="display:grid;gap:8px">
 ${cb('ic_w',o.wiegen,'Wiegen ('+(dayNames(wDays())||'keine Tage')+')','ic_wt',o.wt)}${cb('ic_c',o.crea,'Kreatin (täglich)','ic_ct',o.ct)}${cb('ic_b',o.bk,'Backup (Sonntag 19 Uhr)')}${cb('ic_p',o.plan,'Trainingsplan, nächste 14 Tage','ic_pt',o.pt)}</div>
@@ -1088,7 +1090,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='55';
+const APPV='56';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
