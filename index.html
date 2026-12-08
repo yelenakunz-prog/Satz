@@ -313,7 +313,7 @@ ${ing.length?`<p class="mute">Pro Portion: <strong>${fmtN(N.kcal)} kcal, ${fmtN(
 function recEditor(){const r=rEd;return `<div style="max-width:620px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 40px">
 <div class="row sb"><h1 style="font-size:34px">${r.id?'Rezept bearbeiten':'Neues Rezept'}</h1><button id="rclose" aria-label="Schliessen">✕</button></div>
 <div style="display:grid;gap:10px;margin-top:12px"><input id="rn" placeholder="Name, z. B. Protein Overnight Oats" value="${esc(r.n)}" autocomplete="off">
-<input id="rl" placeholder="Link vom Video (optional)" value="${esc(r.link)}" inputmode="url" autocomplete="off">
+<div class="row" style="flex-wrap:nowrap"><input id="rl" placeholder="Link vom Video (TikTok, YouTube, Instagram)" value="${esc(r.link)}" inputmode="url" autocomplete="off" style="flex:1"><button id="rfetch">Auslesen</button></div><p id="rfmsg" class="mute" style="margin:0"></p>
 <label class="mute">Zutaten: aus der Beschreibung kopieren oder selbst schreiben, eine pro Zeile<textarea id="rtx" rows="7" placeholder="50 g Haferflocken&#10;150 g Skyr&#10;1 Banane&#10;1 Scoop Whey">${esc(r.text)}</textarea></label>
 <div id="rprev">${recPrev()}</div>
 <label class="mute">Portionen<input id="rsv" inputmode="numeric" value="${r.serv||1}" style="width:90px;display:block"></label>
@@ -321,8 +321,21 @@ function recEditor(){const r=rEd;return `<div style="max-width:620px;margin:0 au
 <button class="pri" id="rsave" style="width:100%">Rezept speichern</button><p id="rmsg" class="mute">${esc(rMsg)}</p>
 ${r.id?'<button id="rdel" style="width:100%">Rezept löschen</button>':''}</div></div>`}
 const sheet=document.createElement('div');sheet.id='sheet';sheet.hidden=true;sheet.style.cssText='position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch';document.body.appendChild(sheet);
-function openRec(r){rEd=r;rMsg='';sheet.innerHTML=recEditor();sheet.hidden=false;sheet.scrollTop=0;document.body.style.overflow='hidden'}
-function closeRec(){rEd=null;sheet.hidden=true;sheet.innerHTML='';document.body.style.overflow='';render()}
+function openRec(r){if(!r.id&&S.recDraft&&!S.recDraft.id)r=S.recDraft;rEd=r;rMsg='';sheet.innerHTML=recEditor();sheet.hidden=false;sheet.scrollTop=0;document.body.style.overflow='hidden'}
+function closeRec(){if(rEd&&!rEd.id&&(rEd.n||rEd.text)){readRec();S.recDraft=rEd;save();toast('Entwurf gespeichert, er ist beim nächsten „+ Neu“ wieder da')}rEd=null;sheet.hidden=true;sheet.innerHTML='';document.body.style.overflow='';render()}
+async function fetchRecipe(){const msg=t=>{const m=sheet.querySelector('#rfmsg');if(m)m.textContent=t};const u=(rEd.link||'').trim();
+if(!/^https:\/\//i.test(u)){msg('Füge zuerst den Link ein.');return}
+const host=new URL(u).hostname;let api=null;
+if(/tiktok\.com$/.test(host))api='https://www.tiktok.com/oembed?url='+encodeURIComponent(u);
+else if(/youtube\.com$|youtu\.be$/.test(host))api='https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u);
+else if(/instagram\.com$/.test(host)){msg('Instagram gibt Beschreibungen leider nicht an andere Apps weiter. Tippe im Reel auf die Beschreibung, halte den Text gedrückt, kopiere ihn und füge ihn unten ein.');return}
+if(!api){msg('Diese Seite kann die App nicht auslesen. Kopiere die Zutaten bitte von Hand.');return}
+msg('Lese aus…');try{const r=await fetch(api);const j=await r.json();const cap=String(j.title||'').trim();if(!cap)throw 0;
+const clean=cap.replace(/#\S+/g,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,' ').trim(),fd=clean.search(/\d/),title=(fd>0?clean.slice(0,fd):clean.split(/\n/)[0]).replace(/\b(zutaten|ingredients|rezept|recipe)\b\s*:?/gi,'').replace(/\s+/g,' ').replace(/[:\-–|,]+\s*$/,'').trim().slice(0,60),body=fd>0?clean.slice(fd):'';
+if(!rEd.n&&title)rEd.n=title;const lines=body.replace(/\s+(?=\d)/g,'\n').replace(/\s*(?:zutaten|ingredients)\s*:?/gi,'\n').trim();if(lines)rEd.text=(rEd.text?rEd.text+'\n':'')+lines;
+sheet.querySelector('#rn').value=rEd.n;sheet.querySelector('#rtx').value=rEd.text;sheet.querySelector('#rprev').innerHTML=recPrev();if(!rEd.id){S.recDraft=rEd;save()}
+msg(/youtu/.test(host)?'Titel übernommen. YouTube gibt nur den Titel weiter, die Zutaten aus der Videobeschreibung bitte kopieren.':'Beschreibung übernommen. Prüf die erkannten Zutaten unten.')}
+catch(e){msg('Auslesen hat nicht geklappt. Kopiere die Beschreibung bitte von Hand.')}}
 function recHTML(){return `<div class="card"><div class="row sb"><h2 style="margin:0">Rezepte</h2><button id="rnew" style="min-height:36px">+ Neu</button></div>
 <p class="mute" style="margin:6px 0">Rezept auf Instagram oder TikTok gesehen? Link und Beschreibung mit den Zutaten kopieren und hier einfügen. Die App erkennt die Zutaten und rechnet die Nährwerte.</p>
 <div class="lst">${S.recipes.map(r=>{const N=recNut(r),l=safeLink(r.link);return `<div style="border-top:1px solid var(--line);padding-top:8px"><span><strong>${esc(r.n)}</strong><br><span class="mute">${fmtN(N.kcal)} kcal · ${fmtN(N.p)} g Protein pro Portion${l?` · <a href="${esc(l)}" target="_blank" rel="noopener">Video</a>`:''}</span></span><span class="row" style="flex-wrap:nowrap"><button class="pri" data-reat="${esc(r.id)}" style="min-height:36px">Essen</button><button data-redit="${esc(r.id)}" style="min-height:36px" aria-label="Bearbeiten">✎</button></span></div>`}).join('')||'<p class="mute">Noch keine Rezepte.</p>'}</div></div>`}
@@ -333,10 +346,11 @@ if(b.dataset.redit){const r=S.recipes.find(x=>x.id===b.dataset.redit);if(r)openR
 if(b.dataset.reat){const r=S.recipes.find(x=>x.id===b.dataset.reat),N=recNut(r),D=day(sel),id=Date.now(),x=v=>Math.round(v*10)/10;D.food.push({id,n:'Rezept: '+r.n,g:Math.round((r.ing||[]).reduce((a,i)=>a+i.g,0)/(r.serv||1)),kcal:x(N.kcal),p:x(N.p),c:x(N.c),f:x(N.f),m:defMeal()});save();render();toast('1 Portion '+r.n+' eingetragen')}});
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!rEd)return;
 if(b.id==='rclose')closeRec();
+else if(b.id==='rfetch'){readRec();fetchRecipe();return}
 else if(b.id==='rdel'){if(b.textContent!=='Wirklich löschen?'){b.textContent='Wirklich löschen?';return}S.recipes=S.recipes.filter(x=>x.id!==rEd.id);save();closeRec()}
 else if(b.id==='rsave'){readRec();if(!rEd.n.trim()){sheet.querySelector('#rmsg').textContent='Gib dem Rezept einen Namen.';return}rEd.ing=parseIng(rEd.text).filter(i=>i.n).map(({n,g})=>({n,g}));
-if(!rEd.id){rEd.id='r'+Date.now();S.recipes.push(rEd)}else{const k=S.recipes.findIndex(x=>x.id===rEd.id);S.recipes[k]=rEd}save();closeRec();toast('Rezept gespeichert')}});
-sheet.addEventListener('input',e=>{if(!rEd||!['rtx','rsv'].includes(e.target.id))return;clearTimeout(window._rT);window._rT=setTimeout(()=>{readRec();const p=sheet.querySelector('#rprev');if(p)p.innerHTML=recPrev()},400)});
+if(!rEd.id){rEd.id='r'+Date.now();S.recipes.push(rEd)}else{const k=S.recipes.findIndex(x=>x.id===rEd.id);S.recipes[k]=rEd}delete S.recDraft;save();rEd=null;closeRec();toast('Rezept gespeichert')}});
+sheet.addEventListener('input',e=>{if(!rEd)return;clearTimeout(window._rD);window._rD=setTimeout(()=>{if(!rEd)return;readRec();if(!rEd.id){S.recDraft=rEd;save()}},500);if(!['rtx','rsv'].includes(e.target.id))return;clearTimeout(window._rT);window._rT=setTimeout(()=>{if(!rEd)return;readRec();const p=sheet.querySelector('#rprev');if(p)p.innerHTML=recPrev()},400)});
 /* Protein-Verteilung über den Tag */
 function protHTML(fd,target){const ms=['Frühstück','Mittag','Abend','Snack'].map(m=>[m,fd.filter(e=>e.m===m).reduce((a,e)=>a+e.p,0)]).filter(x=>x[1]>0||fd.some(e=>e.m===x[0]));if(!ms.length)return '';
 const per=Math.round(target/4/5)*5;return `<div style="margin-top:12px"><div class="mute">Protein pro Mahlzeit, ideal je ca. ${per} bis ${per+10} g</div><div class="row" style="margin-top:4px">${ms.map(([m,p])=>`<span class="tag ${p>=20?'done':''}">${m} ${fmtN(p)} g</span>`).join('')}</div>${ms.some(([m,p])=>m!=='Snack'&&p<20)?'<div class="mute" style="font-size:13px;margin-top:4px">Tipp: Skyr, Magerquark, Eier oder ein Shake bringen schnell 20 g dazu.</div>':''}</div>`}
@@ -640,7 +654,7 @@ else if(b.id==='scan'){if(scanner){scanner.stop().catch(()=>{});scanner=null;ret
 else if(b.dataset.off!=null){const it=offRes[+b.dataset.off];S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:it[7]===1?'Getränke':defMeal(),dr:it[7]===1};offRes=null;render()}});
 if(HOSTED&&'serviceWorker' in navigator){let reg=null,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>reg=r).catch(()=>{});
 /* Neue Version automatisch laden, sobald sie da ist, aber nicht mitten im Tippen */
-navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}const go=()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)){setTimeout(go,3000);return}location.reload()};go()});
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}const go=()=>{const a=document.activeElement;if((a&&/INPUT|TEXTAREA/.test(a.tagName))||(typeof sheet!=='undefined'&&!sheet.hidden)||S.active){setTimeout(go,3000);return}location.reload()};go()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg)reg.update().catch(()=>{})})}
 
 /* Skincare */
