@@ -172,7 +172,7 @@ ${skinHTML(D)}
 <div class="card"><h2>Erholung</h2><div class="row sb" style="margin-bottom:8px"><span>Sauna-Gänge</span><div class="dots">${[1,2,3].map(i=>`<button data-sauna="${i}" class="${D.sauna===i?'on':''}">${i}</button>`).join('')}</div></div>
 <div class="row sb" style="margin-bottom:8px"><span>Sauna-Timer</span><button data-sa="1">Starten</button></div>
 <div class="row sb"><span>Spagat-Routine</span><div class="row"><button data-rt="1">Starten</button><button class="ck ${D.str?'ok':''}" id="str" style="width:52px" aria-label="Dehnen erledigt">✓</button></div></div></div>
-<div class="card"><div class="row sb"><h2 style="margin:0">Körper</h2><button id="hpaste" style="min-height:36px">Aus Health einfügen</button></div><p id="hmsg" class="mute" style="margin:6px 0">${esc(hMsg)}</p>${WEEK[kd(sel).getDay()].includes('Wiegen')?'<p class="mute" style="margin-top:0">Heute wiegen: morgens, nüchtern, ohne Kleider.</p>':''}${num(D.steps)!==''?`<p class="mute" style="margin:0 0 8px">${fmtN(num(D.steps))} Schritte${num(D.akcal)!==''?' · '+fmtN(num(D.akcal))+' aktive kcal':''}</p>`:''}<div class="trio"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${wkg??''}"></label><label>Schlaf Std.<input id="sleep" inputmode="decimal" value="${esc(D.sleep)}"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${esc(D.rhr)}"></label></div></div>
+<div class="card"><div class="row sb"><h2 style="margin:0">Körper</h2><button id="hpaste" style="min-height:36px">Aus Health einfügen</button></div><p id="hmsg" class="mute" style="margin:6px 0">${esc(hMsg)}</p>${(()=>{const w=S.weights.find(x=>x.d===sel);if(w)return `<p style="margin:0 0 8px;color:var(--ok);font-weight:600">Gewogen ✓ ${fmtW(w.kg)} kg${w.fat?' · '+fmtW(w.fat)+' % Körperfett':''}</p>`;return WEEK[kd(sel).getDay()].includes('Wiegen')?'<p class="mute" style="margin-top:0">Heute wiegen: morgens, nüchtern, ohne Kleider.</p>':''})()}${num(D.steps)!==''?`<p class="mute" style="margin:0 0 8px">${fmtN(num(D.steps))} Schritte${num(D.akcal)!==''?' · '+fmtN(num(D.akcal))+' aktive kcal':''}</p>`:''}<div class="trio"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${wkg??''}"></label><label>Schlaf Std.<input id="sleep" inputmode="decimal" value="${esc(D.sleep)}"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${esc(D.rhr)}"></label></div></div>
 <div class="card"><h2>Wohlbefinden</h2>${dots('en','Energie')}${dots('sl','Schlafqualität')}${dots('mo','Stimmung')}
 <div class="row" style="margin-top:10px">${TAGS.map(t=>`<button class="chip ${D.tags.includes(t)?'on':''}" data-tag="${t}">${t}</button>`).join('')}</div>
 <textarea id="note" rows="2" placeholder="Notiz zum Tag" style="margin-top:10px">${esc(D.note)}</textarea></div>
@@ -249,7 +249,8 @@ function vDaten(){return `<h1>Daten</h1><p class="mute">Alles bleibt nur auf die
 <label class="mute" style="display:block;margin-top:10px">Apple Health: Schlaf, Ruhepuls, HRV (apple-health-import.json)</label><input type="file" id="fh" accept=".json,application/json"><p id="imsg" class="mute"></p></div>
 <div class="card"><h2>Apple Health (Kurzbefehl)</h2><p class="mute" style="margin-top:0">Falls „Aus Health einfügen“ nicht klappt: Text vom Kurzbefehl hier einfügen. Gilt für den gewählten Tag (${fmtD(kd(sel))}).</p><textarea id="htxt" rows="3" placeholder="SATZ&#10;schlaf: 7,2 h&#10;ruhepuls: 58"></textarea><button id="happly" style="margin-top:8px">Übernehmen</button><p id="hmsg2" class="mute"></p></div>
 <div class="card"><h2>Backup</h2><div class="row"><button id="cp">Backup kopieren</button><span id="cpm" class="mute"></span></div>
-<textarea id="bk" rows="3" placeholder="Backup hier einfügen" style="margin-top:10px"></textarea><button id="rs" style="margin-top:8px">Backup wiederherstellen</button><p class="mute" style="margin-bottom:0">Fotos sind nicht im Backup.</p></div>
+<textarea id="bk" rows="3" placeholder="Backup hier einfügen" style="margin-top:10px"></textarea><button id="rs" style="margin-top:8px">Backup wiederherstellen</button><p class="mute" style="margin-bottom:0">Ein Backup wird mit deinen Daten zusammengeführt, es überschreibt nichts. Fotos sind nicht im Backup.</p>
+${(()=>{let at='';try{at=localStorage.getItem(KEY+'.prevAt')||''}catch(e){}return at?`<button id="undoimp" style="margin-top:10px">Stand vor dem letzten Import zurückholen (${esc(at)})</button>`:''})()}</div>
 <div class="card"><h2>Ziele verwalten</h2><div class="lst">${S.habits.map(h=>`<div><span>${esc(h.name)}</span><button data-delh="${esc(h.id)}">Entfernen</button></div>`).join('')||'<p class="mute">Keine Ziele.</p>'}</div></div>
 <div class="card"><h2>Einstellungen</h2><label>Wasserziel (ml)<input id="sw" inputmode="numeric" value="${S.settings.water}"></label><label style="display:block;margin-top:10px">Pause zwischen Sätzen (Sek.)<input id="sr" inputmode="numeric" value="${S.settings.rest}"></label>
 <label style="display:block;margin-top:10px">Spotify Gym-Playlist (Link aus Spotify: Teilen, Link kopieren)<input id="spl" value="${esc(S.settings.playlist||'')}" placeholder="https://open.spotify.com/playlist/..."></label></div>
@@ -530,17 +531,35 @@ function csv(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){
 const h=rows.shift()||[];return rows.filter(x=>x.length>1).map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]])))}
 const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
 function pd(s){const m=/(\d+) (\w{3}) (\d{4}), (\d+):(\d+)/.exec(s||'');return m?new Date(+m[3],MON[m[2]],+m[1],+m[4],+m[5]).getTime():NaN}
-function importW(t){const map=new Map();for(const r of csv(t)){const st=pd(r.start_time);if(isNaN(st))continue;const id=st+'|'+r.title;
+function importW(t){snap();const map=new Map();for(const r of csv(t)){const st=pd(r.start_time);if(isNaN(st))continue;const id=st+'|'+r.title;
 if(!map.has(id))map.set(id,{id,title:r.title,start:st,end:pd(r.end_time)||st,ex:[]});const w=map.get(id);let e=w.ex.find(x=>x.n===r.exercise_title);if(!e)w.ex.push(e={n:r.exercise_title,sets:[]});
 e.sets.push({w:r.weight_kg===''?null:+r.weight_kg,r:+r.reps||0,t:r.set_type})}
 const have=new Set(S.workouts.map(w=>w.id));let n=0;for(const w of map.values())if(!have.has(w.id)){S.workouts.push(w);n++}save();return n}
-function importH(t){let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);if(v.per)D.per=true;
+/* Sicherheitskopie vor jedem Import, damit nichts verloren geht */
+function snap(){try{localStorage.setItem(KEY+'.prev',JSON.stringify(S));localStorage.setItem(KEY+'.prevAt',new Date().toLocaleString('de-CH'))}catch(e){}}
+/* Backup zusammenführen statt überschreiben */
+function mergeBackup(d){const ids=a=>new Set((a||[]).map(x=>x.id));
+const wid=ids(S.workouts);for(const w of d.workouts||[])if(!wid.has(w.id))S.workouts.push(w);
+for(const [k,v] of Object.entries(d.days||{})){const D=S.days[k];if(!D){S.days[k]=v;continue}
+for(const [f,x] of Object.entries(v)){const cur=D[f];
+if(Array.isArray(x)){if(!Array.isArray(cur)){D[f]=x;continue}if(x.length&&typeof x[0]==='object'){const have=new Set(cur.map(y=>y.id));for(const y of x)if(!have.has(y.id))cur.push(y)}else D[f]=[...new Set([...cur,...x])]}
+else if(x&&typeof x==='object'){D[f]=Object.assign({},x,cur||{})}
+else if(typeof x==='boolean')D[f]=cur||x;
+else if(f==='water')D[f]=Math.max(+cur||0,+x||0);
+else if(cur===undefined||cur===''||cur===0||cur===null)D[f]=x}}
+for(const w of d.weights||[])if(!S.weights.some(x=>x.d===w.d))S.weights.push(w);
+for(const key of ['habits','tpl']){S[key]=S[key]||[];for(const x of d[key]||[])if(!S[key].some(y=>(y.id||y.n)===(x.id||x.n)))S[key].push(x)}
+S.foods=S.foods||[];for(const f of d.foods||[])if(!S.foods.some(x=>x[0]===f[0]))S.foods.push(f);
+S.sport=S.sport||[];for(const x of d.sport||[])if(!S.sport.some(y=>y.id===x.id))S.sport.push(x);
+for(const [n,v] of Object.entries(d.skills||{})){S.skills=S.skills||{};const c=S.skills[n];if(!c)S.skills[n]=v;else{c.lvl=Math.max(c.lvl,v.lvl);c.log=[...new Set([...c.log,...v.log])]}}
+for(const key of ['plan','nut','skin','where','vo2'])if(S[key]==null&&d[key]!=null)S[key]=d[key]}
+function importH(t){snap();let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);if(v.per)D.per=true;
 for(const f of ['sleep','rhr','hrv','steps','akcal','resp','spo2','wtemp','daylight'])if(v[f]!=null&&(D[f]===''||D[f]==null||f==='steps'||f==='akcal'))D[f]=String(v[f]).replace('.',',');n++}
 S.vo2=S.vo2||[];for(const x of j.vo2||[])if(/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.v>0&&!S.vo2.some(y=>y.d===x.d))S.vo2.push({d:x.d,v:+x.v});
 for(const g of j.gym||[]){const gs=Date.parse(g.start);if(isNaN(gs))continue;const w=S.workouts.find(x=>Math.abs(x.start-gs)<90*6e4);if(w)w.watch={hr:g.hr,hrmax:g.hrmax,kcal:g.kcal,min:g.min}}
 for(const w of j.weights||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&+w.kg>20&&+w.kg<250){let o=S.weights.find(x=>x.d===w.d);if(!o){o={d:w.d,kg:+w.kg};S.weights.push(o)}else o.kg=+w.kg;if(+w.fat>0)o.fat=+w.fat}
 for(const w of j.workouts||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&SPORTS.includes(w.type))addSport({d:w.d,type:w.type,min:+w.min||0,km:+w.km||0,src:String(w.src||'Apple Health')})}catch(e){}save();return n}
-function importWi(t){let n=0;const rows=csv(t);if(!rows.length)return 0;const ks=Object.keys(rows[0]),K=re=>ks.find(k=>re.test(k));
+function importWi(t){snap();let n=0;const rows=csv(t);if(!rows.length)return 0;const ks=Object.keys(rows[0]),K=re=>ks.find(k=>re.test(k));
 const kd_=K(/^date/i),kw=K(/^weight/i),kf=K(/^fat mass/i),km=K(/^muscle/i);if(!kd_||!kw)return 0;
 for(const r of rows){const m=/(\d{4})-(\d\d)-(\d\d)/.exec(r[kd_]||'');const kg=num(r[kw]);if(!m||!(kg>20))continue;const d=m[1]+'-'+m[2]+'-'+m[3];
 let w=S.weights.find(x=>x.d===d);if(!w){w={d,kg};S.weights.push(w);n++}else w.kg=kg;const f=num(r[kf]),mu=num(r[km]);if(f>0)w.fat=Math.round(f/kg*1000)/10;if(mu>0)w.mus=mu}save();return n}
@@ -616,7 +635,8 @@ if(ex.length)S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,ex
 else if(b.id==='cancel'){document.getElementById('cq').innerHTML='<button id="cancel2" class="pri">Ja, Training löschen</button>';return}
 else if(b.id==='cancel2')S.active=null;
 else if(b.id==='cp'){const m=document.getElementById('cpm');navigator.clipboard.writeText(JSON.stringify(S)).then(()=>m.textContent='Kopiert. In Notizen sichern.',()=>{document.getElementById('bk').value=JSON.stringify(S);m.textContent='Text unten markieren und kopieren.'});return}
-else if(b.id==='rs'){try{const d=JSON.parse(document.getElementById('bk').value);if(d.v!==1)throw 0;S=Object.assign(S,d)}catch(err){document.getElementById('cpm').textContent='Backup nicht lesbar.';return}}
+else if(b.id==='rs'){try{const d=JSON.parse(document.getElementById('bk').value);if(d.v!==1)throw 0;snap();mergeBackup(d);document.getElementById('bk').value=''}catch(err){document.getElementById('cpm').textContent='Backup nicht lesbar.';return}}
+else if(b.id==='undoimp'){try{const p=localStorage.getItem(KEY+'.prev');if(!p)return;S=Object.assign(S,JSON.parse(p))}catch(err){return}}
 else return;
 save();render()});
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.e!=null){S.active.ex[+t.dataset.e].sets[+t.dataset.s][t.dataset.k]=t.value;save()}
