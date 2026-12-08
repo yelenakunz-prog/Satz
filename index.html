@@ -172,7 +172,7 @@ ${skinHTML(D)}
 <div class="card"><h2>Erholung</h2><div class="row sb" style="margin-bottom:8px"><span>Sauna-Gänge</span><div class="dots">${[1,2,3].map(i=>`<button data-sauna="${i}" class="${D.sauna===i?'on':''}">${i}</button>`).join('')}</div></div>
 <div class="row sb" style="margin-bottom:8px"><span>Sauna-Timer</span><button data-sa="1">Starten</button></div>
 <div class="row sb"><span>Spagat-Routine</span><div class="row"><button data-rt="1">Starten</button><button class="ck ${D.str?'ok':''}" id="str" style="width:52px" aria-label="Dehnen erledigt">✓</button></div></div></div>
-<div class="card"><h2>Körper</h2>${WEEK[kd(sel).getDay()].includes('Wiegen')?'<p class="mute" style="margin-top:0">Heute wiegen: morgens, nüchtern, ohne Kleider.</p>':''}<div class="trio"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${wkg??''}"></label><label>Schlaf Std.<input id="sleep" inputmode="decimal" value="${esc(D.sleep)}"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${esc(D.rhr)}"></label></div></div>
+<div class="card"><div class="row sb"><h2 style="margin:0">Körper</h2><button id="hpaste" style="min-height:36px">Aus Health einfügen</button></div><p id="hmsg" class="mute" style="margin:6px 0">${esc(hMsg)}</p>${WEEK[kd(sel).getDay()].includes('Wiegen')?'<p class="mute" style="margin-top:0">Heute wiegen: morgens, nüchtern, ohne Kleider.</p>':''}<div class="trio"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${wkg??''}"></label><label>Schlaf Std.<input id="sleep" inputmode="decimal" value="${esc(D.sleep)}"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${esc(D.rhr)}"></label></div></div>
 <div class="card"><h2>Wohlbefinden</h2>${dots('en','Energie')}${dots('sl','Schlafqualität')}${dots('mo','Stimmung')}
 <div class="row" style="margin-top:10px">${TAGS.map(t=>`<button class="chip ${D.tags.includes(t)?'on':''}" data-tag="${t}">${t}</button>`).join('')}</div>
 <textarea id="note" rows="2" placeholder="Notiz zum Tag" style="margin-top:10px">${esc(D.note)}</textarea></div>
@@ -243,6 +243,7 @@ function vDaten(){return `<h1>Daten</h1><p class="mute">Alles bleibt nur auf die
 <label class="mute" style="display:block;margin-top:10px">Messungen (measurement_data.csv)</label><input type="file" id="fm" accept=".csv,text/csv">
 <label class="mute" style="display:block;margin-top:10px">Withings Waage (weight.csv aus dem Withings-Archiv)</label><input type="file" id="fwi" accept=".csv,text/csv">
 <label class="mute" style="display:block;margin-top:10px">Apple Health: Schlaf, Ruhepuls, HRV (apple-health-import.json)</label><input type="file" id="fh" accept=".json,application/json"><p id="imsg" class="mute"></p></div>
+<div class="card"><h2>Apple Health (Kurzbefehl)</h2><p class="mute" style="margin-top:0">Falls „Aus Health einfügen“ nicht klappt: Text vom Kurzbefehl hier einfügen. Gilt für den gewählten Tag (${fmtD(kd(sel))}).</p><textarea id="htxt" rows="3" placeholder="SATZ&#10;schlaf: 7,2 h&#10;ruhepuls: 58"></textarea><button id="happly" style="margin-top:8px">Übernehmen</button><p id="hmsg2" class="mute"></p></div>
 <div class="card"><h2>Backup</h2><div class="row"><button id="cp">Backup kopieren</button><span id="cpm" class="mute"></span></div>
 <textarea id="bk" rows="3" placeholder="Backup hier einfügen" style="margin-top:10px"></textarea><button id="rs" style="margin-top:8px">Backup wiederherstellen</button><p class="mute" style="margin-bottom:0">Fotos sind nicht im Backup.</p></div>
 <div class="card"><h2>Ziele verwalten</h2><div class="lst">${S.habits.map(h=>`<div><span>${esc(h.name)}</span><button data-delh="${esc(h.id)}">Entfernen</button></div>`).join('')||'<p class="mute">Keine Ziele.</p>'}</div></div>
@@ -472,6 +473,17 @@ else if(b.dataset.skt){const [id,n]=b.dataset.skt.split('|'),p=S.skin.products.f
 else if(b.dataset.skdel){if(b.textContent!=='?'){b.textContent='?';return}S.skin.products=S.skin.products.filter(x=>x.id!==b.dataset.skdel)}
 else if(b.id==='skadd'){const n=document.getElementById('skn').value.trim(),st=document.getElementById('sks').value.trim();if(!n)return;S.skin.products.push({id:'p'+Date.now(),n,step:st||n,am:1,pm:1})}
 else return;save();render()});
+/* Apple Health per Kurzbefehl: Text aus der Zwischenablage */
+let hMsg='';
+function hNum(line){const m=/(-?\d+(?:[.,]\d+)?)\s*([a-zA-ZäöüÄÖÜ]*)/.exec(line||'');if(!m)return null;return {v:parseFloat(m[1].replace(',','.')),u:m[2].toLowerCase()}}
+function healthApply(t,k){t=String(t||'');if(!/satz/i.test(t))return 'In der Zwischenablage ist kein Text vom Satz-Kurzbefehl. Erst den Kurzbefehl ausführen.';
+const get=key=>{const L=t.split(/\n/).find(l=>l.toLowerCase().trim().startsWith(key));return L?hNum(L.split(':').slice(1).join(':')):null};
+const D=day(k),done=[];const sl=get('schlaf'),rh=get('ruhepuls'),hv=get('hrv'),kg=get('gewicht');
+if(sl&&sl.v>0){let h=sl.v;if(/^s/.test(sl.u)||(!sl.u&&h>1440))h=h/3600;else if(/^min/.test(sl.u)||(!sl.u&&h>24))h=h/60;if(h>0&&h<16){D.sleep=String(Math.round(h*10)/10).replace('.',',');done.push('Schlaf '+D.sleep+' Std.')}}
+if(rh&&rh.v>25&&rh.v<200){D.rhr=String(Math.round(rh.v));done.push('Ruhepuls '+D.rhr)}
+if(hv&&hv.v>1&&hv.v<300){D.hrv=String(Math.round(hv.v));done.push('HRV '+D.hrv+' ms')}
+if(kg&&kg.v>20&&kg.v<250){S.weights=S.weights.filter(w=>w.d!==k);S.weights.push({d:k,kg:Math.round(kg.v*10)/10});done.push('Gewicht '+fmtW(Math.round(kg.v*10)/10)+' kg')}
+save();return done.length?('Übernommen: '+done.join(', ')+'.').replace('..','.'):'Keine Werte erkannt. Prüf die Zeilen im Kurzbefehl.'}
 function render(){app.innerHTML={heute:vHeute,woche:vWoche,essen:vEssen,training:vTraining,fortschritt:vFort,daten:vDaten}[view]();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));if(view==='fortschritt')showFotos()}
 function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render();scrollTo(0,0)}
 
@@ -560,7 +572,9 @@ else if(b.dataset.hab)D.hab[b.dataset.hab]=!D.hab[b.dataset.hab];
 else if(b.id==='addh'){const v=document.getElementById('nh').value.trim();if(!v)return;S.habits.push({id:'h'+Date.now(),name:v})}
 else if(b.dataset.delh)S.habits=S.habits.filter(h=>h.id!==b.dataset.delh);
 else if(b.id==='crea')D.crea=!D.crea;
+else if(b.id==='hpaste'){const go=t=>{const r=healthApply(t,sel);hMsg=r;render()};try{navigator.clipboard.readText().then(go,()=>{hMsg='Kein Zugriff auf die Zwischenablage. Füge den Text unter Daten ein.';render()})}catch(err){hMsg='Kein Zugriff auf die Zwischenablage.';render()}return}
 else if(b.id==='str')D.str=!D.str;
+else if(b.id==='happly'){const m=healthApply(document.getElementById('htxt').value,sel);render();const el=document.getElementById('hmsg2');if(el)el.textContent=m;return}
 else if(b.id==='per')D.per=!D.per;
 else if(b.dataset.ck){const [i,j]=b.dataset.ck.split('.').map(Number),x=A.ex[i].sets[j];x.d=!x.d;if(x.d)timer()}
 else if(b.dataset.add){const e2=A.ex[+b.dataset.add],l=e2.sets.at(-1);e2.sets.push({w:l?l.w:'',r:'',d:false})}
