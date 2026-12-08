@@ -204,11 +204,11 @@ return `<h1>Diese Woche</h1><div class="card">${rows}</div>
 <div class="card"><h2>Spagat zuhause</h2><p style="margin-top:0">Direkt nach der Sauna sind die Muskeln warm, das ist der beste Moment. 3 Mal pro Woche, ca. 11 Minuten. Dehnen soll ziehen, nie stechen.</p><div class="mute">${SPAGAT.map(s=>esc(s[0])+' · '+s[1]+' s').join('<br>')}</div><button class="pri" data-rt="1" style="width:100%;margin-top:12px">Routine starten</button></div>`}
 
 /* Training */
-function vTraining(){const A=S.active;if(!A){const nd=nextDay();return `<h1>Training</h1>${deloadHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
+function vTraining(){const A=S.active;if(!A){const nd=nextDay();return `<h1>Training</h1>${doneHTML()}${deloadHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
 <div class="card"><div class="row" style="margin-bottom:10px">${['Gym','Home'].map(w=>`<button class="chip ${S.where===w?'on':''}" data-where="${w}">${w==='Gym'?'Gym':'Home Gym'}</button>`).join('')}</div><label class="mute">Datum (zum Nachtragen ändern)<input type="date" id="tdate" value="${sel}" max="${today()}"></label></div>
 ${ORDER.map(t=>edT===t?planEdHTML(t):`<div class="card"><div class="row sb"><h2 style="margin:0">${t}${t===nd?' <span class="mute">(dran)</span>':''}</h2><span class="row"><button data-edt="${t}">Bearbeiten</button><button class="${t===nd?'pri':''}" data-start="${t}">Start</button></span></div><div class="mute" style="margin-top:6px">${P()[t].map(p=>esc(S.where==='Home'&&HOME[p[0]]?HOME[p[0]]:p[0])+' '+p[1]+'×'+p[2]+'-'+p[3]).join('<br>')}</div></div>`).join('')}
 ${skillsHTML()}${sportHTML()}
-<h2 style="margin-top:22px">Letzte Einheiten</h2>${sorted().slice(0,8).map(w=>`<div class="card"><div class="row sb"><strong>${esc(w.title)}</strong><span class="mute">${fmtD(w.start)}, ${Math.round((w.end-w.start)/6e4)} Min. · ${fmtN(vol(w))} kg Volumen</span></div>${w.watch?`<div style="margin:4px 0;color:var(--acc);font-weight:600">♥ ${w.watch.hr??'–'} Ø · ${w.watch.hrmax??'–'} max · ${w.watch.kcal??'–'} kcal</div>`:''}<div class="mute">${w.ex.map(e=>esc(e.n)).join(', ')}</div></div>`).join('')||'<p class="mute">Noch nichts. Importiere deine Hevy-Daten unter Daten.</p>'}`}
+<h2 style="margin-top:22px">Letzte Einheiten</h2>${sorted().slice(0,8).map(w=>`<div class="card"><div class="row sb"><strong>${esc(w.title)}</strong><span class="mute">${fmtD(w.start)}, ${Math.round((w.end-w.start)/6e4)} Min. · ${fmtN(vol(w))} kg Volumen</span></div>${w.watch?`<div style="margin:4px 0;color:var(--acc);font-weight:600">♥ ${w.watch.hr??'–'} Ø · ${w.watch.hrmax??'–'} max · ${w.watch.kcal??'–'} kcal</div>`:''}<div class="mute">${w.ex.map(e=>esc(e.n)).join(', ')}</div><button data-wshare="${esc(w.id)}" style="min-height:34px;margin-top:8px">Als Bild teilen</button></div>`).join('')||'<p class="mute">Noch nichts. Importiere deine Hevy-Daten unter Daten.</p>'}`}
 const min=Math.floor((Date.now()-A.start)/6e4);
 return `<div class="row sb"><h1>${esc(A.title)}${A.where==='Home'?' <span class="mute" style="font-size:18px">Home</span>':''}</h1><span class="mute">${min} Min.</span></div>
 <div class="row" style="margin-top:8px"><button id="cancel">Abbrechen</button><span id="cq"></span></div>
@@ -228,10 +228,71 @@ ${isBar(e.n)?`<p class="mute" style="margin:6px 0">${esc(plates(num(e.sets.find(
 <div class="row" style="margin:6px 0"><span class="mute">Pause</span>${[60,90,120,180].map(v=>`<button class="chip ${(S.restEx[e.n]||S.settings.rest)===v?'on':''}" data-rest="${i}|${v}">${v<120?v+' s':v/60+' Min.'}</button>`).join('')}</div>
 <textarea data-note="${i}" rows="2" placeholder="Notiz zur Übung, z. B. Sitz Stufe 4">${esc(S.exNotes[e.n]||'')}</textarea></details>
 ${S.exNotes[e.n]?`<div class="mute" style="margin-top:4px">📝 ${esc(S.exNotes[e.n])}</div>`:''}
-<div class="row" style="margin-top:6px"><button data-add="${i}">+ Satz</button>${EQ.map(q=>`<button class="chip ${(e.eq||[]).includes(q)?'on':''}" data-eq="${i}|${q}">${q}</button>`).join('')}</div>
-${i<A.ex.length-1?`<button class="chip ${e.ss?'on':''}" data-ss="${i}" style="margin-top:8px">⇄ Supersatz mit nächster Übung</button>`:''}</div>`}).join('')}
+<div class="row" style="margin-top:6px"><button data-add="${i}">+ Satz</button><button class="chip ${swI===i?'on':''}" data-swp="${i}">⇆ Tauschen</button>${EQ.map(q=>`<button class="chip ${(e.eq||[]).includes(q)?'on':''}" data-eq="${i}|${q}">${q}</button>`).join('')}</div>
+${swI===i?swapHTML(i):''}${i<A.ex.length-1?`<button class="chip ${e.ss?'on':''}" data-ss="${i}" style="margin-top:8px">⇄ Supersatz mit nächster Übung</button>`:''}</div>`}).join('')}
 <div class="card"><div class="row"><input id="newex" placeholder="Übung hinzufügen" style="flex:1"><button id="addex">Hinzufügen</button></div></div>
 <button class="pri" id="finish" style="width:100%">Training beenden und speichern</button>`}
+
+/* Teilen-Bild, Training-Zusammenfassung, Übung tauschen, Jahresrückblick, Einkaufsliste */
+let lastDone=null,swI=null,yrOff=0,rF='alle';
+async function shareImg(title,sub,rows,foot){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='-apple-system,BlinkMacSystemFont,system-ui,sans-serif';
+const fit=(t,max,size,w)=>{let s=size;x.font=`${w} ${s}px ${F}`;while(x.measureText(t).width>max&&s>20){s-=2;x.font=`${w} ${s}px ${F}`}};
+x.fillStyle='#16181b';x.fillRect(0,0,W,H);x.fillStyle='#ff5a3c';x.fillRect(0,0,W,16);
+x.font=`800 38px ${F}`;x.fillText('SATZ',80,120);
+x.fillStyle='#f2efe9';fit(title,W-160,88,800);x.fillText(title,80,240);
+x.fillStyle='#9a9ea6';fit(sub,W-160,40,500);x.fillText(sub,80,305);
+let y=420;const step=Math.min(112,Math.floor(820/Math.max(1,rows.length)));
+for(const [l,v] of rows){x.strokeStyle='#30343b';x.lineWidth=2;x.beginPath();x.moveTo(80,y-step*0.62);x.lineTo(W-80,y-step*0.62);x.stroke();
+x.fillStyle='#9a9ea6';fit(String(l),W*0.5,38,500);x.textAlign='left';x.fillText(String(l),80,y);
+x.fillStyle='#f2efe9';fit(String(v),W*0.42,50,700);x.textAlign='right';x.fillText(String(v),W-80,y);x.textAlign='left';y+=step}
+if(foot){x.fillStyle='#ff5a3c';fit(foot,W-160,38,700);x.fillText(foot,80,H-90)}
+const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'satz.png',{type:'image/png'});
+try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='satz.png';document.body.appendChild(a);a.click();a.remove()}
+function wInfo(w){const nw=e=>e.sets.filter(s=>s.t!=='warmup'),before=S.workouts.filter(x=>x.start<w.start),prs=[];
+for(const e of w.ex){const top=Math.max(0,...nw(e).map(s=>+s.w||0)),old=before.flatMap(x=>x.ex.filter(y=>y.n===e.n).flatMap(y=>nw(y).map(s=>+s.w||0)));if(top>0&&old.length&&top>Math.max(...old))prs.push(e.n)}
+const best=w.ex.map(e=>{const s=nw(e).slice().sort((a,b)=>e1rm(b)-e1rm(a))[0];return s&&+s.w>0?[e.n,fmtW(s.w)+' kg × '+s.r]:null}).filter(Boolean);
+return {min:Math.max(1,Math.round((w.end-w.start)/6e4)),vol:vol(w),sets:w.ex.reduce((a,e)=>a+nw(e).length,0),prs,best}}
+function shareWorkout(id){const w=S.workouts.find(x=>x.id===id);if(!w)return;const I=wInfo(w);
+const rows=[['Dauer',I.min+' Min.'],['Volumen',fmtN(I.vol)+' kg'],['Sätze',I.sets],...(w.watch&&w.watch.hr?[['Puls Ø',w.watch.hr+' bpm']]:[]),...I.best.slice(0,5)];
+shareImg(w.title+' Day',new Date(w.start).toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'}),rows,I.prs.length?'🏆 '+I.prs.length+(I.prs.length===1?' neuer Rekord':' neue Rekorde'):'')}
+function doneHTML(){const w=lastDone&&S.workouts.find(x=>x.id===lastDone);if(!w)return '';const I=wInfo(w);
+return `<div class="card" style="border-color:var(--acc)"><div class="row sb"><h2 style="margin:0">Stark, ${esc(w.title)} ist im Kasten!</h2><button data-donex="1" aria-label="Schliessen" style="min-height:36px;padding:0 10px;border:0">×</button></div>
+<div class="lst" style="margin-top:8px"><div><span>Dauer</span><span class="num">${I.min} Min.</span></div><div><span>Volumen</span><span class="num">${fmtN(I.vol)} kg</span></div><div><span>Sätze</span><span class="num">${I.sets}</span></div>${I.prs.length?`<div><span>Neue Rekorde</span><span class="num">🏆 ${I.prs.map(esc).join(', ')}</span></div>`:''}</div>
+<button class="pri" data-wshare="${esc(w.id)}" style="width:100%;margin-top:10px">Als Bild teilen</button></div>`}
+function swapOpts(n){const g=musOf(n)[0];if(!g)return [];const seen=new Set([n]),out=[];
+for(const k of [...Object.keys(MUS),...new Set(S.workouts.flatMap(w=>w.ex.map(e=>e.n))),...Object.values(HOME)])if(!seen.has(k)&&musOf(k)[0]===g){seen.add(k);out.push(k)}return out.slice(0,10)}
+function swapHTML(i){const e=S.active.ex[i],o=swapOpts(e.n);return `<div style="margin-top:8px"><div class="mute">Gerät besetzt? Gleiche Muskelgruppe (${esc(musOf(e.n)[0]||'unbekannt')}):</div><div class="row" style="margin-top:4px">${o.map(n=>`<button class="chip" data-swto="${i}|${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mute">Keine Alternative gefunden. Füg unten eine eigene Übung hinzu.</span>'}</div></div>`}
+function ystHTML(){const y=shift(sel,-1),fd=(peek(y).food||[]).filter(e=>e.m!=='Getränke');if(!fd.length)return '';const ms=MEALS.filter(m=>fd.some(e=>e.m===m));
+return `<div class="mute" style="margin-top:12px">Von ${sel===today()?'gestern':'Vortag'} übernehmen</div><div class="row" style="margin-top:4px">${ms.map(m=>`<button class="chip" data-yst="${m}">${m} <span class="mute">${fmtN(tot(fd.filter(e=>e.m===m)).kcal)}</span></button>`).join('')}${ms.length>1?`<button class="chip" data-yst="*">Alles <span class="mute">${fmtN(tot(fd).kcal)}</span></button>`:''}</div>`}
+function shopList(){const m={};for(const id of S.shop.ids){const r=S.recipes.find(x=>x.id===id);if(!r)continue;for(const i of r.ing||[])if(i.n!=='Gewürze')m[i.n]=(m[i.n]||0)+i.g}
+return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,g])=>{const f=allFoods().find(x=>x[0]===n),k=f&&f[6]?Math.max(1,Math.round(g/f[6])):0,PL={Zehe:'Zehen',Dose:'Dosen',Packung:'Packungen',Knolle:'Knollen'},u=k&&f[5]&&(/zehe|dose|becher|packung|knolle/i.test(f[5])||(/^stück$/i.test(f[5])&&/^(Ei|Zwiebel|Tomate|Zitrone|Paprika|Avocado|Banane|Apfel|Gurke|Karotte|Zucchini)/.test(n)))?` (ca. ${k} ${k>1&&PL[f[5]]?PL[f[5]]:f[5]})`:'';return {n,txt:(g>=1000?fmtW(Math.round(g/100)/10)+' kg':fmtN(g)+' g')+u}})}
+function shopHTML(){if(!S.shop.ids.length)return '';const L=shopList(),rs=S.shop.ids.map(id=>S.recipes.find(x=>x.id===id)).filter(Boolean);
+return `<div class="card"><div class="row sb"><h2 style="margin:0">🛒 Einkaufsliste</h2><button data-shclr="1" style="min-height:36px">Leeren</button></div><div class="mute" style="margin:4px 0 8px">Für ${rs.map(r=>esc(r.n)).join(', ')}. Tipp auf eine Zutat, wenn du sie hast.</div>
+<div class="lst">${L.map(x=>{const d=S.shop.done.includes(x.n);return `<button data-shck="${esc(x.n)}" style="display:flex;justify-content:space-between;width:100%;text-align:left;${d?'opacity:.45;text-decoration:line-through':''}"><span>${d?'✓ ':''}${esc(x.n)}</span><span class="mute">${esc(x.txt)}</span></button>`}).join('')}</div>
+<button data-shcopy="1" style="width:100%;margin-top:10px">Liste kopieren (für Reminders oder Notes)</button></div>`}
+function yearHTML(){const y=new Date().getFullYear()+yrOff,pre=String(y),inY=k=>k.startsWith(pre),ws=sorted().filter(w=>inY(dk(new Date(w.start)))).reverse();
+const nav=`<div class="row sb"><h2 style="margin:0">Dein Jahr ${y}</h2><span class="row"><button data-yr="-1" aria-label="Jahr zurück">‹</button><button data-yr="1" aria-label="Jahr vor" ${yrOff>=0?'disabled style="opacity:.3"':''}>›</button></span></div>`;
+if(!ws.length)return `<div class="card">${nav}<p class="mute" style="margin-bottom:0">Für ${y} gibt es noch keine Trainings.</p></div>`;
+const R=yearData(y,ws);return `<div class="card">${nav}<div class="lst" style="margin-top:8px">${R.rows.map(([l,v])=>`<div><span>${esc(l)}</span><span class="num">${esc(v)}</span></div>`).join('')}</div><button class="pri" data-yshare="${y}" style="width:100%;margin-top:10px">Als Bild teilen</button></div>`}
+function yearData(y,ws){const pre=String(y),inY=k=>k.startsWith(pre),nw=e=>e.sets.filter(s=>s.t!=='warmup');
+const hrs=ws.reduce((a,w)=>a+Math.min(3*36e5,w.end-w.start),0)/36e5,V=ws.reduce((a,w)=>a+vol(w),0),sets=ws.reduce((a,w)=>a+w.ex.reduce((b,e)=>b+nw(e).length,0),0);
+const cnt={};ws.forEach(w=>w.ex.forEach(e=>cnt[e.n]=(cnt[e.n]||0)+1));const fav=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+const mx={};let prs=0;for(const w of sorted().slice().reverse()){const iy=inY(dk(new Date(w.start)));for(const e of w.ex){const t=Math.max(0,...nw(e).map(s=>+s.w||0));if(!t)continue;if(mx[e.n]!=null&&t>mx[e.n]&&iy)prs++;mx[e.n]=Math.max(mx[e.n]||0,t)}}
+const gain=[];for(const n of Object.keys(cnt)){if(cnt[n]<3)continue;const ss=ws.filter(w=>w.ex.some(e=>e.n===n)).map(w=>Math.max(0,...w.ex.filter(e=>e.n===n).flatMap(e=>nw(e).map(e1rm))));const a=Math.max(...ss.slice(0,2)),b=Math.max(...ss.slice(-2));if(a>0&&b>a)gain.push([n,(b/a-1)*100])}gain.sort((a,b)=>b[1]-a[1]);
+const mo={};ws.forEach(w=>{const m=new Date(w.start).getMonth();mo[m]=(mo[m]||0)+1});const bm=Object.entries(mo).sort((a,b)=>b[1]-a[1])[0];
+const dks=Object.keys(S.days).filter(inY),sauna=dks.filter(k=>S.days[k].sauna).length,food=dks.map(k=>tot(S.days[k].food||[])).filter(t=>t.kcal>=800);
+const sp={};(S.sport||[]).filter(x=>inY(x.d)).forEach(x=>sp[x.type]=(sp[x.type]||0)+(+x.km||0));
+const wt=S.weights.filter(w=>inY(w.d)).sort((a,b)=>a.d.localeCompare(b.d));
+const rows=[['Trainings',ws.length+' ('+fmtN(hrs)+' Std.)'],['Bewegtes Gewicht',fmtW(Math.round(V/100)/10)+' Tonnen'],['Harte Sätze',fmtN(sets)],['Neue Rekorde',prs]];
+if(gain[0])rows.push(['Grösster Kraftsprung',gain[0][0]+' +'+Math.round(gain[0][1])+' %']);
+if(fav)rows.push(['Lieblingsübung',fav[0]+' ('+fav[1]+'×)']);
+if(bm)rows.push(['Stärkster Monat',new Date(y,+bm[0],1).toLocaleDateString('de-CH',{month:'long'})+' ('+bm[1]+')']);
+for(const [t,km] of Object.entries(sp))if(km>0)rows.push([t,fmtW(Math.round(km*10)/10)+' km']);
+if(sauna)rows.push(['Saunagänge',sauna+' Tage']);
+if(food.length)rows.push(['Essen geloggt',food.length+' Tage, Ø '+fmtN(food.reduce((a,t)=>a+t.p,0)/food.length)+' g Protein']);
+if(wt.length>1){const d=wt.at(-1).kg-wt[0].kg;rows.push(['Gewicht',fmtW(wt[0].kg)+' → '+fmtW(wt.at(-1).kg)+' kg ('+(d>0?'+':'')+fmtW(Math.round(d*10)/10)+')'])}
+return {rows}}
 
 /* Muskelgruppen, Technik-Tipps, Scheiben, Satz-Typen */
 const MUS={"Incline Bench Press (Dumbbell)":["Brust","Schultern","Trizeps"],"Incline Bench Press (Barbell)":["Brust","Schultern","Trizeps"],"Chest Press (Machine)":["Brust","Trizeps"],"Brustpresse (Hammer)":["Brust","Trizeps"],"Chest Fly (Machine)":["Brust"],
@@ -239,7 +300,7 @@ const MUS={"Incline Bench Press (Dumbbell)":["Brust","Schultern","Trizeps"],"Inc
 "Lat Pulldown (Cable)":["Rücken","Bizeps"],"Latzug (Hammer)":["Rücken","Bizeps"],"Seated Cable Row - Bar Grip":["Rücken","Bizeps"],"Rudern am Kabel (Hammer)":["Rücken","Bizeps"],"Chest Supported T Bar Row":["Rücken","Bizeps"],"Kurzhantel-Rudern auf Schrägbank":["Rücken","Bizeps"],"Dumbbell Row":["Rücken","Bizeps"],
 "Reverse Fly Single Arm (Cable)":["Hintere Schulter","Rücken"],"Reverse Fly (Kurzhantel)":["Hintere Schulter","Rücken"],"Bicep Curl (Cable)":["Bizeps"],"Bicep Curl (Dumbbell)":["Bizeps"],"Curl mit EZ-Stange":["Bizeps"],"Back Extension (Weighted Hyperextension)":["Unterer Rücken","Po"],
 "Romanian Deadlift (Smith Machine)":["Beinbeuger","Po","Unterer Rücken"],"Romanian Deadlift (Barbell)":["Beinbeuger","Po","Unterer Rücken"],"Rumänisches Kreuzheben (Langhantel)":["Beinbeuger","Po","Unterer Rücken"],"Leg Press (Machine)":["Quadrizeps","Po"],"Bulgarian Split Squat (Kurzhantel)":["Quadrizeps","Po"],
-"Hip Thrust (Smith Machine)":["Po","Beinbeuger"],"Hip Thrust (Barbell)":["Po","Beinbeuger"],"Hip Thrust (Langhantel auf Bank)":["Po","Beinbeuger"],"Leg Extension (Machine)":["Quadrizeps"],"Beinstrecker (Hammer)":["Quadrizeps"]};
+"Hip Thrust (Smith Machine)":["Po","Beinbeuger"],"Hip Thrust (Barbell)":["Po","Beinbeuger"],"Hip Thrust (Langhantel auf Bank)":["Po","Beinbeuger"],"Leg Extension (Machine)":["Quadrizeps"],"Beinstrecker (Hammer)":["Quadrizeps"],"Lying Leg Curl (Machine)":["Beinbeuger"],"Seated Leg Curl (Machine)":["Beinbeuger"],"Good Morning (Barbell)":["Beinbeuger","Unterer Rücken"],"Hack Squat (Machine)":["Quadrizeps","Po"],"Squat (Smith Machine)":["Quadrizeps","Po"],"Goblet Squat (Kurzhantel)":["Quadrizeps","Po"],"Glute Kickback (Cable)":["Po"],"Hip Abduction (Machine)":["Po"],"Bench Press (Dumbbell)":["Brust","Trizeps","Schultern"],"Push-up":["Brust","Trizeps"],"Pec Deck (Machine)":["Brust"],"Arnold Press (Dumbbell)":["Schultern","Trizeps"],"Lateral Raise (Cable)":["Schultern"],"Face Pull (Cable)":["Hintere Schulter","Rücken"],"Assisted Pull-up (Machine)":["Rücken","Bizeps"],"Hammer Curl (Dumbbell)":["Bizeps"],"Preacher Curl (Machine)":["Bizeps"],"Overhead Triceps Extension (Cable)":["Trizeps"],"Skull Crusher (EZ-Stange)":["Trizeps"]};
 const MGROUPS=['Brust','Rücken','Schultern','Hintere Schulter','Bizeps','Trizeps','Quadrizeps','Beinbeuger','Po','Unterer Rücken'];
 const musOf=n=>MUS[n]||(/press|bench|fly|push.?up|dip/i.test(n)?['Brust']:/row|pull|lat|rudern/i.test(n)?['Rücken']:/curl/i.test(n)?['Bizeps']:/tricep|trizeps/i.test(n)?['Trizeps']:/squat|leg press|extension|kniebeuge/i.test(n)?['Quadrizeps']:/deadlift|leg curl|kreuzheben/i.test(n)?['Beinbeuger']:/hip|glute|po/i.test(n)?['Po']:/shoulder|lateral|schulter/i.test(n)?['Schultern']:[]);
 function setsPerMuscle(from,to){const c={};for(const w of S.workouts){const k=dk(new Date(w.start));if(k<from||k>to)continue;for(const e of w.ex){const n=e.sets.filter(s=>s.t!=='warmup').length,m=musOf(e.n);m.forEach((g,i)=>c[g]=(c[g]||0)+(i===0?n:n*.5))}}return c}
@@ -285,7 +346,7 @@ app.addEventListener('click',e=>{if(view!=='fortschritt')return;const b=e.target
 app.addEventListener('change',e=>{const t=e.target;if(view!=='fortschritt'||!t.dataset.meas)return;S.meas=S.meas||[];let m=S.meas.find(x=>x.d===sel);if(!m){m={d:sel};S.meas.push(m)}const v=num(t.value);if(v>10&&v<250)m[t.dataset.meas]=v;else delete m[t.dataset.meas];save();render()});
 
 /* Rezepte, auch von Social Media (Link und Beschreibung einfügen) */
-S.recipes=S.recipes||[];let rEd=null,rMsg='';
+S.recipes=S.recipes||[];S.shop=S.shop||{ids:[],done:[]};S.fav=S.fav||[];let rEd=null,rMsg='';
 const SPICE=/\b(zwiebelpulver|knoblauchpulver|paprikapulver|edelsüss|petersilie|koriander|schnittlauch|salz|pfeffer|zimt|oregano|basilikum|thymian|rosmarin|muskat|chili|chiliflocken|kreuzkümmel|kurkuma|curry|paprikapulver|gewürz\w*|kräuter\w*|salt|pepper|cinnamon|spices?|vanille|vanilla)\b/i;
 const SYN={hähnchenbrust:'Pouletbrust (roh)',hähnchenbrustfilet:'Pouletbrust (roh)',hühnchen:'Pouletbrust (roh)',hühnchenbrust:'Pouletbrust (roh)',hühnerbrust:'Pouletbrust (roh)',poulet:'Pouletbrust (roh)',chicken:'Pouletbrust (roh)','chicken breast':'Pouletbrust (roh)',magerjoghurt:'Joghurt nature',joghurt:'Joghurt nature',yogurt:'Joghurt nature',yoghurt:'Joghurt nature','greek yogurt':'Griechischer Joghurt 10%',zitrone:'Zitrone',zitronen:'Zitrone',zitronensaft:'Zitrone',lemon:'Zitrone',limette:'Zitrone',lime:'Zitrone',sriracha:'Scharfe Sauce (Sriracha)','hot sauce':'Scharfe Sauce (Sriracha)','scharfe sauce':'Scharfe Sauce (Sriracha)',chilisauce:'Scharfe Sauce (Sriracha)',oats:'Haferflocken',garlic:'Knoblauch',knoblauchzehe:'Knoblauch',knoblauchzehen:'Knoblauch',onion:'Zwiebel',zwiebeln:'Zwiebel',spinach:'Spinat',blattspinat:'Spinat',flour:'Mehl',cream:'Rahm (Sahne)',sahne:'Rahm (Sahne)',rahm:'Rahm (Sahne)','heavy cream':'Rahm (Sahne)',ricotta:'Ricotta',parmesan:'Parmesan','cream cheese':'Frischkäse',frischkäse:'Frischkäse','tomato paste':'Tomatenmark','canned tomatoes':'Gehackte Tomaten (Dose)','diced tomatoes':'Gehackte Tomaten (Dose)','coconut milk':'Kokosmilch','bell pepper':'Paprika (Gemüse)',peperoni:'Paprika (Gemüse)',mushrooms:'Champignons',pilze:'Champignons',zucchini:'Zucchini',carrot:'Karotte',karotten:'Karotte',rüebli:'Karotte',sugar:'Zucker','maple syrup':'Ahornsirup','cocoa':'Kakaopulver','chia seeds':'Chiasamen',chia:'Chiasamen',lasagne:'Lasagneplatten (roh)',lasagneplatten:'Lasagneplatten (roh)','rolled oats':'Haferflocken',haferflocken:'Haferflocken',hafer:'Haferflocken',banana:'Banane',bananen:'Banane',apple:'Apfel',berries:'Beeren (TK)',beeren:'Beeren (TK)',blueberries:'Beeren (TK)',heidelbeeren:'Beeren (TK)',himbeeren:'Beeren (TK)',
 quark:'Magerquark',magerquark:'Magerquark',skyr:'Skyr nature','greek yogurt':'Griechischer Joghurt 10%','griechischer joghurt':'Griechischer Joghurt 10%',joghurt:'Joghurt nature',yogurt:'Joghurt nature','cottage cheese':'Hüttenkäse','hüttenkäse':'Hüttenkäse',
@@ -336,14 +397,24 @@ if(!rEd.n&&title)rEd.n=title;const lines=body.replace(/\s+(?=\d)/g,'\n').replace
 sheet.querySelector('#rn').value=rEd.n;sheet.querySelector('#rtx').value=rEd.text;sheet.querySelector('#rprev').innerHTML=recPrev();if(!rEd.id){S.recDraft=rEd;save()}
 msg(/youtu/.test(host)?'Titel übernommen. YouTube gibt nur den Titel weiter, die Zutaten aus der Videobeschreibung bitte kopieren.':'Beschreibung übernommen. Prüf die erkannten Zutaten unten.')}
 catch(e){msg('Auslesen hat nicht geklappt. Kopiere die Beschreibung bitte von Hand.')}}
-function recHTML(){return `<div class="card"><div class="row sb"><h2 style="margin:0">Rezepte</h2><button id="rnew" style="min-height:36px">+ Neu</button></div>
+function recHTML(){const F=[['alle','Alle'],['prot','Viel Protein'],['light','Unter 500 kcal'],['prep','Vorgekocht']];
+let rs=S.recipes.map(r=>({r,N:recNut(r)}));if(rF==='prot')rs=rs.filter(x=>x.N.p>=30).sort((a,b)=>b.N.p/Math.max(1,b.N.kcal)-a.N.p/Math.max(1,a.N.kcal));else if(rF==='light')rs=rs.filter(x=>x.N.kcal<500);else if(rF==='prep')rs=rs.filter(x=>x.r.left>0);
+return `<div class="card"><div class="row sb"><h2 style="margin:0">Rezepte</h2><button id="rnew" style="min-height:36px">+ Neu</button></div>
 <p class="mute" style="margin:6px 0">Rezept auf Instagram oder TikTok gesehen? Link und Beschreibung mit den Zutaten kopieren und hier einfügen. Die App erkennt die Zutaten und rechnet die Nährwerte.</p>
-<div class="lst">${S.recipes.map(r=>{const N=recNut(r),l=safeLink(r.link);return `<div style="border-top:1px solid var(--line);padding-top:8px"><span><strong>${esc(r.n)}</strong><br><span class="mute">${fmtN(N.kcal)} kcal · ${fmtN(N.p)} g Protein pro Portion${l?` · <a href="${esc(l)}" target="_blank" rel="noopener">Video</a>`:''}</span></span><span class="row" style="flex-wrap:nowrap"><button class="pri" data-reat="${esc(r.id)}" style="min-height:36px">Essen</button><button data-redit="${esc(r.id)}" style="min-height:36px" aria-label="Bearbeiten">✎</button></span></div>`}).join('')||'<p class="mute">Noch keine Rezepte.</p>'}</div></div>`}
+${S.recipes.length>1?`<div class="row" style="margin-bottom:6px">${F.map(([k,l])=>`<button class="chip ${rF===k?'on':''}" data-rf="${k}">${l}</button>`).join('')}</div>`:''}
+<div class="lst">${rs.map(({r,N})=>{const l=safeLink(r.link),sh=S.shop.ids.includes(r.id);return `<div style="border-top:1px solid var(--line);padding-top:8px"><span><strong>${esc(r.n)}</strong><br><span class="mute">${fmtN(N.kcal)} kcal · ${fmtN(N.p)} g Protein pro Portion${l?` · <a href="${esc(l)}" target="_blank" rel="noopener">Video</a>`:''}</span>${r.left>0?`<br><span style="color:var(--ok);font-weight:600">Im Kühlschrank: ${r.left} ${r.left===1?'Portion':'Portionen'}</span>`:''}</span><span class="row" style="flex-wrap:nowrap"><button class="pri" data-reat="${esc(r.id)}" style="min-height:36px">Essen</button><button data-redit="${esc(r.id)}" style="min-height:36px" aria-label="Bearbeiten">✎</button></span>
+<span class="row" style="grid-column:1/-1;gap:6px"><button class="chip ${sh?'on':''}" data-rshop="${esc(r.id)}">🛒 ${sh?'Auf der Liste':'Einkaufen'}</button><button class="chip" data-rprep="${esc(r.id)}">🍱 Vorkochen (${r.serv||1} Port.)</button></span></div>`}).join('')||`<p class="mute">${S.recipes.length?'Kein Rezept passt zu diesem Filter.':'Noch keine Rezepte.'}</p>`}</div></div>${shopHTML()}`}
 function readRec(){const v=id=>sheet.querySelector('#'+id);if(!v('rn'))return;Object.assign(rEd,{n:v('rn').value,link:v('rl').value.trim(),text:v('rtx').value,serv:Math.max(1,+v('rsv').value||1),steps:v('rz').value})}
 app.addEventListener('click',e=>{if(view!=='essen')return;const b=e.target.closest('button');if(!b)return;
 if(b.id==='rnew'){openRec({n:'',link:'',text:'',serv:1,steps:''});return}
 if(b.dataset.redit){const r=S.recipes.find(x=>x.id===b.dataset.redit);if(r)openRec(JSON.parse(JSON.stringify(r)));return}
-if(b.dataset.reat){const r=S.recipes.find(x=>x.id===b.dataset.reat),N=recNut(r),D=day(sel),id=Date.now(),x=v=>Math.round(v*10)/10;D.food.push({id,n:'Rezept: '+r.n,g:Math.round((r.ing||[]).reduce((a,i)=>a+i.g,0)/(r.serv||1)),kcal:x(N.kcal),p:x(N.p),c:x(N.c),f:x(N.f),m:defMeal()});save();render();toast('1 Portion '+r.n+' eingetragen')}});
+if(b.dataset.rf){rF=b.dataset.rf;render();return}
+if(b.dataset.rshop){const id=b.dataset.rshop;S.shop.ids=S.shop.ids.includes(id)?S.shop.ids.filter(x=>x!==id):[...S.shop.ids,id];save();render();return}
+if(b.dataset.rprep){const r=S.recipes.find(x=>x.id===b.dataset.rprep);if(r){r.left=r.serv||1;r.prepAt=today();toast(r.left+' Portionen '+r.n+' im Kühlschrank')}save();render();return}
+if(b.dataset.shck){const n=b.dataset.shck;S.shop.done=S.shop.done.includes(n)?S.shop.done.filter(x=>x!==n):[...S.shop.done,n];save();render();return}
+if(b.dataset.shclr){S.shop={ids:[],done:[]};save();render();return}
+if(b.dataset.shcopy){const t=shopList().filter(x=>!S.shop.done.includes(x.n)).map(x=>x.n+', '+x.txt).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Kopiert, in Reminders oder Notes einfügen'),()=>toast('Kopieren ging nicht'));return}
+if(b.dataset.reat){const r=S.recipes.find(x=>x.id===b.dataset.reat),N=recNut(r),D=day(sel),id=Date.now(),x=v=>Math.round(v*10)/10;if(r.left>0)r.left--;D.food.push({id,n:'Rezept: '+r.n,g:Math.round((r.ing||[]).reduce((a,i)=>a+i.g,0)/(r.serv||1)),kcal:x(N.kcal),p:x(N.p),c:x(N.c),f:x(N.f),m:defMeal()});save();render();toast('1 Portion '+r.n+' eingetragen')}});
 sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!rEd)return;
 if(b.id==='rclose')closeRec();
 else if(b.id==='rfetch'){readRec();fetchRecipe();return}
@@ -387,7 +458,7 @@ const e1=ks.filter(k=>tr.has(k)).map(k=>S.days[k].en),e0=ks.filter(k=>!tr.has(k)
 const sa=ks.filter(k=>S.days[shift(k,-1)]&&S.days[shift(k,-1)].sauna).map(k=>S.days[k].sl).filter(Boolean),sn=ks.filter(k=>!(S.days[shift(k,-1)]||{}).sauna).map(k=>S.days[k].sl).filter(Boolean);
 const hk=dks.filter(k=>(S.days[k].tags||[]).includes('Kopfschmerzen')),ho=dks.filter(k=>!(S.days[k].tags||[]).includes('Kopfschmerzen')&&S.days[k].water);
 ins=`<div class="lst"><div><span>Energie an Trainingstagen</span><span class="num">${avg(e1)}</span></div><div><span>Energie an Ruhetagen</span><span class="num">${avg(e0)}</span></div>${sa.length?`<div><span>Schlafqualität nach Sauna</span><span class="num">${avg(sa)}</span></div><div><span>Schlafqualität ohne Sauna</span><span class="num">${avg(sn)}</span></div>`:''}${hk.length?`<div><span>Wasser an Kopfschmerz-Tagen</span><span class="num">${avg(hk.map(k=>S.days[k].water/1000))} l</span></div><div><span>Wasser an anderen Tagen</span><span class="num">${avg(ho.map(k=>S.days[k].water/1000))} l</span></div>`:''}</div>`}
-return `<h1>Verlauf</h1>${reviewHTML()}${musHTML()}${calHTML()}${monthHTML()}${measHTML()}
+return `<h1>Verlauf</h1>${reviewHTML()}${musHTML()}${calHTML()}${monthHTML()}${yearHTML()}${measHTML()}
 <div class="card"><h2>Fotos</h2><p class="mute" style="margin-top:0">Gleiches Licht, gleiche Pose, alle 2 bis 4 Wochen. Bleibt nur auf diesem Gerät.</p><div id="fotos"><p class="mute">Lädt…</p></div><label class="mute" style="display:block;margin-top:10px">Foto hinzufügen (Datum: ${fmtD(kd(sel))})<input type="file" id="fp" accept="image/*"></label></div>
 <div class="card"><h2>Kraft pro Übung</h2><p class="mute" style="margin-top:0">Schwerster Satz und geschätztes 1RM (Maximalkraft für 1 Wiederholung). Die Linie zeigt das 1RM, so siehst du Fortschritt auch bei mehr Wiederholungen.</p><div class="lst">${ex.map(x=>`<div><strong>${esc(x.n)}</strong><span class="num">${fmtW(x.pts.at(-1))} kg <span class="mute">(max ${fmtW(Math.max(...x.pts))}${S.past&&S.past[x.n]?', früher '+fmtW(S.past[x.n].kg)+' kg':''})</span></span><span class="mute" style="grid-column:1/-1;font-size:13px">1RM ca. ${fmtW(x.rm.at(-1))} kg${x.rm.length>1?' ('+(x.rm.at(-1)>=x.rm[0]?'+':'')+fmtW(Math.round((x.rm.at(-1)-x.rm[0])*10)/10)+' seit Beginn)':''}</span><div style="grid-column:1/-1">${spark(x.rm)}</div></div>`).join('')||'<p class="mute">Noch keine Trainings.</p>'}</div></div>
 ${S.past&&Object.keys(S.past).length?`<details class="card"><summary><strong>Deine Bestwerte von früher</strong> <span class="mute">(Strong, ${Object.keys(S.past).length} Übungen)</span></summary><div class="lst" style="margin-top:10px">${Object.entries(S.past).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,p])=>{const now=S.workouts.flatMap(w=>w.ex.filter(e=>e.n===n).flatMap(e=>e.sets.filter(s=>s.t!=='warmup').map(s=>+s.w||0)));const m=now.length?Math.max(...now):null;return `<div><span>${esc(n)}<br><span class="mute">${esc(p.d.split('-').reverse().join('.'))}${m!=null?' · jetzt '+fmtW(m)+' kg ('+Math.round(m/p.kg*100)+' %)':''}</span></span><span class="num">${fmtW(p.kg)} kg × ${p.r}</span></div>`}).join('')}</div></details>`:''}
@@ -462,14 +533,14 @@ const sl=ws.reduce((a,b)=>a+(b[0]-mx)*(b[1]-my),0)/ws.reduce((a,b)=>a+(b[0]-mx)*
 tdee=Math.min(form*1.25,Math.max(form*.75,ai-sl*7700));src=`Aus deinen Daten der letzten 4 Wochen: ${full.length} geloggte Tage, Gewichtstrend ${(sl*7).toFixed(2).replace('.',',')} kg pro Woche.`}
 const kcal=Math.round(Math.max(bmr*1.1,tdee*(1+GOALS[N.goal][1]))/10)*10,p=Math.round(1.8*kg),f=Math.round(.9*kg),c=Math.max(0,Math.round((kcal-p*4-f*9)/4));return {kcal,p,c,f,tdee,src}}
 function flHTML(){if(pick){const [n,k,p,c,f,un,ug]=pick.f,g=pick.g||0,x=v=>v*g/100,u=pick.dr?'ml':'g',E=ext(pick.f);
-return `<div style="margin-top:10px"><strong>${esc(n)}</strong><div class="mute">pro 100 ${u}: ${k} kcal, ${fmtW(p)} g Protein${E.zu!=null?', '+fmtW(E.zu)+' g Zucker':''}</div>
+return `<div style="margin-top:10px"><div class="row sb" style="flex-wrap:nowrap"><strong>${esc(n)}</strong><button data-fav="${esc(n)}" aria-label="Favorit" style="min-height:36px;padding:0 10px">${S.fav.includes(n)?'★ Favorit':'☆ Favorit'}</button></div><div class="mute">pro 100 ${u}: ${k} kcal, ${fmtW(p)} g Protein${E.zu!=null?', '+fmtW(E.zu)+' g Zucker':''}</div>
 <label class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="checkbox" id="fdr" style="width:auto" ${pick.dr?'checked':''}> Getränk, zählt zum Trinken</label>
 <div class="row" style="margin:8px 0"><input id="fg" inputmode="decimal" value="${g}" style="width:110px" aria-label="Menge"><span>${u}</span>${un&&ug?[1,2].map(m=>`<button data-unit="${m}">${m} ${esc(un)} (${ug*m} ${u})</button>`).join(''):''}</div>
 <div class="row">${MEALS.map(m=>`<button class="chip ${pick.m===m?'on':''}" data-meal="${m}">${m}</button>`).join('')}</div>
 <p id="fprev" class="mute">${fmtN(x(k))} kcal · ${fmtN(x(p))} g P · ${fmtN(x(c))} g KH · ${fmtN(x(f))} g F</p>
 <div class="row"><button class="pri" id="fadd">Hinzufügen</button><button id="fcancel">Abbrechen</button></div></div>`}
 const q=fq.trim().toLowerCase(),list=q?allFoods().filter(x=>x[0].toLowerCase().includes(q)).slice(0,12):S.recent.map(n=>allFoods().find(x=>x[0]===n)).filter(Boolean).slice(0,8);
-return (q?'':'<div class="mute" style="margin-top:8px">Zuletzt gegessen</div>')+(list.map(x=>`<button data-pk="${esc(x[0])}" style="display:block;width:100%;text-align:left;margin-top:6px">${esc(x[0])} <span class="mute">${x[1]} kcal/100 g</span></button>`).join('')||`<p class="mute">${q?'Nichts gefunden. Leg es unten als eigenes Lebensmittel an.':'Noch nichts. Such oben nach einem Lebensmittel.'}</p>`)}
+const fv=q?[]:S.fav.map(n=>allFoods().find(x=>x[0]===n)).filter(Boolean);return (fv.length?`<div class="mute" style="margin-top:8px">★ Favoriten</div><div class="row" style="margin-top:4px">${fv.map(x=>`<button class="chip" data-pk="${esc(x[0])}">${esc(x[0])}</button>`).join('')}</div>`:'')+(q||!list.length?'':'<div class="mute" style="margin-top:8px">Zuletzt gegessen</div>')+(list.length||!fv.length?list.map(x=>`<button data-pk="${esc(x[0])}" style="display:block;width:100%;text-align:left;margin-top:6px">${esc(x[0])} <span class="mute">${x[1]} kcal/100 g</span></button>`).join('')||`<p class="mute">${q?'Nichts gefunden. Leg es unten als eigenes Lebensmittel an.':'Noch nichts. Such oben nach einem Lebensmittel.'}</p>`:'')}
 function detHTML(fd){const val=(e,q)=>{if(e[q]!=null)return e[q];const it=allFoods().find(x=>x[0]===e.n)||(EXTRA[e.n]?[e.n]:null);if(!it)return null;const E=ext(it);return E[q]!=null?E[q]*e.g/100:null};
 const sum=q=>{const a=fd.map(e=>val(e,q)).filter(v=>v!=null);return [a.reduce((s,v)=>s+v,0),a.length]};const n=fd.length;
 const rows=[['Zucker','zu','höchstens ca. 50 g, besser unter 25 g'],['Ballaststoffe','fi','Ziel ca. 30 g'],['Gesättigte Fettsäuren','sf','eher wenig'],['Salz','sa','höchstens ca. 5 g']];
@@ -482,7 +553,7 @@ return `<div class="datebar"><button data-d="-1" aria-label="Tag zurück">‹</b
 ${mb('Protein',T.p,N.p,'g')}${mb('Kohlenhydrate',T.c,N.c,'g')}${mb('Fett',T.f,N.f,'g')}
 ${protHTML(D.food,N.p)}
 <details style="margin-top:12px"><summary><strong>Details</strong> <span class="mute">Zucker, Ballaststoffe, Salz</span></summary>${detHTML(D.food)}</details></div>
-<div class="card"><h2>Hinzufügen</h2><input id="fq" placeholder="Lebensmittel suchen" value="${esc(fq)}" autocomplete="off"><div id="fl">${flHTML()}</div>${tplHTML()}${offHTML()}</div>
+<div class="card"><h2>Hinzufügen</h2><input id="fq" placeholder="Lebensmittel suchen" value="${esc(fq)}" autocomplete="off"><div id="fl">${flHTML()}</div>${ystHTML()}${tplHTML()}${offHTML()}</div>
 ${MEALS.map(m=>{const es=D.food.filter(e=>e.m===m);if(!es.length)return '';return `<div class="card"><div class="row sb"><h2 style="margin:0">${m}</h2><span class="mute">${fmtN(tot(es).kcal)} kcal</span></div><div class="lst" style="margin-top:8px">${es.map(e=>`<div><span>${esc(e.n)} <span class="mute">${fmtN(e.g)} ${e.ml||e.m==='Getränke'?'ml':'g'} · ${fmtN(e.p)} g P</span></span><span class="row" style="flex-wrap:nowrap"><span class="num">${fmtN(e.kcal)} kcal</span><button data-fdel="${e.id}" aria-label="Entfernen" style="min-height:36px;padding:0 10px">×</button></span></div>`).join('')}</div>${m!=='Getränke'?`<button data-tsave="${m}" style="margin-top:10px">Als Vorlage speichern</button>`:''}</div>`}).join('')}
 ${recHTML()}
 <details class="card"><summary><strong>Eigenes Lebensmittel</strong> <span class="mute">(Werte von der Verpackung, pro 100 g)</span></summary>
@@ -494,6 +565,8 @@ ${recHTML()}
 <p class="mute" style="margin-bottom:0">Erhaltungsbedarf ca. ${fmtN(N.tdee)} kcal. ${esc(N.src)} Protein 1,8 g pro kg Körpergewicht. Werte sind Richtwerte, für Verpackungen leg eigene Lebensmittel an.</p></div>`}
 app.addEventListener('click',e=>{if(view!=='essen')return;const b=e.target.closest('button');if(!b)return;
 if(b.dataset.pk!=null){const f=allFoods().find(x=>x[0]===b.dataset.pk);if(f)pick={f,g:f[6]||100,m:f[7]===1?'Getränke':defMeal(),dr:f[7]===1}}
+else if(b.dataset.fav!=null){const n=b.dataset.fav;S.fav=S.fav.includes(n)?S.fav.filter(x=>x!==n):[n,...S.fav].slice(0,16)}
+else if(b.dataset.yst){const y=shift(sel,-1),D=day(sel),src=(peek(y).food||[]).filter(e=>e.m!=='Getränke'&&(b.dataset.yst==='*'||e.m===b.dataset.yst));let t=Date.now();for(const e of src)D.food.push({...e,id:t++});toast(src.length+' Einträge übernommen')}
 else if(b.dataset.unit)pick.g=pick.f[6]*+b.dataset.unit;
 else if(b.dataset.meal)pick.m=b.dataset.meal;
 else if(b.id==='fcancel')pick=null;
@@ -830,10 +903,16 @@ else if(b.dataset.ss){const i=+b.dataset.ss,e2=A.ex[i];e2.ss=!e2.ss;const L=P()[
 else if(b.dataset.add){const e2=A.ex[+b.dataset.add],l=e2.sets.at(-1);e2.sets.push({w:l?l.w:'',r:'',d:false})}
 else if(b.id==='addex'){const v=document.getElementById('newex').value.trim();if(!v)return;const known=Object.values(P()).flat().find(p=>p[0].toLowerCase()===v.toLowerCase());A.ex.push({n:known?known[0]:v,p:known||null,sets:[{w:known?suggest(known).kg:'',r:'',d:false}]})}
 else if(b.dataset.eq){const [i,q]=b.dataset.eq.split('|'),e2=A.ex[+i];e2.eq=e2.eq||[];e2.eq=e2.eq.includes(q)?e2.eq.filter(x=>x!==q):[...e2.eq,q]}
+else if(b.dataset.wshare){shareWorkout(b.dataset.wshare);return}
+else if(b.dataset.donex)lastDone=null;
+else if(b.dataset.yr)yrOff=Math.min(0,yrOff+ +b.dataset.yr);
+else if(b.dataset.yshare){const y=+b.dataset.yshare,ws=sorted().filter(w=>dk(new Date(w.start)).startsWith(String(y))).reverse();if(ws.length)shareImg('Mein Jahr '+y,'Training, Essen und Erholung',yearData(y,ws).rows.slice(0,10),'Jede Wiederholung zählt.');return}
+else if(b.dataset.swp!=null){const i=+b.dataset.swp;swI=swI===i?null:i}
+else if(b.dataset.swto){const k=b.dataset.swto.indexOf('|'),i=+b.dataset.swto.slice(0,k),n=b.dataset.swto.slice(k+1),e2=A.ex[i],l=lastFor(n),w0=l?Math.max(0,...l.sets.map(x=>+x.w||0)):'';e2.n=n;if(e2.p)e2.p=[n,...e2.p.slice(1)];e2.sets=e2.sets.map(x=>x.d?x:{...x,w:w0||x.w});swI=null;toast('Getauscht: '+n)}
 else if(b.id==='finish'){const ex=A.ex.map(e=>({n:e.n,eq:e.eq||[],sets:e.sets.filter(s=>s.d||s.r!=='').map(s=>({w:num(s.w)===''?null:num(s.w),r:+s.r||0,t:s.t||'normal',...(num(s.rpe)!==''?{rpe:num(s.rpe)}:{})}))})).filter(e=>e.sets.length);
 const prs=A.ex.reduce((a,e)=>a+e.sets.filter(x=>x.pr).length,0);if(prs)setTimeout(()=>toast('Training gespeichert, '+prs+(prs===1?' neuer Rekord':' neue Rekorde')+'!'),300);
 let st=A.start,en=Date.now();if(A.date&&A.date!==dk(new Date(A.start))){st=new Date(A.date+'T18:00').getTime();en=st+Math.max(45*6e4,Math.min(Date.now()-A.start,3*36e5))}
-if(ex.length)S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,ex});S.active=null;tEl.hidden=true;clearInterval(tInt)}
+if(ex.length){S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,ex});lastDone=st+'|'+A.title}S.active=null;swI=null;tEl.hidden=true;clearInterval(tInt)}
 else if(b.id==='cancel'){document.getElementById('cq').innerHTML='<button id="cancel2" class="pri">Ja, Training löschen</button>';return}
 else if(b.id==='cancel2')S.active=null;
 else if(b.id==='cp'){const m=document.getElementById('cpm');navigator.clipboard.writeText(JSON.stringify(S)).then(()=>m.textContent='Kopiert. In Notizen sichern.',()=>{document.getElementById('bk').value=JSON.stringify(S);m.textContent='Text unten markieren und kopieren.'});return}
