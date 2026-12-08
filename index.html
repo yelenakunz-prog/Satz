@@ -142,7 +142,7 @@ function start(t,date){const hm=S.where==='Home';S.active={title:t,where:S.where
 function cycle(ref){const ks=Object.keys(S.days).filter(k=>S.days[k].per&&k<=ref).sort();const starts=ks.filter(k=>!(S.days[shift(k,-1)]||{}).per);
 if(!starts.length)return null;const last=kd(starts.at(-1));let len=28;
 if(starts.length>1){const g=[];for(let i=1;i<starts.length;i++)g.push((kd(starts[i])-kd(starts[i-1]))/864e5);const r=g.filter(x=>x>=20&&x<=40);if(r.length)len=Math.round(r.reduce((a,b)=>a+b)/r.length)}
-const cd=Math.round((kd(ref)-last)/864e5)+1;const nx=new Date(last);nx.setDate(nx.getDate()+len);return {cd,nx}}
+const cd=Math.round((kd(ref)-last)/864e5)+1;if(cd>60)return null;const nx=new Date(last);nx.setDate(nx.getDate()+len);return {cd,nx}}
 const tage=n=>n+(n===1?' Tag':' Tage');
 function streak(test){let n=0,k=sel;if(!test(peek(k)))k=shift(k,-1);while(S.days[k]&&test(S.days[k])){n++;k=shift(k,-1)}return n}
 
@@ -194,7 +194,7 @@ function vTraining(){const A=S.active;if(!A){const nd=nextDay();return `<h1>Trai
 <div class="card"><div class="row" style="margin-bottom:10px">${['Gym','Home'].map(w=>`<button class="chip ${S.where===w?'on':''}" data-where="${w}">${w==='Gym'?'Gym':'Home Gym'}</button>`).join('')}</div><label class="mute">Datum (zum Nachtragen ändern)<input type="date" id="tdate" value="${sel}" max="${today()}"></label></div>
 ${ORDER.map(t=>edT===t?planEdHTML(t):`<div class="card"><div class="row sb"><h2 style="margin:0">${t}${t===nd?' <span class="mute">(dran)</span>':''}</h2><span class="row"><button data-edt="${t}">Bearbeiten</button><button class="${t===nd?'pri':''}" data-start="${t}">Start</button></span></div><div class="mute" style="margin-top:6px">${P()[t].map(p=>esc(S.where==='Home'&&HOME[p[0]]?HOME[p[0]]:p[0])+' '+p[1]+'×'+p[2]+'-'+p[3]).join('<br>')}</div></div>`).join('')}
 ${skillsHTML()}${sportHTML()}
-<h2 style="margin-top:22px">Letzte Einheiten</h2>${sorted().slice(0,8).map(w=>`<div class="card"><div class="row sb"><strong>${esc(w.title)}</strong><span class="mute">${fmtD(w.start)}, ${Math.round((w.end-w.start)/6e4)} Min.</span></div><div class="mute">${w.ex.map(e=>esc(e.n)).join(', ')}</div></div>`).join('')||'<p class="mute">Noch nichts. Importiere deine Hevy-Daten unter Daten.</p>'}`}
+<h2 style="margin-top:22px">Letzte Einheiten</h2>${sorted().slice(0,8).map(w=>`<div class="card"><div class="row sb"><strong>${esc(w.title)}</strong><span class="mute">${fmtD(w.start)}, ${Math.round((w.end-w.start)/6e4)} Min.</span></div>${w.watch?`<div style="margin:4px 0;color:var(--acc);font-weight:600">♥ ${w.watch.hr??'–'} Ø · ${w.watch.hrmax??'–'} max · ${w.watch.kcal??'–'} kcal</div>`:''}<div class="mute">${w.ex.map(e=>esc(e.n)).join(', ')}</div></div>`).join('')||'<p class="mute">Noch nichts. Importiere deine Hevy-Daten unter Daten.</p>'}`}
 const min=Math.floor((Date.now()-A.start)/6e4);
 return `<div class="row sb"><h1>${esc(A.title)}${A.where==='Home'?' <span class="mute" style="font-size:18px">Home</span>':''}</h1><span class="mute">${min} Min.</span></div>
 <div class="row" style="margin-top:8px"><button id="cancel">Abbrechen</button><span id="cq"></span></div>
@@ -235,6 +235,7 @@ ${ws.some(w=>w.mus)?`<div><span>Muskelmasse</span><span class="num">${fmtW(ws.fi
 <div><span>Schritte, Schnitt</span><span class="num">${fmtN(+avg(dks.map(k=>num(S.days[k].steps)).filter(v=>v!=='').slice(-14)).replace(',','.')||0)}</span><div style="grid-column:1/-1">${spark(dks.map(k=>num(S.days[k].steps)).filter(v=>v!=='').slice(-30))}</div></div>
 <div><span>Aktive Kalorien, Schnitt</span><span class="num">${fmtN(+avg(dks.map(k=>num(S.days[k].akcal)).filter(v=>v!=='').slice(-14)).replace(',','.')||0)} kcal</span></div>
 ${(S.vo2||[]).length?`<div><span>VO2max (Ausdauer)</span><span class="num">${fmtW(S.vo2.slice().sort((a,b)=>a.d.localeCompare(b.d)).at(-1).v)}</span></div>`:''}
+${[['resp','Atemfrequenz im Schlaf','/min'],['spo2','Blutsauerstoff',' %'],['daylight','Zeit im Tageslicht',' Min.']].map(([k,l,u])=>{const a=dks.map(x=>num(S.days[x][k])).filter(v=>v!=='');return a.length?`<div><span>${l}</span><span class="num">${avg(a.slice(-14))}${u}</span></div>`:''}).join('')}
 <div><span>HRV, Schnitt</span><span class="num">${avg(hv.slice(-14))} ms</span><div style="grid-column:1/-1">${spark(hv.slice(-30))}</div></div></div><p class="mute" style="margin-bottom:0">Schnitt der letzten 14 Einträge. Schlaf, Ruhepuls und HRV kommen per Apple-Health-Import (Daten) oder von Hand.</p></div>
 <div class="card"><h2>Zyklus und Kraft</h2>${cycleHTML()}</div>
 <div class="card"><h2>Zusammenhänge</h2>${ins}</div>`}
@@ -533,8 +534,10 @@ function importW(t){const map=new Map();for(const r of csv(t)){const st=pd(r.sta
 if(!map.has(id))map.set(id,{id,title:r.title,start:st,end:pd(r.end_time)||st,ex:[]});const w=map.get(id);let e=w.ex.find(x=>x.n===r.exercise_title);if(!e)w.ex.push(e={n:r.exercise_title,sets:[]});
 e.sets.push({w:r.weight_kg===''?null:+r.weight_kg,r:+r.reps||0,t:r.set_type})}
 const have=new Set(S.workouts.map(w=>w.id));let n=0;for(const w of map.values())if(!have.has(w.id)){S.workouts.push(w);n++}save();return n}
-function importH(t){let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);for(const f of ['sleep','rhr','hrv','steps','akcal'])if(v[f]!=null&&(D[f]===''||D[f]==null||f==='steps'||f==='akcal'))D[f]=String(v[f]).replace('.',',');n++}
+function importH(t){let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);if(v.per)D.per=true;
+for(const f of ['sleep','rhr','hrv','steps','akcal','resp','spo2','wtemp','daylight'])if(v[f]!=null&&(D[f]===''||D[f]==null||f==='steps'||f==='akcal'))D[f]=String(v[f]).replace('.',',');n++}
 S.vo2=S.vo2||[];for(const x of j.vo2||[])if(/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.v>0&&!S.vo2.some(y=>y.d===x.d))S.vo2.push({d:x.d,v:+x.v});
+for(const g of j.gym||[]){const gs=Date.parse(g.start);if(isNaN(gs))continue;const w=S.workouts.find(x=>Math.abs(x.start-gs)<90*6e4);if(w)w.watch={hr:g.hr,hrmax:g.hrmax,kcal:g.kcal,min:g.min}}
 for(const w of j.weights||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&+w.kg>20&&+w.kg<250){let o=S.weights.find(x=>x.d===w.d);if(!o){o={d:w.d,kg:+w.kg};S.weights.push(o)}else o.kg=+w.kg;if(+w.fat>0)o.fat=+w.fat}
 for(const w of j.workouts||[])if(/^\d{4}-\d\d-\d\d$/.test(w.d)&&SPORTS.includes(w.type))addSport({d:w.d,type:w.type,min:+w.min||0,km:+w.km||0,src:String(w.src||'Apple Health')})}catch(e){}save();return n}
 function importWi(t){let n=0;const rows=csv(t);if(!rows.length)return 0;const ks=Object.keys(rows[0]),K=re=>ks.find(k=>re.test(k));
