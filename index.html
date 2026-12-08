@@ -625,7 +625,10 @@ app.addEventListener('click',e=>{if(view!=='essen'||!HOSTED)return;const b=e.tar
 if(b.id==='offq'){const q=(document.getElementById('fq').value||'').trim();if(q.length<2){offMsg='Erst oben einen Suchbegriff eingeben.';render();return}offSearch(q)}
 else if(b.id==='scan'){if(scanner){scanner.stop().catch(()=>{});scanner=null;return}startScan()}
 else if(b.dataset.off!=null){const it=offRes[+b.dataset.off];S.foods=[it,...S.foods.filter(x=>x[0]!==it[0])];save();pick={f:it,g:it[6]||100,m:it[7]===1?'Getränke':defMeal(),dr:it[7]===1};offRes=null;render()}});
-if(HOSTED&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(HOSTED&&'serviceWorker' in navigator){let reg=null,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>reg=r).catch(()=>{});
+/* Neue Version automatisch laden, sobald sie da ist, aber nicht mitten im Tippen */
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}const go=()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName)){setTimeout(go,3000);return}location.reload()};go()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg)reg.update().catch(()=>{})})}
 
 /* Skincare */
 S.skin=S.skin||{products:[{id:'p1',n:'La Roche-Posay Effaclar Reinigungsgel',step:'Reinigen',am:1,pm:1},{id:'p2',n:'CeraVe Moisturising Lotion',step:'Feuchtigkeit',am:1,pm:1},{id:'p3',n:'e.l.f. Invisi-Stick LSF 50',step:'Sonnenschutz',am:1,pm:0}]};
