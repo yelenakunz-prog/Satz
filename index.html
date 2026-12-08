@@ -204,9 +204,11 @@ return `<h1>Diese Woche</h1><div class="card">${rows}</div>
 <div class="card"><h2>Spagat zuhause</h2><p style="margin-top:0">Direkt nach der Sauna sind die Muskeln warm, das ist der beste Moment. 3 Mal pro Woche, ca. 11 Minuten. Dehnen soll ziehen, nie stechen.</p><div class="mute">${SPAGAT.map(s=>esc(s[0])+' · '+s[1]+' s').join('<br>')}</div><button class="pri" data-rt="1" style="width:100%;margin-top:12px">Routine starten</button></div>`}
 
 /* Training */
-function vTraining(){const A=S.active;if(!A){const nd=nextDay();return `<h1>Training</h1>${doneHTML()}${readyHTML(1)}${deloadHTML()}<button data-empty="1" style="width:100%;margin-bottom:12px">+ Leeres Training starten</button>${splitHTML()}${libHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
+function vTraining(){const A=S.active;if(!A&&edT&&(ORDER.includes(edT)||(S.extraR||[]).includes(edT)))return planEdHTML(edT);if(!A){const nd=nextDay();return `<h1>Training</h1>${doneHTML()}${readyHTML(1)}${deloadHTML()}<button data-empty="1" style="width:100%;margin-bottom:12px">+ Leeres Training starten</button>${splitHTML()}${libHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
 <div class="card"><div class="row" style="margin-bottom:10px">${['Gym','Home'].map(w=>`<button class="chip ${S.where===w?'on':''}" data-where="${w}">${w==='Gym'?'Gym':'Home Gym'}</button>`).join('')}</div><label class="mute">Datum (zum Nachtragen ändern)<input type="date" id="tdate" value="${sel}" max="${today()}"></label></div>
-${ORDER.map(t=>edT===t?planEdHTML(t):`<div class="card"><div class="row sb"><button data-rout="${esc(t)}" style="border:0;padding:0;background:none;min-height:0;text-align:left"><h2 style="margin:0">${esc(t)}${t===nd?' <span class="mute">(dran)</span>':''} <span class="mute" style="font-size:16px">›</span></h2></button><span class="row"><button data-edt="${t}">Bearbeiten</button><button class="${t===nd?'pri':''}" data-start="${t}">Start</button></span></div>${t===nd?adaptHTML(t):''}${(()=>{const v=sorted().filter(w=>w.title===t).slice(0,10).reverse().map(vol);return v.length>1?`<div style="margin-top:8px"><div class="row sb"><span class="mute" style="font-size:13px">Volumen letzte ${v.length}×</span><strong style="font-size:13px">${fmtN(v.at(-1))} kg</strong></div>${spark(v)}</div>`:''})()}<div class="mute" style="margin-top:6px">${P()[t].map(p=>esc(S.where==='Home'&&HOME[p[0]]?HOME[p[0]]:p[0])+' '+p[1]+'×'+p[2]+'-'+p[3]).join('<br>')}</div></div>`).join('')}
+<div class="row sb" style="margin:18px 0 6px"><h2 style="margin:0">Routinen</h2><button data-rnew="1" style="min-height:36px">+ Neue Routine</button></div>
+${[...ORDER,...(S.extraR||[]).filter(t=>!ORDER.includes(t))].map(t=>`<div class="card"><div class="row sb" style="flex-wrap:nowrap"><button data-rout="${esc(t)}" style="border:0;padding:0;background:none;min-height:0;text-align:left"><h2 style="margin:0">${esc(t)}${t===nd?' <span class="mute">(dran)</span>':''} <span class="mute" style="font-size:16px">›</span></h2></button><span class="row" style="flex-wrap:nowrap"><button class="${t===nd?'pri':''}" data-start="${esc(t)}">Start</button><button data-rmenu="${esc(t)}" aria-label="Optionen für ${esc(t)}" style="width:44px;padding:0;font-size:20px;border:0">⋯</button></span></div>${!ORDER.includes(t)?'<div class="mute" style="font-size:12px">Nicht im Rhythmus, startest du von Hand</div>':''}
+${rMenu===t?`<div class="exmenu"><button data-rshare="${esc(t)}">⇪ Routine teilen</button><button data-rdup="${esc(t)}">⧉ Routine duplizieren</button><button data-edt="${esc(t)}">✎ Routine bearbeiten</button><button data-rren="${esc(t)}">Aa Umbenennen</button><button data-rdel="${esc(t)}" style="color:var(--acc)">× Routine löschen</button></div>`:''}${t===nd?adaptHTML(t):''}${(()=>{const v=sorted().filter(w=>w.title===t).slice(0,10).reverse().map(vol);return v.length>1?`<div style="margin-top:8px"><div class="row sb"><span class="mute" style="font-size:13px">Volumen letzte ${v.length}×</span><strong style="font-size:13px">${fmtN(v.at(-1))} kg</strong></div>${spark(v)}</div>`:''})()}<div class="mute" style="margin-top:6px">${(P()[t]||[]).map(p=>esc(S.where==='Home'&&HOME[p[0]]?HOME[p[0]]:p[0])+' '+p[1]+'×'+p[2]+'-'+p[3]).join('<br>')||'Noch keine Übungen. ⋯ → Routine bearbeiten.'}</div></div>`).join('')}
 ${skillsHTML()}${skiHTML()}${sportHTML()}
 <h2 style="margin-top:22px">${wAll?'Alle Trainings':'Letzte Einheiten'}</h2>${sorted().slice(0,wAll?400:8).map(w=>`<div class="card"><div class="row sb"><strong>${esc(w.title)}</strong><span class="mute">${fmtD(w.start)}, ${Math.round((w.end-w.start)/6e4)} Min. · ${fmtN(vol(w))} kg Volumen</span></div>${w.watch?`<div style="margin:4px 0;color:var(--acc);font-weight:600">♥ ${w.watch.hr??'–'} Ø · ${w.watch.hrmax??'–'} max · ${w.watch.kcal??'–'} kcal</div>`:''}<div class="mute">${w.ex.map(e=>esc(e.n)).join(', ')}</div>${w.note?`<div style="margin-top:4px">📝 ${esc(w.note)}</div>`:''}<div class="row" style="margin-top:8px"><button data-wedit="${esc(w.id)}" style="min-height:34px">Bearbeiten</button><button data-wrep="${esc(w.id)}" style="min-height:34px">Wiederholen</button><button data-wshare="${esc(w.id)}" style="min-height:34px">Teilen</button></div></div>`).join('')||'<p class="mute">Noch nichts. Importiere deine Hevy-Daten unter Daten.</p>'}${S.workouts.length>8?`<button data-wall="1" style="width:100%">${wAll?'Weniger anzeigen':'Alle '+S.workouts.length+' Trainings anzeigen'}</button>`:''}`}
 const nw=x=>x.t!=='warmup',dn=A.ex.flatMap(e=>e.sets.filter(x=>x.d&&nw(x))),wvol=dn.reduce((a,x)=>a+(num(x.w)||0)*(+x.r||0),0),rpeC=!!S.settings.rpeCol;
@@ -230,7 +232,7 @@ ${addO?`<div class="card"><div class="row" style="flex-wrap:nowrap"><input id="n
 <div class="row"><button id="cancel" style="flex:1;color:var(--acc)">Training verwerfen</button><span id="cq"></span></div>`}
 
 /* Teilen-Bild, Training-Zusammenfassung, Übung tauschen, Jahresrückblick, Einkaufsliste */
-let lastDone=null,swI=null,yrOff=0,rF='alle',exMenu=null,addO=false;const noteO=new Set();
+let lastDone=null,swI=null,yrOff=0,rF='alle',exMenu=null,addO=false,rMenu=null;const noteO=new Set();
 let swX=null,swEl=null;app.addEventListener('touchstart',e=>{const r=e.target.closest('.swr');document.querySelectorAll('.swr.open').forEach(x=>{if(x!==r)x.classList.remove('open')});if(!r||e.target.closest('input'))return;swEl=r;swX=e.touches[0].clientX},{passive:true});
 app.addEventListener('touchmove',e=>{if(!swEl||swX==null)return;const dx=e.touches[0].clientX-swX;if(dx<-45){swEl.classList.add('open');swX=null}else if(dx>30){swEl.classList.remove('open');swX=null}},{passive:true});
 app.addEventListener('touchend',()=>{swX=null;swEl=null},{passive:true});
@@ -464,7 +466,7 @@ function cleanBackup(d){if(!isObj(d)||d.v!==1)return null;let skip=0;const c={v:
 arr('workouts',w=>isObj(w)&&w.id!=null&&fin(w.start)&&Array.isArray(w.ex)&&w.ex.every(e=>isObj(e)&&typeof e.n==='string'&&Array.isArray(e.sets)));
 arr('weights',w=>isObj(w)&&isDate(w.d)&&fin(w.kg)&&+w.kg>20&&+w.kg<400);
 arr('recipes',r=>isObj(r)&&r.id!=null&&typeof r.n==='string');arr('sport',x=>isObj(x)&&isDate(x.d));arr('meas',x=>isObj(x)&&isDate(x.d));arr('vo2',x=>isObj(x)&&isDate(x.d)&&fin(x.v));
-arr('supps',x=>isObj(x)&&x.id!=null&&typeof x.n==='string');arr('foods',f=>Array.isArray(f)&&typeof f[0]==='string'&&fin(f[1]));arr('habits',h=>isObj(h)&&typeof h.name==='string');arr('tpl',t=>isObj(t)&&Array.isArray(t.items));arr('recent',n=>typeof n==='string');arr('fav',n=>typeof n==='string');
+arr('extraR',n=>typeof n==='string');arr('supps',x=>isObj(x)&&x.id!=null&&typeof x.n==='string');arr('foods',f=>Array.isArray(f)&&typeof f[0]==='string'&&fin(f[1]));arr('habits',h=>isObj(h)&&typeof h.name==='string');arr('tpl',t=>isObj(t)&&Array.isArray(t.items));arr('recent',n=>typeof n==='string');arr('fav',n=>typeof n==='string');
 arr('fotos',f=>isObj(f)&&f.id!=null&&isDate(f.d)&&typeof f.data==='string'&&f.data.startsWith('data:image/'));
 if(d.days!=null){if(!isObj(d.days))skip++;else{c.days={};for(const [k,v] of Object.entries(d.days)){if(!isDate(k)||!isObj(v)){skip++;continue}const D={...v};for(const f of ['food','drinks'])if(D[f]!=null){if(!Array.isArray(D[f])){delete D[f];skip++}else D[f]=D[f].filter(e=>{const g=isObj(e)&&(f==='drinks'||fin(e.kcal));if(!g)skip++;return g})}if(D.tags!=null&&!Array.isArray(D.tags))delete D.tags;c.days[k]=D}}}
 for(const k of ['settings','nut','plan','skills','skin','setup','exNotes','restEx','past','shop','offc','recDraft'])if(isObj(d[k]))c[k]=d[k];else if(d[k]!=null)skip++;
@@ -654,6 +656,7 @@ ${k==='own'?`<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id=
 <div class="row" style="margin-top:8px">${Object.keys(SPL[k].rhy).map(x=>`<button class="chip ${r===x?'on':''}" data-rhy="${x}">${RHYL2[x]}</button>`).join('')}</div>
 <p class="mute" style="margin:8px 0 0">${rhy().join(', ')}. Übungen pro Tag passt du unten mit „Bearbeiten“ an. Deine Trainings und Rekorde bleiben beim Wechseln erhalten.</p></details>`}
 function rhyKey(){const k=splitKey(),R=SPL[k].rhy;return R[S.settings.rhy]!==undefined?S.settings.rhy:Object.keys(R)[0]}
+function routName(v,self){const n=String(v||'').trim().replace(/\s+/g,' ').slice(0,30);if(!n)return null;if(n==='Ruhetag'||((S.plan[n]||ORDER.includes(n))&&n!==self)){toast('Diesen Namen gibt es schon.');return null}return n}
 function tGroups(t){return [...new Set((P()[t]||[]).map(p=>musOf(p[0])[0]).filter(Boolean))]}
 /* Eigenes Kalorienziel */
 function ownHTML(){const o=S.nut.own;return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="ownon" style="width:auto" ${o?'checked':''}> Eigenes Ziel festlegen</label>
@@ -1146,19 +1149,20 @@ app.addEventListener('change',e=>{const t=e.target;if(t.id!=='fgpx'||!t.files[0]
 
 /* Plan bearbeiten */
 let edT=null;
-function planEdHTML(t){const L=P()[t],names=[...new Set([...Object.values(P()).flat().map(p=>p[0]),...S.workouts.flatMap(w=>w.ex.map(e=>e.n))])].sort();
-return `<div class="card"><div class="row sb"><h2 style="margin:0">${t} bearbeiten</h2><button class="pri" data-edt="">Fertig</button></div>
-<div class="mute" style="margin:6px 0">Sätze · Wdh. von · bis</div>
+function planEdHTML(t){const L=P()[t]||(S.plan[t]=[]),names=allExNames();
+return `<div class="wbar" style="grid-template-columns:auto 1fr auto"><button data-edt="" aria-label="Zurück" style="min-height:40px;padding:0 14px">←</button><strong style="text-align:center">Routine bearbeiten</strong><button class="pri" data-edt="" style="min-height:40px;padding:0 16px">Fertig</button></div>
+<h1 style="margin:6px 0 4px">${esc(t)}</h1><p class="mute" style="margin:0 0 12px">${L.length} ${L.length===1?'Übung':'Übungen'} · Änderungen werden sofort gespeichert</p>
+<div class="card">
 ${L.map((p,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row sb"><strong>${esc(p[0])}</strong><span class="row"><button data-pm="${i}|-1" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-pm="${i}|1" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button><button data-pd="${i}" aria-label="Entfernen">×</button></span></div>
-<div class="trio" style="margin-top:6px">${[1,2,3].map(k=>`<input inputmode="numeric" data-pe="${i}|${k}" value="${p[k]}" aria-label="${['','Sätze','Wdh. von','Wdh. bis'][k]}">`).join('')}</div></div>`).join('')}
-<div class="row" style="margin-top:8px"><input id="pnew" list="pnames" placeholder="Übung hinzufügen" style="flex:1"><button id="padd">+</button></div><datalist id="pnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-<button data-preset="${t}" style="margin-top:10px">Auf Standard zurücksetzen</button></div>`}
+<div class="trio" style="margin-top:6px">${[1,2,3].map(k=>`<label class="mute" style="font-size:12px">${['','Sätze','Wdh. von','Wdh. bis'][k]}<input inputmode="numeric" data-pe="${i}|${k}" value="${p[k]}"></label>`).join('')}</div></div>`).join('')}
+<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="pnew" list="pnames" placeholder="Übung suchen oder eintippen" style="flex:1" autocomplete="off"><button class="pri" id="padd">+ Übung</button></div><datalist id="pnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+${PLAN0[t]||PLANX[t]?`<button data-preset="${esc(t)}" style="margin-top:10px">Auf Standard zurücksetzen</button>`:''}</div>${(S.extraR||[]).includes(t)||(splitKey()==='own'&&ORDER.includes(t))?`<button data-rren="${esc(t)}" style="width:100%">Umbenennen</button>`:''}`}
 app.addEventListener('click',e=>{if(view!=='training')return;const b=e.target.closest('button');if(!b)return;
-if(b.dataset.edt!=null){edT=b.dataset.edt||null}
+if(b.dataset.edt!=null){edT=b.dataset.edt||null;rMenu=null;setTimeout(()=>scrollTo(0,0),0)}
 else if(b.dataset.pm){const [i,d]=b.dataset.pm.split('|').map(Number),L=P()[edT];[L[i],L[i+d]]=[L[i+d],L[i]]}
 else if(b.dataset.pd){P()[edT].splice(+b.dataset.pd,1)}
-else if(b.id==='padd'){const v=document.getElementById('pnew').value.trim();if(!v)return;P()[edT].push([v,3,8,12,/dumbbell|kurzhantel/i.test(v)?1:2.5])}
-else if(b.dataset.preset){if(b.textContent!=='Sicher?'){b.textContent='Sicher?';return}P()[b.dataset.preset]=JSON.parse(JSON.stringify(PLAN0[b.dataset.preset]))}
+else if(b.id==='padd'){const v0=document.getElementById('pnew').value.trim().slice(0,60);if(!v0)return;const v=allExNames().find(n=>n.toLowerCase()===v0.toLowerCase())||v0;P()[edT].push([v,3,8,12,/dumbbell|kurzhantel/i.test(v)?1:2.5])}
+else if(b.dataset.preset){if(b.textContent!=='Sicher?'){b.textContent='Sicher?';return}const D0=PLAN0[b.dataset.preset]||PLANX[b.dataset.preset];if(D0)P()[b.dataset.preset]=JSON.parse(JSON.stringify(D0))}
 else return;save();render()});
 app.addEventListener('change',e=>{const t=e.target;if(view!=='training'||!t.dataset.pe)return;const [i,k]=t.dataset.pe.split('|').map(Number),v=Math.round(+t.value);if(v>0&&v<100){P()[edT][i][k]=v;if(k===2&&P()[edT][i][3]<v)P()[edT][i][3]=v;save()}render()});
 
@@ -1334,7 +1338,7 @@ S.sport=S.sport||[];for(const x of d.sport||[])if(!S.sport.some(y=>y.id===x.id))
 for(const [n,v] of Object.entries(d.skills||{})){S.skills=S.skills||{};const c=S.skills[n];if(!c)S.skills[n]=v;else{c.lvl=Math.max(c.lvl,v.lvl);c.log=[...new Set([...c.log,...v.log])]}}
 S.meas=S.meas||[];for(const m of d.meas||[])if(!S.meas.some(x=>x.d===m.d))S.meas.push(m);
 S.recipes=S.recipes||[];for(const r of d.recipes||[])if(!S.recipes.some(x=>x.id===r.id))S.recipes.push(r);
-for(const key of ['plan','nut','skin','where','vo2','week'])if(S[key]==null&&d[key]!=null)S[key]=d[key]}
+for(const key of ['plan','nut','skin','where','vo2','week'])if(S[key]==null&&d[key]!=null)S[key]=d[key];for(const n of d.extraR||[]){if(!(S.extraR||[]).includes(n))S.extraR=[...(S.extraR||[]),n];if(!S.plan[n]&&d.plan&&d.plan[n])S.plan[n]=d.plan[n]}}
 function importH(t){snap();let n=0;try{const j=JSON.parse(t);for(const [k,v] of Object.entries(j.days||{})){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const D=day(k);if(v.per)D.per=true;
 for(const f of ['sleep','rhr','hrv','steps','akcal','resp','spo2','wtemp','daylight','bkcal','exmin','stand','whr','deep','rem','core','awake'])if(v[f]!=null&&(D[f]===''||D[f]==null||['steps','akcal','bkcal','exmin','stand'].includes(f)))D[f]=String(v[f]).replace('.',',');n++}
 S.vo2=S.vo2||[];for(const x of j.vo2||[])if(/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.v>0&&!S.vo2.some(y=>y.d===x.d))S.vo2.push({d:x.d,v:+x.v});
@@ -1441,6 +1445,12 @@ else if(b.dataset.yr)yrOff=Math.min(0,yrOff+ +b.dataset.yr);
 else if(b.dataset.yshare){const y=+b.dataset.yshare,ws=sorted().filter(w=>dk(new Date(w.start)).startsWith(String(y))).reverse();if(ws.length)shareImg('Mein Jahr '+y,'Training, Essen und Erholung',yearData(y,ws).rows.slice(0,10),'Jede Wiederholung zählt.');return}
 else if(b.dataset.empty){if(S.active)return;S.active={title:'Freies Training',where:S.where,date:sel<=today()?sel:today(),start:Date.now(),ex:[]};addO=true}
 else if(b.dataset.rout){openRt(b.dataset.rout);return}
+else if(b.dataset.rmenu){const t=b.dataset.rmenu;rMenu=rMenu===t?null:t}
+else if(b.dataset.rnew){const n=routName(prompt('Name der neuen Routine, z. B. Arme oder Home kurz','')); if(!n)return;S.extraR=[...(S.extraR||[]),n];S.plan[n]=[];edT=n;rMenu=null;setTimeout(()=>scrollTo(0,0),0)}
+else if(b.dataset.rdup){const t=b.dataset.rdup,n=routName(t+' (Kopie)');if(!n)return;S.extraR=[...(S.extraR||[]),n];S.plan[n]=JSON.parse(JSON.stringify(P()[t]||[]));rMenu=null;toast('Kopie erstellt: '+n)}
+else if(b.dataset.rshare){const t=b.dataset.rshare,txt=t+'\n'+(P()[t]||[]).map(p=>'• '+p[0]+': '+p[1]+' × '+p[2]+'-'+p[3]+' Wdh.').join('\n')+'\n\nErstellt mit Satz';rMenu=null;(navigator.share?navigator.share({text:txt}):Promise.reject()).catch(err=>{if(err&&err.name==='AbortError')return;navigator.clipboard.writeText(txt).then(()=>toast('Routine kopiert'))});return}
+else if(b.dataset.rren){const t=b.dataset.rren,own=splitKey()==='own'&&ORDER.includes(t);if(ORDER.includes(t)&&!own){toast('Push, Pull, Legs und die anderen fertigen Splits haben feste Namen. Dupliziere die Routine oder wähle bei „Dein Plan“ Eigener Plan.');return}const n=routName(prompt('Neuer Name',t),t);if(!n||n===t)return;S.plan[n]=S.plan[t];delete S.plan[t];if(own)S.settings.cdays=S.settings.cdays.map(x=>x===t?n:x);else S.extraR=S.extraR.map(x=>x===t?n:x);S.workouts.forEach(w=>{if(w.title===t)w.title=n});if(S.active&&S.active.title===t)S.active.title=n;if(edT===t)edT=n;setOrder();rMenu=null;toast('Umbenannt in '+n)}
+else if(b.dataset.rdel){const t=b.dataset.rdel;if(ORDER.includes(t)){toast('Diese Routine gehört zu deinem Rhythmus. Ändere zuerst bei „Dein Plan“ den Split.');return}if(b.textContent!=='Wirklich löschen?'){b.textContent='Wirklich löschen?';return}S.extraR=(S.extraR||[]).filter(x=>x!==t);delete S.plan[t];rMenu=null;toast('Routine gelöscht. Deine Trainings bleiben im Verlauf.')}
 else if(b.dataset.exm!=null){const i=+b.dataset.exm;exMenu=exMenu===i?null:i}
 else if(b.dataset.restc!=null){const e2=A.ex[+b.dataset.restc],R=[60,90,120,180,0],cur=S.restEx[e2.n]??S.settings.rest,k=R.indexOf(cur);S.restEx[e2.n]=R[(k+1)%R.length]}
 else if(b.dataset.noteo!=null){const i=+b.dataset.noteo;noteO.has(i)?noteO.delete(i):noteO.add(i)}
