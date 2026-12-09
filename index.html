@@ -211,7 +211,7 @@ return `<h1>Diese Woche</h1><div class="card"><div class="wlg">${[['var(--acc)',
 ${(S.settings.hide||[]).includes('sauna')?'':`<div class="card"><h2>Sauna</h2><p style="margin-top:0">Nach dem Training oder am Ruhetag abends. 2 bis 3 Gänge à 8 bis 15 Min., dazwischen abkühlen und trinken.</p><button class="pri" data-sa="1" style="width:100%">Sauna-Timer starten</button></div>`}`}
 
 /* Training */
-function vTraining(){const A=S.active;if(!A&&edT&&(ORDER.includes(edT)||(S.extraR||[]).includes(edT)))return planEdHTML(edT);if(!A){const nd=nextDay(),tt=ttab(),TH='<h1>Training</h1>';if(tSet)return tSetHTML();if(tt==='sport')return TH+doneHTML()+tTabsHTML()+sport2HTML()+sportHTML()+skiHTML();if(tt!=='kraft')return `${TH}${doneHTML()}${tTabsHTML()}${tt==='skills'?skillsHTML():dehnHTML()}<p class="mute" style="text-align:center;font-size:13px;margin-top:20px">Brauchst du das nicht? In den Einstellungen kannst du ${tt==='skills'?'Skills':'Dehnroutinen'} ausblenden.</p>`;return `${TH}${doneHTML()}${tTabsHTML()}${hevyBanner()}${readyHTML(1)}${deloadHTML()}<button data-empty="1" style="width:100%;margin-bottom:12px">+ Leeres Training starten</button>${libHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
+function vTraining(){const A=S.active;if(!A&&edT&&(ORDER.includes(edT)||(S.extraR||[]).includes(edT)))return planEdHTML(edT);if(!A){const nd=nextDay(),tt=ttab(),TH='<h1>Training</h1>';if(tSet)return tSetHTML();if(tt==='sport')return TH+doneHTML()+tTabsHTML()+sport2HTML()+sportHTML()+(mySports().some(x=>x==='Ski'||x==='Snowboard')||(S.sport||[]).some(x=>x.type==='Ski')?skiHTML():'');if(tt!=='kraft')return `${TH}${doneHTML()}${tTabsHTML()}${tt==='skills'?skillsHTML():dehnHTML()}<p class="mute" style="text-align:center;font-size:13px;margin-top:20px">Brauchst du das nicht? In den Einstellungen kannst du ${tt==='skills'?'Skills':'Dehnroutinen'} ausblenden.</p>`;return `${TH}${doneHTML()}${tTabsHTML()}${hevyBanner()}${readyHTML(1)}${deloadHTML()}<button data-empty="1" style="width:100%;margin-bottom:12px">+ Leeres Training starten</button>${libHTML()}<p class="mute">Pro Übung 2 bis 3 harte Sätze, 1 bis 2 Wdh. vor dem Versagen.</p>
 <div class="card">${bothPlaces()?`<div class="row" style="margin-bottom:10px">${['Gym','Home'].map(w=>`<button class="chip ${S.where===w?'on':''}" data-where="${w}">${w==='Gym'?'Fitnesscenter':'Zuhause'}</button>`).join('')}</div>`:''}<details ${sel!==today()?'open':''}><summary class="mute" style="font-size:14px">📅 Training nachtragen${sel!==today()?': '+fmtD(kd(sel)):''}</summary><label class="mute" style="display:block;margin-top:6px">Für welchen Tag?<input type="date" id="tdate" value="${sel}" max="${today()}"></label></details></div>
 <div class="row sb" style="margin:18px 0 6px"><h2 style="margin:0">Routinen</h2><button data-rnew="1" style="min-height:36px">+ Neue Routine</button></div><button data-goset="training" style="border:0;padding:0;min-height:30px;background:none;color:var(--acc);font-size:14px">${esc(SPL[splitKey()].l)} · ${esc(RHYL2[rhyKey()]||'')} · Plan ändern ›</button>
 ${[...ORDER,...(S.extraR||[]).filter(t=>!ORDER.includes(t))].map(t=>`<div class="card"><div class="row sb" style="flex-wrap:nowrap"><button data-rout="${esc(t)}" style="border:0;padding:0;background:none;min-height:0;text-align:left"><h2 style="margin:0">${esc(t)}${t===nd?' <span class="mute">(dran)</span>':''} <span class="mute" style="font-size:16px">›</span></h2></button><span class="row" style="flex-wrap:nowrap"><button class="${t===nd?'pri':''}" data-start="${esc(t)}">Start</button><button data-rmenu="${esc(t)}" aria-label="Optionen für ${esc(t)}" style="width:44px;padding:0;font-size:20px;border:0">⋯</button></span></div>${!ORDER.includes(t)?'<div class="mute" style="font-size:12px">Nicht im Rhythmus, startest du von Hand</div>':''}
@@ -332,8 +332,9 @@ ${L.length?`<div class="row" style="margin-top:10px"><button class="pri" data-sh
 app.addEventListener('change',e=>{if(e.target.id!=='estf')return;const f=e.target.files&&e.target.files[0];if(!f)return;(async()=>{try{const bm=await createImageBitmap(f),sc=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(estPhoto)URL.revokeObjectURL(estPhoto.url);estPhoto={blob,file:new File([blob],'essen.jpg',{type:'image/jpeg'}),url:URL.createObjectURL(blob)};estMsg=''}catch(err){estMsg='Foto konnte nicht geladen werden.'}render()})()});
 app.addEventListener('click',e=>{if(S.onb)return;const b=e.target.closest('button');if(!b)return;e.stopImmediatePropagation();suRead();const o=S.setup;
 if(b.dataset.sueq){o.eq=o.eq||{gym:true,home:null};eqSet(o.eq,b.dataset.sueq);render();return}
+if(b.dataset.suspt){const a=new Set(o.spt||[]);a.has(b.dataset.suspt)?a.delete(b.dataset.suspt):a.add(b.dataset.suspt);o.spt=[...a];render();return}
 if(b.dataset.su){const [k,v]=b.dataset.su.split('|');o[k]=v;render();return}
-if(b.id==='su_go'){const n=x=>+String(x).replace(',','.');if(!S.settings.split){S.settings.split='fb';S.settings.rhy='fb3';setOrder()}S.nut.sex=o.sex;S.nut.goal=o.goal;if(n(o.age)>0)S.nut.age=n(o.age);if(n(o.cm)>0)S.nut.cm=n(o.cm);if(n(o.kg)>20)S.weights.push({d:today(),kg:n(o.kg)});S.eq=o.eq||{gym:true,home:null};setHome();for(const [k,v] of Object.entries(o.ar||{}))areaSet(k,!!v);if(o.sex==='m')S.settings.hide=[...new Set([...(S.settings.hide||[]),'cycle'])];o.step=2;save();render();scrollTo(0,0);return}
+if(b.id==='su_go'){const n=x=>+String(x).replace(',','.');if(!S.settings.split){S.settings.split='fb';S.settings.rhy='fb3';setOrder()}S.nut.sex=o.sex;S.nut.goal=o.goal;if(n(o.age)>0)S.nut.age=n(o.age);if(n(o.cm)>0)S.nut.cm=n(o.cm);if(n(o.kg)>20)S.weights.push({d:today(),kg:n(o.kg)});S.eq=o.eq||{gym:true,home:null};setHome();for(const [k,v] of Object.entries(o.ar||{}))areaSet(k,!!v);if(Array.isArray(o.spt)){S.settings.sports=o.spt.slice();areaSet('sport',o.spt.length>0)}if(o.sex==='m')S.settings.hide=[...new Set([...(S.settings.hide||[]),'cycle'])];o.step=2;save();render();scrollTo(0,0);return}
 if(b.dataset.surhy){S.settings.rhy=b.dataset.surhy;save();render();return}
 if(b.dataset.susplit){S.settings.split=b.dataset.susplit;delete S.settings.rhy;setOrder();save();render();return}
 if(b.id==='su_back'){o.step=1;render();return}
@@ -507,7 +508,8 @@ return `<h1>Willkommen bei Satz</h1><p class="mute">Ein paar Angaben, dann passt
 <div class="trio"><label>Alter<input id="su_age" inputmode="numeric" value="${esc(o.age)}"></label><label>Grösse cm<input id="su_cm" inputmode="numeric" value="${esc(o.cm)}"></label><label>Gewicht kg<input id="su_kg" inputmode="decimal" value="${esc(o.kg)}"></label></div>
 <div><div class="mute">Ziel</div><div class="row">${Object.entries(GOALS).map(([k,v])=>`<button class="chip ${o.goal===k?'on':''}" data-su="goal|${k}">${v[0]}</button>`).join('')}</div></div>
 <div>${eqHTML(o.eq||(o.eq={gym:true,home:null}),'sueq')}</div>
-<div><div class="mute">Was willst du nutzen? <span style="font-size:12px">(später änderbar)</span></div>${(()=>{o.ar=o.ar||{essen:1,supp:0,skills:0,dehnen:1,sport:1,skin:0,sauna:0,cycle:1};return AREAS.filter(a=>a[0]!=='cycle'||o.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="checkbox" data-suar="${a[0]}" style="width:auto" ${o.ar[a[0]]?'checked':''}> ${a[1]} ${a[2]}</label>`).join('')})()}</div><input type="checkbox" id="su_skin" hidden ${o.skin?'checked':''}>
+<div><div class="mute">Was willst du nutzen? <span style="font-size:12px">(später änderbar)</span></div>${(()=>{o.ar=o.ar||{essen:1,supp:0,skills:0,dehnen:1,sport:1,skin:0,sauna:0,cycle:1};return AREAS.filter(a=>a[0]!=='sport'&&(a[0]!=='cycle'||o.sex!=='m')).map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="checkbox" data-suar="${a[0]}" style="width:auto" ${o.ar[a[0]]?'checked':''}> ${a[1]} ${a[2]}</label>`).join('')})()}</div><input type="checkbox" id="su_skin" hidden ${o.skin?'checked':''}>
+<div><div class="mute">Welche Sportarten machst du sonst noch? <span style="font-size:12px">(mehrere möglich)</span></div>${sportPickHTML(o.spt||(o.spt=[]),'suspt')}</div>
 <button class="pri" id="su_go">Los geht's</button></div>
 <div class="card"><h2>Schon ein Backup?</h2><p class="mute" style="margin-top:0">Du ziehst auf ein neues Handy um? Lade hier deine Backup-Datei.</p><input type="file" id="bkf2" accept=".json,application/json"></div>`}
 function vSetup2(){return `<h1>Fast fertig</h1>
@@ -975,6 +977,7 @@ EINSTELLUNG: bereich_an = sport   (oder bereich_aus; Bereiche: essen, supplement
 EINSTELLUNG: wiegen = Sa   (Wochentage, z. B. Di, Fr)
 EINSTELLUNG: sauna = Sa, So   (oder automatisch)
 EINSTELLUNG: laufplan = start
+EINSTELLUNG: sportarten = Laufen, Velo, Schwimmen   (Auswahl: Laufen, Velo, Schwimmen, Wandern, Ski, Snowboard, Langlauf, Klettern, Yoga, Fussball, Tennis)
 EINSTELLUNG: plan = Routine A, Routine B   (Reihenfolge der Trainingstage; die Routinen müssen existieren oder in derselben Antwort mit ROUTINE erstellt werden)
 EINSTELLUNG: rhythmus = Ruhetag nach dem ganzen Plan | Ruhetag nach jedem Training
 Ändere nur, was gewünscht ist. Keine Diagnosen, keine extremen Defizite (höchstens ca. 1 % des Körpergewichts pro Woche).
@@ -1101,7 +1104,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='59';
+const APPV='60';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -1140,7 +1143,8 @@ ${L.map(c=>{const me={n:myName()+' (du)',v:chVal(c),me:1},all=[me,...Object.valu
 <details style="margin-top:10px"><summary class="mute">Link von jemandem einfügen</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="chin" placeholder="Link oder Code"><button data-chin="1">OK</button></div></details></div>`}
 setTimeout(()=>{const h=location.hash;if(h.startsWith('#c=')){try{history.replaceState(null,'',location.pathname)}catch(e){}}
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.appshare){appShare();return}if(d.pf){S.nut.pf=+d.pf;save();render();return}if(d.navoff){const k=d.navoff,o=new Set(S.settings.navOff||[]);o.has(k)?o.delete(k):o.add(k);S.settings.navOff=[...o];save();render();return}
+if(d.appshare){appShare();return}if(d.spsel){const cur=Array.isArray(S.settings.sports)&&S.settings.sports.length?S.settings.sports:SPORTS.filter(x=>x!=='Andere'),a=new Set(cur);a.has(d.spsel)?a.delete(d.spsel):a.add(d.spsel);S.settings.sports=[...a];if(!a.size)areaSet('sport',false);save();render();return}
+if(d.pf){S.nut.pf=+d.pf;save();render();return}if(d.navoff){const k=d.navoff,o=new Set(S.settings.navOff||[]);o.has(k)?o.delete(k):o.add(k);S.settings.navOff=[...o];save();render();return}
 if(d.wday!=null){const v=+d.wday,a=new Set(wDays());a.has(v)?a.delete(v):a.add(v);S.settings.wDays=[...a];save();render();return}
 if(d.rday!=null){const v=+d.rday,a=new Set(S.settings.runDays||[1,3,6]);a.has(v)?a.delete(v):a.add(v);S.settings.runDays=[...a];save();render();return}
 if(d.sday!=null){if(d.sday==='auto')S.settings.sauDays=null;else{const v=+d.sday,a=new Set(sauDays()||[]);a.has(v)?a.delete(v):a.add(v);S.settings.sauDays=[...a]}save();render();return}
@@ -1185,6 +1189,8 @@ return `<div class="mute" style="font-size:14px">⚖️ Wiegen</div>${chips('wda
 
 /* Sport: mehr Sportarten, Wochenziel, Rekorde, Laufplan */
 const SPI={Laufen:'🏃',Velo:'🚴',Schwimmen:'🏊',Wandern:'🥾',Ski:'⛷️',Snowboard:'🏂',Langlauf:'🎿',Klettern:'🧗',Yoga:'🧘',Fussball:'⚽',Tennis:'🎾',Andere:'✨'};
+const mySports=()=>{const L=Array.isArray(S.settings.sports)&&S.settings.sports.length?S.settings.sports.filter(x=>SPORTS.includes(x)):SPORTS.slice();if(!L.includes('Andere'))L.push('Andere');return L};
+function sportPickHTML(sel,attr){return `<div class="row" style="gap:6px;margin-top:6px">${SPORTS.filter(t=>t!=='Andere').map(t=>`<button class="chip ${sel.includes(t)?'on':''}" data-${attr}="${t}">${SPI[t]||''} ${t}</button>`).join('')}</div>`}
 const spDist=t=>!['Klettern','Yoga','Fussball','Tennis','Andere'].includes(t);
 const spPace=x=>!x.km||!x.min?'':x.type==='Laufen'||x.type==='Wandern'?(()=>{const p=x.min/x.km,m=Math.floor(p),s=Math.round((p-m)*60);return m+':'+String(s===60?59:s).padStart(2,'0')+' /km'})():x.type==='Schwimmen'?(()=>{const p=x.min/(x.km*10),m=Math.floor(p),s=Math.round((p-m)*60);return m+':'+String(s===60?59:s).padStart(2,'0')+' /100 m'})():fmtW(Math.round(x.km/(x.min/60)*10)/10)+' km/h';
 const mmss=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
@@ -1218,7 +1224,7 @@ function sport2HTML(){const L=spWeek(0),min=L.reduce((a,b)=>a+(+b.min||0),0),g=+
 return `<div class="card"><div class="row sb"><h2 style="margin:0">Diese Woche</h2><button data-spgoal="1" style="border:0;min-height:32px;padding:0 6px;color:var(--acc);background:none">Ziel ${g} Min. ›</button></div>
 <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span style="font-size:34px;font-weight:800">${min}</span><span class="mute">von ${g} Min.${min>=g?' ✓':''}</span></div><div style="height:8px;border-radius:4px;background:var(--line)"><div style="height:100%;width:${Math.min(100,min/g*100)}%;background:${min>=g?'var(--ok)':'var(--acc)'};border-radius:4px"></div></div>
 ${Object.keys(by).length?`<div class="row" style="margin-top:8px;gap:6px">${Object.entries(by).map(([t,v])=>`<span class="chip">${SPI[t]||'✨'} ${v.n}× ${t}${v.km?' · '+fmtW(Math.round(v.km*10)/10)+' km':''}</span>`).join('')}</div>`:''}${spChart()}<p class="mute" style="font-size:12px;margin:0">Minuten der letzten 8 Wochen, Strich = dein Wochenziel</p></div>
-${runCardHTML()}
+${mySports().includes('Laufen')||S.run?runCardHTML():''}
 ${rec.length?`<div class="card"><h2>🏆 Rekorde Laufen</h2><div class="lst">${rec.map(r=>`<div><span>${r[0]} <span class="mute" style="font-size:12px">${fmtD(kd(r[2]))}</span></span><strong class="num">${esc(r[1])}</strong></div>`).join('')}</div></div>`:''}`}
 
 /* GPS-Strecken: aus Apple Health (workout-routes) oder GPX, gespeichert in eigener IndexedDB */
@@ -1270,6 +1276,7 @@ if(k==='ziel'){const g={abnehmen:'cut',cut:'cut',recomp:'recomp',halten:'keep',k
 else if(k==='tempo'){if(/auto/i.test(v))c={l:'Tempo: automatisch',f:()=>{S.nut.rate=null}};else if(n>0&&n<=1.5)c={l:'Tempo: '+fmtW(n)+' kg pro Woche',f:()=>{const g=S.nut.goal,R=RATES[g];S.nut.rate=R?R.reduce((a,b)=>Math.abs(b[0]-n)<Math.abs(a[0]-n)?b:a)[0]:null}}}
 else if(k==='zielgewicht'&&n>25&&n<300)c={l:'Zielgewicht: '+fmtW(n)+' kg',f:()=>{S.nut.tgt=n}};
 else if(k==='kalorien'&&n>=1000&&n<=6000)c={l:'Eigenes Kalorienziel: '+fmtN(n)+' kcal',f:()=>{S.nut.own={...(S.nut.own||{}),kcal:Math.round(n)}}};
+else if(k==='sportarten'){const L=v.split(/[,;]/).map(x=>x.trim()).map(x=>SPORTS.find(y=>y.toLowerCase()===x.toLowerCase())).filter(Boolean);if(L.length)c={l:'Sportarten: '+L.join(', '),f:()=>{S.settings.sports=L;areaSet('sport',true)}}}
 else if(k==='proteinfaktor'&&n>=1&&n<=3)c={l:'Protein: '+fmtW(n)+' g pro kg',f:()=>{S.nut.pf=n}};
 else if(k==='protein'&&n>=30&&n<=400)c={l:'Eigenes Proteinziel: '+fmtN(n)+' g',f:()=>{S.nut.own={...(S.nut.own||{}),p:Math.round(n)}}};
 else if(k==='kalorien'&&/auto|aus|weg/i.test(v))c={l:'Kalorienziel wieder automatisch',f:()=>{S.nut.own=null}};
@@ -1539,7 +1546,7 @@ ${sec('supp','💊','Supplements',(S.supps||[]).length?(S.supps||[]).map(x=>esc(
 <div class="mute" style="margin:18px 0 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Training</div>
 ${sec('training','🏋️','Plan und Training',`${esc(SPL[splitKey()].l)} · ${esc(RHYL2[rhyKey()]||'')} · Pause ${S.settings.rest} s`,
 `<div style="margin-bottom:14px">${eqHTML(S.eq,'eqs')}</div>`+splitHTML().replace(/^<details class="card">/,'<details open style="margin:0">')+hevyPlanHTML()+`${lbl('Standard-Pause zwischen Sätzen (Sek.)',`<input id="sr" inputmode="numeric" value="${S.settings.rest}">`)}<label class="row" style="flex-wrap:nowrap;margin-top:10px"><input type="checkbox" id="rpecol" style="width:auto" ${S.settings.rpeCol?'checked':''}> RPE-Spalte im Training anzeigen</label>`)}
-${sec('bereiche','🧩','Bereiche',AREAS.filter(a=>(a[0]!=='cycle'||S.nut.sex!=='m')&&areaOn(a)).map(a=>a[2].replace(/ \(.*\)/,'')).join(', ')||'nur Krafttraining',`<p class="mute" style="margin-top:0">Was du nicht brauchst, blendest du aus. Die Daten bleiben gespeichert.</p>${areasHTML('area')}`)}
+${sec('bereiche','🧩','Bereiche',AREAS.filter(a=>(a[0]!=='cycle'||S.nut.sex!=='m')&&areaOn(a)).map(a=>a[2].replace(/ \(.*\)/,'')).join(', ')||'nur Krafttraining',`<p class="mute" style="margin-top:0">Was du nicht brauchst, blendest du aus. Die Daten bleiben gespeichert.</p>${areasHTML('area')}${modOn('sport')?`<div class="mute" style="font-size:14px;margin-top:14px">Deine Sportarten</div>${sportPickHTML(Array.isArray(S.settings.sports)&&S.settings.sports.length?S.settings.sports:SPORTS,'spsel')}`:''}`)}
 <div class="mute" style="margin:18px 0 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">App</div>
 ${sec('teilen','📲','App teilen','an Freunde und Familie',shareSecHTML())}
 ${sec('texte','📝','Erklärungen',S.settings.longText?'ausführlich':'kurz, Details mit ⓘ',`<label class="row" style="flex-wrap:nowrap;margin-top:0"><input type="checkbox" id="setlong" style="width:auto" ${S.settings.longText?'checked':''}> Lange Erklärungen immer ganz anzeigen</label>`)}
@@ -1753,7 +1760,7 @@ ${s.lvl?`<button data-skb="${n}" style="margin-top:8px">Ein Level zurück</butto
 return skOverHTML()}
 
 function sportHTML(){const list=S.sport.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8),yr=new Date().getFullYear()+'',tot=t=>S.sport.filter(x=>x.type===t&&x.d.startsWith(yr));
-return `<div class="card"><h2>Einheit eintragen</h2><div class="row" style="gap:6px">${SPORTS.map(t=>`<button class="chip ${spT===t?'on':''}" data-spt="${t}">${SPI[t]||''} ${t}</button>`).join('')}</div>
+return `<div class="card"><h2>Einheit eintragen</h2><div class="row" style="gap:6px">${(()=>{const L=mySports();if(!L.includes(spT))spT=L[0];return L.map(t=>`<button class="chip ${spT===t?'on':''}" data-spt="${t}">${SPI[t]||''} ${t}</button>`).join('')})()}</div>
 <div class="trio" style="margin-top:8px"><label>Minuten<input id="spm" inputmode="numeric"></label>${spDist(spT)?`<label>${spT==='Schwimmen'?'Meter':'km'}<input id="spk" inputmode="decimal"></label>`:'<input id="spk" type="hidden" value="">'}<label>Datum<input type="date" id="spd" value="${sel}" max="${today()}"></label></div>
 <div class="row" style="margin-top:8px"><button class="pri" id="spadd">Eintragen</button><label class="mute" style="flex:1">oder GPX-Datei (z. B. aus Slopes)<input type="file" id="fgpx" accept=".gpx,application/gpx+xml,application/octet-stream"></label></div><p id="spmsg" class="mute"></p>
 <div class="lst">${SPORTS.filter(t=>tot(t).length).map(t=>`<div><span>${t} ${yr}</span><span class="num">${tot(t).length}x · ${fmtW(Math.round(tot(t).reduce((a,b)=>a+(b.km||0),0)*10)/10)} km</span></div>`).join('')}
