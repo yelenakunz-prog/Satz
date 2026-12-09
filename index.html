@@ -1097,7 +1097,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='63';
+const APPV='64';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -1170,7 +1170,7 @@ return `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top
 /* Erinnerung: Apple-Watch-Training starten */
 const WTYPE={run:'Outdoor Run',kraft:'Traditional Strength Training',skill:'Functional Strength Training',dehnen:'Flexibility',sauna:'Other'};
 function watchNudge(k){if(S.settings.watch===false)return;let el=document.getElementById('wnudge');if(!el){el=document.createElement('div');el.id='wnudge';el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:var(--acc);color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:15px';document.body.appendChild(el)}
-el.innerHTML=`<span style="font-size:26px">⌚</span><span style="flex:1"><strong>Watch-Training starten!</strong><br><span style="opacity:.9;font-size:13px">Workout App → ${esc(WTYPE[k]||WTYPE.kraft)}</span></span><button aria-label="Schliessen" style="background:rgba(255,255,255,.2);border:0;color:#fff;min-height:36px;padding:0 12px">OK</button>`;el.hidden=false;el.querySelector('button').onclick=()=>{el.hidden=true};clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},9000);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}
+el.innerHTML=`<span style="font-size:26px">⌚</span><span style="flex:1"><strong>Watch-Training starten!</strong><br><span style="opacity:.9;font-size:13px">Workout App → ${esc(WTYPE[k]||WTYPE.kraft)}</span></span><button aria-label="Schliessen" style="background:rgba(255,255,255,.2);border:0;color:#fff;min-height:36px;padding:0 12px">OK</button>`;el.style.display='flex';const hide=()=>{el.style.display='none'};el.onclick=hide;clearTimeout(el._t);el._t=setTimeout(hide,9000);try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}}
 
 /* Tage für Wiegen und Sauna */
 const WDN=['So','Mo','Di','Mi','Do','Fr','Sa'],WDO=[1,2,3,4,5,6,0];
