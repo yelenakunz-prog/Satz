@@ -373,9 +373,11 @@ const pkDone=(k,n)=>{const D=peek(k),c=(D&&D.pk&&D.pk[n])||[];return (S.pack.L[n
 const pkFull=(k,ns)=>ns.every(n=>pkDone(k,n)>=(S.pack.L[n]||[]).length);
 function pkCardHTML(k,title,ns){const L=pkLists();if(!L.length)return '';const cur=L.includes(pkTab)?pkTab:(ns&&ns[0])||L[0],items=S.pack.L[cur]||[],D=peek(k),c=(D&&D.pk&&D.pk[cur])||[],td=pkTodos(),ct=(D&&D.pk&&D.pk._todo)||[],n=items.filter(x=>c.includes(x)).length;
 const row=(key,it,on)=>`<button data-pkc="${k}|${esc(key)}|${esc(it)}" style="display:flex;width:100%;text-align:left;gap:10px;align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:8px 0;min-height:42px"><span style="font-size:20px">${on?'☑️':'⬜'}</span><span style="${on?'text-decoration:line-through;color:var(--mute)':''}">${esc(it)}</span></button>`;
-return `<div class="card"><div class="row sb" style="flex-wrap:nowrap"><h2 style="margin:0">🎒 ${esc(title)}</h2><span class="mute">${n} von ${items.length}</span></div>${L.length>1?`<div class="row" style="gap:6px;margin:8px 0 4px">${L.map(x=>`<button class="chip ${x===cur?'on':''}" data-pktab="${esc(x)}">${pkLbl(x)}${pkDone(k,x)>=(S.pack.L[x]||[]).length?' ✓':''}</button>`).join('')}</div>`:''}
+return `<details class="card" data-pkfold="1" ${S.settings.pkOpen?'open':''}><summary style="list-style:none;cursor:pointer"><div class="row sb" style="flex-wrap:nowrap"><h2 style="margin:0">🎒 ${esc(title)}</h2><span class="mute" style="white-space:nowrap">${n} von ${items.length} <span class="pkchev" style="display:inline-block;transition:transform .2s">›</span></span></div></summary>${L.length>1?`<div class="row" style="gap:6px;margin:8px 0 4px">${L.map(x=>`<button class="chip ${x===cur?'on':''}" data-pktab="${esc(x)}">${pkLbl(x)}${pkDone(k,x)>=(S.pack.L[x]||[]).length?' ✓':''}</button>`).join('')}</div>`:''}
 <div style="margin-top:6px">${items.map(it=>row(cur,it,c.includes(it))).join('')}</div>${td.length?`<div class="mute" style="font-size:13px;margin-top:10px">Vorbereiten</div>${td.map(it=>row('_todo',it,ct.includes(it))).join('')}`:''}
-<div class="row" style="margin-top:8px">${n<items.length?`<button data-pkall="${k}|${esc(cur)}" style="flex:1">Alles eingepackt</button>`:''}<button data-gotab2="packen" style="border:0;background:none;color:var(--acc)">Liste ändern ›</button></div></div>`}
+<div class="row" style="margin-top:8px">${n<items.length?`<button data-pkall="${k}|${esc(cur)}" style="flex:1">Alles eingepackt</button>`:''}<button data-gotab2="packen" style="border:0;background:none;color:var(--acc)">Liste ändern ›</button></div></details>`}
+setTimeout(()=>app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.pkfold){S.settings.pkOpen=d.open;save()}},true),0);
+document.head.insertAdjacentHTML('beforeend','<style>details[data-pkfold]>summary::-webkit-details-marker{display:none}details[data-pkfold][open] .pkchev{transform:rotate(90deg)}</style>');
 function packHTML(){if(!S.pack||!pkLists().length)return '';const W=S.pack.when||[],t=today(),tm=shift(t,1),hr=new Date().getHours();
 const rt=pkRel(tm);if(W.includes('abend')&&hr>=17&&rt.length&&!pkFull(tm,rt))return pkCardHTML(tm,'Tasche packen für morgen',rt);
 const r0=pkRel(t);if(W.includes('tag')&&r0.length&&!wOn(t).length&&!S.active&&!pkFull(t,r0))return pkCardHTML(t,'Tasche packen für heute',r0);return ''}
@@ -1694,7 +1696,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='104';
+const APPV='105';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
