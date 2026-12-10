@@ -566,7 +566,7 @@ ${Object.keys(A.by).length?`<div class="row" style="margin-top:8px;gap:6px">${Ob
 <svg viewBox="0 0 320 70" style="width:100%;height:auto;margin-top:8px" role="img" aria-label="Aktive Minuten der letzten 8 Wochen"><line x1="0" x2="320" y1="${58-g/mx*50}" y2="${58-g/mx*50}" stroke="var(--ok)" stroke-dasharray="4 4"/>${W.map((m,i)=>{const h=m/mx*50;return `<rect x="${i*40+6}" y="${58-h}" width="28" height="${Math.max(h,1)}" rx="4" fill="${i===7?'var(--acc)':'color-mix(in srgb,var(--acc) 45%,var(--line))'}"><title>${m} Min.</title></rect>`}).join('')}<text x="300" y="68" font-size="9" text-anchor="end" fill="var(--mute)">jetzt</text><text x="20" y="68" font-size="9" text-anchor="middle" fill="var(--mute)">vor 7 Wo.</text></svg></div>`}
 /* Touren wie Komoot: Rundtour, Route planen, Navigation, Meine Touren (BRouter ohne Konto, OpenRouteService mit eigenem Schlüssel) */
 const TSP={Laufen:{ic:'🏃',br:'hiking-mountain',ors:'foot-walking',kmh:9.5,d:[5,8,10,15,21]},Wandern:{ic:'🥾',br:'hiking-mountain',ors:'foot-hiking',kmh:4,d:[5,10,15,20,25]},Velo:{ic:'🚴',br:'trekking',ors:'cycling-regular',kmh:18,d:[20,30,50,75,100]},MTB:{ic:'🚵',br:'trekking',ors:'cycling-mountain',kmh:12,d:[10,20,30,45,60]}};
-const tourEl=document.createElement('div');tourEl.id='tour';tourEl.hidden=true;tourEl.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:12;display:flex;flex-direction:column';document.body.appendChild(tourEl);
+const tourEl=document.createElement('div');tourEl.id='tour';tourEl.hidden=true;tourEl.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:12;flex-direction:column';document.body.appendChild(tourEl);document.head.insertAdjacentHTML('beforeend','<style>#tour:not([hidden]){display:flex}#tour[hidden]{display:none!important}</style>');
 let TR=null,LM=null,tMap=null,tLay=null,tMe=null;
 function tKm(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function tStats(pts,sp){let km=0,up=0,dn=0;for(let i=1;i<pts.length;i++){km+=tKm(pts[i-1],pts[i]);const d=(pts[i][2]||0)-(pts[i-1][2]||0);if(pts[i][2]!=null&&pts[i-1][2]!=null){d>0?up+=d:dn-=d}}const T=TSP[sp]||TSP.Wandern;let h;if(sp==='Wandern'){const a=km/4,b=up/300+dn/500;h=Math.max(a,b)+Math.min(a,b)/2}else h=km/T.kmh+up/(sp==='Laufen'?600:sp==='MTB'?500:700);const lv=(sp==='Velo'?km/40:sp==='MTB'?km/20:km/12)+up/(sp==='Wandern'?700:900);return {km:Math.round(km*10)/10,up:Math.round(up),down:Math.round(dn),min:Math.round(h*60),lv:lv<.8?'Leicht':lv<1.6?'Mittel':'Schwer'}}
@@ -1824,7 +1824,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='121';
+const APPV='122';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}

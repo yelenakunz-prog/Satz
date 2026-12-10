@@ -11,6 +11,7 @@ with sync_playwright() as p:
     pg.evaluate("js=>{const sc=document.createElement('script');sc.textContent='window.__r=(function(){'+js+'})()';document.head.appendChild(sc);sc.remove()}",js);return pg.evaluate('window.__r')
   c=lambda sel:(pg.locator(sel).first.dispatch_event('click'),pg.wait_for_timeout(250))
   load(base)
+  ok('0 Nichts verdeckt die App',pg.evaluate("(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!(e&&(e.closest('#app')||e.closest('nav')))})()"))
   # 1 save failure
   ev("window.__o=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('quota')}");c('[data-v="heute"]');c('[data-dq="Wasser|250"]');pg.wait_for_timeout(150)
   ok('1 Speicherfehler wird angezeigt',pg.locator('#saveerr').count()==1)
