@@ -59,5 +59,18 @@ with sync_playwright() as p:
   # 14 timer
   st=dict(base);st['active']={"title":"Push","where":"Gym","date":"2026-12-08","start":int(time.time()*1000)-600000,"ex":[],"tEnd":int(time.time()*1000)+60000};load(st);ok('14 Pausentimer nach Neustart',pg.locator('#timer').is_visible())
   # 17 progression with not-done sets: workout save filter
+  # 16 XSS: Schadcode in Nutzertexten wird nie ausgeführt
+  P='<img src=x onerror="window.__x=1">"><img src=x onerror="window.__x=2">'
+  st=json.loads(json.dumps(base));st['settings']=dict(st.get('settings',{}),sports=['Tennis','Volleyball','Bouldern','Laufen'],playlist='javascript:window.__x=3');st['habits']=[{'id':'h1','name':P}];st['events']=[{'id':'e1','n':P,'d':'2027-01-01','ty':'wk','sp':'Laufen','home':True}];st['sport']=[{'id':'s1','d':'2026-12-09','type':'Tennis','min':60,'km':0,'m':'s','opp':P,'res':P,'win':1},{'id':'s2','d':'2026-12-09','type':'Volleyball','min':60,'km':0,'m':'s','opp':P,'res':P}];st['climb']=[{'id':'c1','d':'2026-12-10','t':'Bouldern','g':P,'s':'p','n':P}];st['supps']=[{'id':'p1','n':P}];st['plan']=dict(st.get('plan',{}));st['plan'][P]=[[P,3,8,12]];st['extraR']=[P];st['chat']=[{'r':'u','t':P},{'r':'m','t':P}];st['letter']={'t':P,'due':'2027-01-01'}
+  load(st);hit=0
+  for v in ['heute','training','erholung','essen','fortschritt','daten']:
+    c('[data-v="'+v+'"]')
+    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-vtab]')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|vtab)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
+      if k:a,b_=k.split('=');c('['+a+'="'+b_+'"]')
+      pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");pg.wait_for_timeout(80)
+      if pg.evaluate("window.__x||document.querySelectorAll('#app img[src=x]').length"):hit+=1
+  pg.evaluate("document.getElementById('aifab')&&document.getElementById('aifab').click()");pg.wait_for_timeout(200)
+  links=pg.evaluate("[...document.querySelectorAll('a')].filter(a=>/^javascript:/i.test(a.getAttribute('href')||'')).length")
+  ok('16 Schadcode in Texten wird nicht ausgeführt',hit==0 and links==0 and not pg.evaluate("window.__x"),str((hit,links)))
   ok('JS-Fehler',not errs,str(errs))
 print(sum(1 for r in R if r[1]),'/',len(R))
