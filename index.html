@@ -151,7 +151,7 @@ function nextUpHTML(w){const up=[],pl=[];for(const e of w.ex){const p=planRow(e.
 return up.length||pl.length?`<div style="margin-top:10px;font-size:14px">${up.length?`<p style="margin:0">📈 <strong>Nächstes Mal steigern:</strong> ${up.map(esc).join(', ')}</p>`:''}${pl.length?`<p style="margin:4px 0 0">🔁 <strong>Plateau:</strong> ${pl.map(esc).join(', ')}. Die App schlägt dir ein leichteres Gewicht zum Neuaufbau vor.</p>`:''}</div>`:''}
 /* Rhythmus statt fixer Wochentage: Push, Pull, Legs, Ruhetag, dann wieder von vorne.
    Gezählt wird ab deinem letzten Training, nicht nach Kalender. */
-const RHY={ppl:['Push','Pull','Legs','Ruhetag'],ppl4:['Push','Pull','Ruhetag','Legs','Ruhetag'],ppl3:['Push','Ruhetag','Pull','Ruhetag','Legs','Ruhetag']},RHYL={ppl:'ca. 5 bis 6× pro Woche',ppl4:'ca. 4× pro Woche',ppl3:'ca. 3× pro Woche'},rhy=()=>{const k=splitKey(),r=rhyKey();if(k==='own'){const d=splitDays();return r==='own2'?d.flatMap(x=>[x,'Ruhetag']):[...d,'Ruhetag']}return SPL[k].rhy[r]};
+const RHY={ppl:['Push','Pull','Legs','Ruhetag'],ppl4:['Push','Pull','Ruhetag','Legs','Ruhetag'],ppl3:['Push','Ruhetag','Pull','Ruhetag','Legs','Ruhetag']},RHYL={ppl:'ca. 5 bis 6× pro Woche',ppl4:'ca. 4× pro Woche',ppl3:'ca. 3× pro Woche'},rhy=()=>{const q=S.settings.seq;if(Array.isArray(q)&&q.length>=2&&q.every(x=>x==='Ruhetag'||ORDER.includes(x))&&q.some(x=>x!=='Ruhetag'))return q.slice();const k=splitKey(),r=rhyKey();if(k==='own'){const d=splitDays();return r==='own2'?d.flatMap(x=>[x,'Ruhetag']):[...d,'Ruhetag']}return SPL[k].rhy[r]};
 function rotMap(){const R0=rotMap0(),ov=S.trOver||{};for(const k of Object.keys(R0))if(ov[k])R0[k]=ov[k];return R0}
 function rotMap0Raw(){const f=S.settings.fixOn;S.settings.fixOn=false;const m=rotMap0();S.settings.fixOn=f;return m}
 function rotMap0(){if(S.settings.fixOn&&S.settings.fixW){const m={},F=S.settings.fixW;for(let i=0;i<21;i++){const k=shift(today(),i),v=F[kd(k).getDay()];m[k]=v&&(ORDER.includes(v)||v==='Ruhetag')?v:'Ruhetag'}return m}const t=today(),doneT=wOn(t).filter(w=>ORDER.includes(w.title));const start=doneT.length?shift(t,1):t;
@@ -831,7 +831,7 @@ if(pg==='start'){if(!S.settings.split){S.settings.split='fb';S.settings.rhy='fb3
 if(pg==='du'&&full){S.nut.sex=o.sex;S.nut.age=n(o.age);S.nut.cm=n(o.cm);S.weights=S.weights.filter(w=>w.d!==today());S.weights.push({d:today(),kg:n(o.kg)});areaSet('essen',true)}
 o.pg=P[Math.min(P.length-1,i+1)];save();render();scrollTo(0,0);return}
 if(b.dataset.surhy){S.settings.rhy=b.dataset.surhy;save();render();return}
-if(b.dataset.susplit){o.pm=null;S.settings.split=b.dataset.susplit;delete S.settings.rhy;setOrder();save();render();return}
+if(b.dataset.susplit){o.pm=null;S.settings.seq=null;S.settings.split=b.dataset.susplit;delete S.settings.rhy;setOrder();save();render();return}
 if(b.id==='su_done'){suRead();{const full=suFull(o),ar=o.ar||{},mo=o.mode;if(mo==='sport'&&!o.focus)o.focus='ausdauer';S.eq=o.eq||{gym:true,home:null};setHome();
 for(const a of AREAS)areaSet(a[0],a[0]==='essen'?(full||ar.essen===1):a[0]==='dehnen'?ar.dehnen===1:ar[a[0]]===1);
 if(Array.isArray(o.spt)){S.settings.sports=o.spt.slice();areaSet('sport',o.spt.length>0||mo==='sport'||mo==='all')}
@@ -1242,8 +1242,16 @@ function splitHTML(){const k=splitKey(),r=rhyKey();return `<details class="card"
 ${k==='own'?`<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="cdays" placeholder="Tage mit Komma, z. B. Home A, Home B, Beine" value="${esc((S.settings.cdays||[]).join(', '))}" style="flex:1"><button id="cdset">Speichern</button></div>`:''}
 <div class="row" style="margin-top:8px">${Object.keys(SPL[k].rhy).map(x=>`<button class="chip ${r===x?'on':''}" data-rhy="${x}">${RHYL2[x]}</button>`).join('')}</div>
 <p class="mute" style="margin:8px 0 0">${S.settings.fixOn?'Feste Wochentage sind an, die Reihenfolge oben gilt dann nicht.':rhy().join(', ')+'.'} Übungen pro Tag passt du unter Training bei den Routinen mit „Bearbeiten“ an. Deine Trainings und Rekorde bleiben beim Wechseln erhalten.</p>
-<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="fixon" style="width:auto" ${S.settings.fixOn?'checked':''}> <span><strong>📅 Feste Wochentage</strong><br><span class="mute" style="font-size:13px">Zum Beispiel immer Mittwoch Pull, Donnerstag Push. Sonst rotiert die App nach deinem letzten Training.</span></span></label>
+${S.settings.fixOn?'':seqHTML()}<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><label class="row" style="flex-wrap:nowrap"><input type="checkbox" id="fixon" style="width:auto" ${S.settings.fixOn?'checked':''}> <span><strong>📅 Feste Wochentage</strong><br><span class="mute" style="font-size:13px">Zum Beispiel immer Mittwoch Pull, Donnerstag Push. Sonst rotiert die App nach deinem letzten Training.</span></span></label>
 ${S.settings.fixOn?WDO.map(d=>{const v=(S.settings.fixW||{})[d]||'Ruhetag';return `<div style="margin-top:8px"><strong style="display:inline-block;width:30px">${WDN[d]}</strong><span class="row" style="gap:4px;display:inline-flex;flex-wrap:wrap">${[...ORDER,'Ruhetag'].map(t=>`<button class="chip ${v===t?'on':''}" data-fixw="${d}|${esc(t)}" style="min-height:34px;padding:0 10px">${esc(t)}</button>`).join('')}</span></div>`}).join(''):''}</div></details>`}
+function seqHTML(){const q=rhy(),own=Array.isArray(S.settings.seq)&&S.settings.seq.length,last=sorted().find(w=>ORDER.includes(w.title)),nd=nextDay();
+return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><strong>🔁 Deine Reihenfolge</strong><p class="mute keep" style="font-size:13px;margin:2px 0 6px">Die App nimmt dein letztes Training und zeigt das nächste in dieser Reihenfolge. Danach beginnt sie wieder von vorne.</p>
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${q.map((t,i)=>`<span class="chip on" style="display:inline-flex;align-items:center;gap:4px;padding:0 4px 0 10px;min-height:36px">${i+1}. ${esc(t)}${i?`<button data-sequp="${i}" aria-label="Nach vorne" style="border:0;background:none;min-height:30px;padding:0 6px;color:inherit">←</button>`:''}<button data-seqx="${i}" aria-label="Entfernen" style="border:0;background:none;min-height:30px;padding:0 6px;color:inherit">×</button></span>`).join('<span class="mute">→</span>')}</div>
+<div class="row" style="gap:6px;margin-top:8px"><span class="mute" style="font-size:13px">Dazu:</span>${[...ORDER,'Ruhetag'].map(t=>`<button class="chip" data-seqadd="${esc(t)}" style="min-height:34px">+ ${esc(t)}</button>`).join('')}${own?'<button class="chip" data-seqreset="1" style="min-height:34px">Standard</button>':''}</div>
+${last?`<p class="mute" style="font-size:13px;margin:8px 0 0">Zuletzt: <strong>${esc(last.title)}</strong> am ${fmtD(last.start)} → als Nächstes: <strong>${esc(nd)}</strong></p>`:''}</div>`}
+setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S.onb)return;const d=b.dataset;if(!(d.sequp||d.seqx||d.seqadd||d.seqreset))return;const q=rhy();
+if(d.sequp){const i=+d.sequp;[q[i-1],q[i]]=[q[i],q[i-1]]}else if(d.seqx){if(q.filter(x=>x!=='Ruhetag').length<=1&&q[+d.seqx]!=='Ruhetag'){toast('Mindestens ein Training muss bleiben');return}q.splice(+d.seqx,1)}else if(d.seqadd)q.push(d.seqadd);
+S.settings.seq=d.seqreset?null:q;save();render()}),0);
 function wkTrHTML(k){if(k<today()||wOn(k).some(w=>ORDER.includes(w.title)))return '';const cur=rotMap()[k]||'Ruhetag',ov=(S.trOver||{})[k];return `<button data-wktr="${k}" style="min-height:26px;padding:0 8px;font-size:13px;border-radius:13px">${wkTrO===k?'Fertig':'✎ Training'}</button>${wkTrO===k?`<div class="row" style="gap:6px;margin-top:6px;width:100%">${[...ORDER,'Ruhetag'].map(t=>`<button class="chip ${cur===t?'on':''}" data-wktrs="${k}|${esc(t)}">${esc(t)}</button>`).join('')}${ov?`<button class="chip" data-wktrs="${k}|">Zurücksetzen</button>`:''}</div>`:''}`}
 let wkTrO=null;
 setTimeout(()=>{app.addEventListener('change',e=>{if(e.target.id==='fixon'){S.settings.fixOn=e.target.checked;if(S.settings.fixOn&&!S.settings.fixW){const F={},m=rotMap0Raw();for(let i=0;i<7;i++){const k=shift(today(),i);F[kd(k).getDay()]=m[k]||'Ruhetag'}S.settings.fixW=F}save();render()}});
@@ -1742,7 +1750,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='111';
+const APPV='112';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3169,9 +3177,9 @@ else if(b.dataset.add){const e2=A.ex[+b.dataset.add],l=[...e2.sets].reverse().fi
 else if(b.id==='addex'){const v=document.getElementById('newex').value.trim().slice(0,60);if(!v)return;const nm=exResolve(v),known=planRow(nm),l=lastFor(nm),w0=known?suggest(known).kg:l?Math.max(0,...l.sets.map(x=>+x.w||0)):'',n=known?known[1]:l?Math.min(4,l.sets.length):3;A.ex.push({n:nm,p:known,eq:l?l.eq.slice():[],sets:Array.from({length:n},()=>({w:w0,r:'',d:false}))});addO=false;setTimeout(()=>{const c=[...document.querySelectorAll('[data-add]')].pop();if(c)c.scrollIntoView({block:'center'})},50)}
 else if(b.dataset.eq){const [i,q]=b.dataset.eq.split('|'),e2=A.ex[+i];e2.eq=e2.eq||[];e2.eq=e2.eq.includes(q)?e2.eq.filter(x=>x!==q):[...e2.eq,q]}
 else if(b.dataset.wshare){shareWorkout(b.dataset.wshare);return}
-else if(b.dataset.rhy)S.settings.rhy=b.dataset.rhy;
+else if(b.dataset.rhy){S.settings.rhy=b.dataset.rhy;S.settings.seq=null}
 else if(b.dataset.exi){openEx(b.dataset.exi);return}
-else if(b.dataset.split){S.settings.split=b.dataset.split;delete S.settings.rhy;setOrder()}
+else if(b.dataset.split){S.settings.split=b.dataset.split;delete S.settings.rhy;S.settings.seq=null;setOrder()}
 else if(b.id==='cdset'){const v=document.getElementById('cdays').value.split(',').map(x=>x.trim().slice(0,30)).filter(x=>x&&x!=='Ruhetag').slice(0,7);if(!v.length)return;S.settings.cdays=[...new Set(v)];setOrder()}
 else if(b.dataset.tile){const k=b.dataset.tile;if(k==='food'||k==='protein'){go('essen');return}if(k==='train'){go('training');return}if(k==='sleep'){vTab='gesund';go('fortschritt');return}if(FOLDK.includes(k)){const o=new Set(S.settings.open||[]),was=o.has(k);was?o.delete(k):o.add(k);S.settings.open=[...o];save();render();if(was)return}const el=document.querySelector(k==='drink'?'[data-home="drink"]':'details.fold[data-fold="'+k+'"]');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
 else if(b.dataset.bkn!=null){backupFile(b.dataset.bkn==='1');return}
