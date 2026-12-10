@@ -697,7 +697,7 @@ if(W.sauna)L.push(`${W.sauna===1?'Einmal':W.sauna+'×'} Sauna.`);if(W.sp)L.push(
 const st=ks.map(k=>num(peek(k).steps)).filter(v=>v!=='');if(st.length>=3){const a=st.reduce((x,y)=>x+y,0)/st.length;L.push(`Im Schnitt ${fmtN(a)} Schritte pro Tag.`)}
 const en=ks.map(k=>peek(k).en).filter(Boolean);if(en.length>=3){const a=en.reduce((x,y)=>x+y,0)/en.length;L.push(a>=3.5?'Deine Energie war meistens gut.':a<=2.5?'Deine Energie war eher tief. Vielleicht braucht die nächste Woche etwas mehr Ruhe.':'')}
 return L.filter(Boolean)}
-function storyHTML(mon,title){const L=weekStory(mon);return `<div class="card"><h2 style="margin:0 0 6px">📖 ${title}</h2><p style="margin:0;line-height:1.55">${L.map(esc).join(' ')}</p></div>`}
+function storyHTML(mon,title){const L=weekStory(mon);if(!L.length)return '';return `<details class="card" data-xdet="story" ${xOpen.story?'open':''}><summary><strong>📖 ${title}</strong><br><span class="mute" style="font-size:14px">${esc(L[0])}</span></summary><p style="margin:8px 0 0;line-height:1.55">${L.slice(1).map(esc).join(' ')}</p></details>`}
 const RADAR=[
 ['Sauna','Schlaf in der Nacht danach','sleep',k=>(peek(k).sauna||0)>0,1,' Std.',1],
 ['Alkohol','Schlaf in der Nacht danach','sleep',k=>drinkCA(peek(k)).std>0,1,' Std.',1],
@@ -1824,7 +1824,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='132';
+const APPV='133';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
