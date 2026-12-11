@@ -1839,7 +1839,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='169';
+const APPV='170';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3707,7 +3707,7 @@ function hCatPage(ins){const c=hCat,head=(ic,l)=>`<h2 style="margin:4px 0 10px">
 if(HCAT[c]){const [ic,cl,col]=HCAT[c],L=HM.filter(m=>m[3]===c).map(m=>[m,hSeries(m)]).filter(([m,x])=>x.length);return head(ic,cl)+(c==='koerper'?koerperExtraHTML():'')+L.map(([m,Sx])=>hTile(m,Sx,col)).join('')+(c==='schlaf'&&!(S.settings.hide||[]).includes('sleep')?sleepHTML():'')}
 if(c==='essen')return head('🍽','Essen')+essWeekHTML();
 if(c==='well')return head('🙂','Wohlbefinden')+moodHTML();
-if(c==='zyklus')return head('🩸','Zyklus')+`<div class="card">${cycleHTML()}</div>`;
+if(c==='zyklus')return head('🩸','Zyklus')+cycVerlaufHTML();
 if(c==='labor')return head('🧪','Laborwerte und Blutdruck')+labsHTML();
 if(c==='zus')return head('🔭','Zusammenhänge')+radarHTML()+`<div class="card"><h2>Was dir auffällt</h2>${ins}</div>`;
 hCat=null;return ''}
@@ -3939,6 +3939,25 @@ return `<div class="card">${head}
 ${N?`<div class="lst" style="margin-top:10px"><div><span>🎯 Kalorien im Ziel (±10 %)</span><span class="num">${L.filter(kOk).length} von ${L.length} Tagen</span></div><div><span>🥩 Protein erreicht</span><span class="num">${L.filter(pOk).length} von ${L.length} Tagen</span></div></div>`:''}
 ${TP.length?`<div style="margin-top:12px"><strong style="font-size:14px">Am häufigsten gegessen</strong><div class="row" style="gap:6px;margin-top:6px">${TP.map(([n,c])=>`<span class="chip" style="min-height:30px;font-size:13px">${esc(n)} ${c}×</span>`).join('')}</div></div>`:''}</div>`}
 setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-esw]');if(!b||view!=='fortschritt')return;essOff=Math.min(0,essOff+ +b.dataset.esw);render()}),0);
+
+/* Verlauf › Zyklus: Status, Kennzahlen, Längen, Symptome, Muster */
+function cycVerlaufHTML(){const C=cycData(),t=today(),c=cycAt(t,C),P=C.P;if(!P.length)return `<div class="card" style="text-align:center;padding:18px"><div style="font-size:30px">🌸</div><p style="margin:6px 0 10px">Trag deine Periode ein, dann siehst du hier dein Muster.</p><button class="pri" data-cycal="1">📅 Kalender öffnen</button></div>`;
+const len=C.len,pl=C.plen,ov=Math.max(10,len-14),out=[];
+if(c){const ph=c.late?'':phaseOf(c.cd,len,pl),dn=Math.round((kd(c.next)-kd(t))/864e5),segs=[['Periode',1,pl,'#f0577a'],['Follikelphase',pl+1,ov-2,'#f7b267'],['Eisprung',ov-1,ov+1,'#2fb8a6'],['Lutealphase',ov+2,len,'#9b8cf2']],x=Math.min(len,c.cd);
+out.push(`<div class="card"><div class="row sb" style="flex-wrap:nowrap"><div><div class="mute" style="font-size:13px">Zyklustag</div><div style="font-size:30px;font-weight:800;line-height:1.1">${c.cd}<span class="mute" style="font-size:16px;font-weight:500"> von ca. ${len}</span></div></div><button data-cycal="1" style="min-height:34px;padding:0 12px">📅 Kalender</button></div>
+<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 4px;position:relative">${segs.map(([l,a,b,col])=>`<i title="${l}" style="flex:${Math.max(1,b-a+1)};background:${col};opacity:${ph===l?1:.45}"></i>`).join('')}</div><div style="position:relative;height:10px"><span style="position:absolute;left:calc(${(x-.5)/len*100}% - 6px);top:-2px;font-size:12px">▲</span></div>
+<div class="row" style="gap:10px;font-size:12px;margin-top:2px">${segs.map(([l,,,col])=>`<span><span style="color:${col}">●</span> ${l}</span>`).join('')}</div>
+<div class="lst" style="margin-top:10px"><div><span>Phase</span><span class="num">${c.inPer?'Periode':c.late?'Periode verspätet':esc(ph)}</span></div><div><span>Nächste Periode</span><span class="num">${c.late?c.late+(c.late===1?' Tag':' Tage')+' verspätet':dn<=0?'heute erwartet':'in '+dn+(dn===1?' Tag':' Tagen')+' · '+fmtD(kd(c.next))}</span></div>${S.settings.fert?`<div><span>Fruchtbare Tage (geschätzt)</span><span class="num">${fmtD(kd(c.fs))} bis ${fmtD(kd(c.fe))}</span></div>`:''}</div>
+${ph&&CYTIP[ph]?`<p class="mute" style="font-size:13px;margin:8px 0 0">${esc(CYTIP[ph])}</p>`:''}</div>`)}
+const G=[];for(let i=1;i<P.length;i++){const g=Math.round((kd(P[i].s)-kd(P[i-1].s))/864e5);if(g>=15&&g<=60)G.push({s:P[i-1].s,g,n:P[i-1].n})}const G12=G.slice(-12),gl=G12.map(x=>x.g),mn=gl.length?Math.min(...gl):0,mx=gl.length?Math.max(...gl):0;
+out.push(`<div class="card"><h2 style="margin:0 0 8px">Deine Zahlen</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${[['Ø Zykluslänge',len+' Tage'],['Ø Periode',pl+' Tage'],['Schwankung',gl.length>1?mn+' bis '+mx+' Tage':'–'],['Erfasst',P.length+(P.length===1?' Periode':' Perioden')]].map(([l,v])=>`<div style="background:var(--bg);border-radius:12px;padding:10px"><div class="mute" style="font-size:13px">${l}</div><div style="font-size:20px;font-weight:800">${v}</div></div>`).join('')}</div>${gl.length>1&&mx-mn>7?`<p class="mute" style="font-size:13px;margin:8px 0 0">Deine Zyklen schwanken um mehr als 7 Tage. Das kommt vor, zum Beispiel bei Stress. Bleibt es so, lohnt sich eine Frage bei der Frauenärztin.</p>`:''}
+${G12.length>1?`<div style="margin-top:12px"><strong style="font-size:14px">Zykluslänge</strong><svg viewBox="0 0 320 100" style="width:100%;height:auto;margin-top:6px">${(()=>{const top=Math.max(40,mx+2),bw=300/G12.length;return `<line x1="0" x2="320" y1="${84-len/top*74}" y2="${84-len/top*74}" stroke="var(--mute)" stroke-dasharray="3 4"/>`+G12.map((x,i)=>{const h=x.g/top*74;return `<rect x="${i*bw+10+bw*.15}" y="${84-h}" width="${bw*.7}" height="${h}" rx="4" fill="#f0577a" opacity="${i===G12.length-1?1:.6}"/><text x="${i*bw+10+bw/2}" y="${80-h}" font-size="9" text-anchor="middle" fill="var(--mute)">${x.g}</text><text x="${i*bw+10+bw/2}" y="97" font-size="8" text-anchor="middle" fill="var(--mute)">${kd(x.s).toLocaleDateString('de-CH',{month:'short'}).replace('.','')}</text>`}).join('')})()}</svg></div>`:''}</div>`);
+out.push(`<div class="card"><h2 style="margin:0 0 6px">Letzte Perioden</h2><div class="lst">${P.slice(-6).reverse().map((p,i,a)=>{const nx=P[P.indexOf(p)+1],g=nx?Math.round((kd(nx.s)-kd(p.s))/864e5):null;return `<div><span>${fmtD(kd(p.s))} <span class="mute">· ${p.n} ${p.n===1?'Tag':'Tage'}</span></span><span class="num">${g?g+' Tage Zyklus':'läuft'}</span></div>`}).join('')}</div></div>`);
+const from=shift(t,-200),sy={},md={},flC={};for(const [k,D] of Object.entries(S.days)){if(k<from||!D.cy)continue;const cc=cycAt(k,C);const ph=cc&&cc.cd<=45?phaseOf(cc.cd,len,pl):'';for(const x of D.cy.sy||[]){const o=sy[x]=sy[x]||{n:0,ph:{}};o.n++;if(ph)o.ph[ph]=(o.ph[ph]||0)+1}for(const x of D.cy.md||[]){const o=md[x]=md[x]||{n:0,ph:{}};o.n++;if(ph)o.ph[ph]=(o.ph[ph]||0)+1}}
+const lst=(O,ttl)=>{const E=Object.entries(O).sort((a,b)=>b[1].n-a[1].n).slice(0,6);if(!E.length)return '';return `<div style="margin-top:10px"><strong style="font-size:14px">${ttl}</strong><div class="lst" style="margin-top:4px">${E.map(([n,o])=>{const top=Object.entries(o.ph).sort((a,b)=>b[1]-a[1])[0];return `<div><span>${esc(n)} <span class="mute">${o.n}×</span></span><span class="mute" style="font-size:13px">${top?'meist '+esc(top[0]):''}</span></div>`}).join('')}</div></div>`};
+const sh=lst(sy,'Symptome')+lst(md,'Stimmung');out.push(`<div class="card"><h2 style="margin:0">Symptome und Stimmung</h2>${sh||'<p class="mute" style="margin:6px 0 0">Trag auf der Übersicht bei 🌸 Zyklus Symptome und Stimmung ein, dann siehst du hier, in welcher Phase sie meist auftreten.</p>'}${sh?'<p class="mute" style="font-size:12px;margin:6px 0 0">Letzte 6 Monate.</p>':''}</div>`);
+if(cycleStrength().reduce((a,x)=>a+x[1].length,0)>=4)out.push(`<div class="card"><h2 style="margin:0 0 6px">💪 Training und Zyklus</h2>${cycleHTML().replace(cycleDeepHTML(),'')}</div>`);if(cycleDeep().out.length)out.push(`<div class="card">${cycleDeepHTML().replace('margin-top:12px;border-top:1px solid var(--line);padding-top:10px','')}</div>`);
+return out.join('')}
 
 render();
 }
