@@ -1839,7 +1839,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='168';
+const APPV='169';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3826,21 +3826,20 @@ setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('button
 hEl.addEventListener('click',e=>{const b=e.target.closest('[data-spdet]');if(b)spDetail(b.dataset.spdet)});
 
 /* Verlauf als Menü: oben das Wichtigste, darunter Bereiche */
-const VSEC={einheiten:['📋','Alle Einheiten','fit'],sport:['🏃','Sport','fit'],ausdauer:['🫀','Ausdauer','fit'],kraftx:['💪','Kraft','fit'],test:['🏅','Fitness-Test','fit'],kalender:['📅','Monatsrückblick','rb'],jahr:['🗓','Jahresrückblick','rb'],erfolge:['🏆','Erfolge','rb'],rueckblick:['📅','Rückblick','rb'],woche:['🗓','Diese Woche','rb']};let rbMode='monat';
+const VSEC={einheiten:['📋','Alle Einheiten','fit'],sport:['🏃','Sport','fit'],ausdauer:['🫀','Ausdauer','fit'],kraftx:['💪','Kraft','fit'],test:['🏅','Fitness-Test','fit'],kalender:['📅','Monatsrückblick','rb'],jahr:['🗓','Jahresrückblick','rb'],erfolge:['🏆','Erfolge','rb'],rueckblick:['📅','Rückblick','rb'],woche:['🗓','Diese Woche','rb']};let rbMode='woche';
 function vMenuRow(k,ic,l,col,sub,i){return `<button data-hcat="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;${i?'border-top:1px solid var(--line);':''}border-radius:0;padding:11px 2px;min-height:54px;font:inherit;color:inherit"><span style="width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,${col} 22%,transparent);display:grid;place-items:center;font-size:18px;flex:none">${ic}</span><span style="flex:1;min-width:0"><strong>${l}</strong>${sub?`<br><span class="mute" style="font-size:13px">${sub}</span>`:''}</span><span class="mute">›</span></button>`}
 function vTopHTML(){const t=today(),w0=wkStart(t),wsT=S.workouts.filter(w=>dk(new Date(w.start))>=w0).length,sp=(S.sport||[]).filter(x=>x.d>=w0),cm=sp.filter(x=>isCardio(x.type)).reduce((a,x)=>a+(+x.min||0)*(+x.rpe===3?2:1),0),ks=Array.from({length:7},(_,i)=>shift(t,-i)),sl=ks.map(k=>num((S.days[k]||{}).sleep)).filter(v=>v!==''),rh=HM.find(m=>m[0]==='rhr'),rS=rh?hSeries(rh):[],T=typeof trendW==='function'?trendW():null;
 const tiles=[S.workouts.length?['🏋️','Gym',wsT+'×','diese Woche','kraftx']:null,(S.sport||[]).some(x=>isCardio(x.type))?['🫀','Ausdauer',Math.min(999,cm)+' / 150','Min. diese Woche','ausdauer']:null,sl.length?['🛏️','Schlaf',fmtW(Math.round(sl.reduce((a,b)=>a+b,0)/sl.length*10)/10)+' Std.','Ø 7 Tage','schlaf']:null,rS.length?['❤️','Ruhepuls',rS.at(-1).v+' bpm',rS.at(-1).d===t?'heute':fmtD(kd(rS.at(-1).d)),'herz']:null,T&&T.length>1?['⚖️','Gewicht',fmtW(Math.round(T.at(-1).t*10)/10)+' kg','Trend','koerper']:null,sp.length?['🏃','Sport',sp.length+'×','diese Woche','einheiten']:null].filter(Boolean).slice(0,6);
 if(!tiles.length)return '';return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px">${tiles.map(([ic,l,v,s,k])=>`<button data-hcat="${k}" class="card" style="margin:0;padding:10px 12px;text-align:left;font:inherit;color:inherit"><div class="mute" style="font-size:13px">${ic} ${l}</div><div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px">${v}</div><div class="mute" style="font-size:12px">${s}</div></button>`).join('')}</div>`}
 function vMenuHTML(ins){const hasW=S.workouts.length>0,hasS=(S.sport||[]).length>0,fit=['einheiten','sport','ausdauer','kraftx','test'].filter(k=>k==='test'||(k==='einheiten'?hasW||hasS:k==='kraftx'?hasW:(S.sport||[]).some(x=>k==='sport'||isCardio(x.type))));
 const H=hCatList(ins);
-return `${vTopHTML()}<div style="margin:16px 0 6px;font-weight:700">🏋️ Fitness</div><div class="card" style="padding-top:2px;padding-bottom:2px">${fit.map((k,i)=>vMenuRow(k,VSEC[k][0],VSEC[k][1],'#ff9f0a','',i)).join('')}</div>
+return `${vTopHTML()}<div class="card" style="padding-top:2px;padding-bottom:2px;margin-top:10px">${vMenuRow('rueckblick','📅','Rückblick','#64d2ff','',0)}</div><div style="margin:16px 0 6px;font-weight:700">🏋️ Fitness</div><div class="card" style="padding-top:2px;padding-bottom:2px">${fit.map((k,i)=>vMenuRow(k,VSEC[k][0],VSEC[k][1],'#ff9f0a','',i)).join('')}</div>
 ${H?`<div style="margin:16px 0 6px;font-weight:700">❤️ Gesundheit</div>${H}`:''}${zoneStatHTML()}${labNow()&&stShown('lab')?labHTML():''}`}
 function vLayout(str,ins){const p=str.split(/<!--T:(\w+)-->/),sec={};for(let i=1;i<p.length;i+=2)sec[p[i]]=(sec[p[i]]||'')+p[i+1];
-const vt=!hCat?'':hCat==='woche'||hCat==='rueckblick'?hCat:null,vseg=`<div class="seg" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">${[['','Überblick'],['woche','Diese Woche'],['rueckblick','Rückblick']].map(([k,l])=>`<button role="tab" aria-selected="${vt===k}" class="${vt===k?'on':''}" data-hcat="${k}">${l}</button>`).join('')}</div>`;
-if(!hCat)return p[0]+vseg+vMenuHTML(ins);
-if(hCat==='woche')return p[0]+vseg+(sec.woche||'');
-if(hCat==='rueckblick')return p[0]+vseg+`<div class="row" style="gap:6px;margin-bottom:10px">${[['monat','Monat'],['jahr','Jahr']].map(([k,l])=>`<button class="chip ${rbMode===k?'on':''}" data-rbm="${k}">${l}</button>`).join('')}</div>`+(sec[rbMode==='jahr'?'jahr':'kalender']||'')+(sec.erfolge||'');
+if(hCat==='woche'){hCat='rueckblick';rbMode='woche'}
+if(!hCat)return p[0]+vMenuHTML(ins);
 const back=`<button data-hcat="" class="bk">‹ Verlauf</button>`;
+if(hCat==='rueckblick')return p[0].replace('<h1>Verlauf</h1>','')+back+`<h1 style="margin:8px 0 10px">Rückblick</h1><div class="seg" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">${[['woche','Woche'],['monat','Monat'],['jahr','Jahr']].map(([k,l])=>`<button role="tab" aria-selected="${rbMode===k}" class="${rbMode===k?'on':''}" data-rbm="${k}">${l}</button>`).join('')}</div>`+(rbMode==='woche'?(sec.woche||''):(sec[rbMode==='jahr'?'jahr':'kalender']||''))+(sec.erfolge||'');
 if(VSEC[hCat])return p[0].replace('<h1>Verlauf</h1>','')+back+(sec[hCat]||'');
 const pg=hCatPage(ins);return p[0].replace('<h1>Verlauf</h1>','')+back+pg}
 
@@ -3882,7 +3881,7 @@ if(A.min<g)L.push(['🔥',`Noch ${g-A.min} Min. bis zum Wochenziel`,`${A.min} vo
 if(doesC&&cd<150)L.push(['🫀',`Noch ${150-cd} Min. Ausdauer`,`${cd} von 150 Min. (harte Minuten zählen doppelt)`,cd/150]);
 if(!L.length)return '';return `<button data-vwoche="1" class="card" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;padding:10px 14px">${L.map(([ic,h,sub,r],i)=>`<div style="${i?'border-top:1px solid var(--line);margin-top:8px;padding-top:8px':''}"><div class="row sb" style="flex-wrap:nowrap"><strong>${ic} ${h}</strong>${i?'':'<span class="mute">›</span>'}</div><div class="mute" style="font-size:13px">${sub} · noch ${left} ${left===1?'Tag':'Tage'}</div><div style="height:5px;border-radius:3px;background:var(--line);margin-top:6px"><div style="height:100%;width:${Math.min(100,r*100)}%;background:var(--acc);border-radius:3px"></div></div></div>`).join('')}</button>`}
 function wocheVerlaufHTML(){const t=today(),mo=kd(t).getDay()===1;return storyHTML(shift(t,-((kd(t).getDay()+6)%7)-(mo?7:0)),mo?'Deine letzte Woche':'Deine Woche bis jetzt')+weekActHTML()+reviewHTML()}
-setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-vwoche]');if(!b)return;view='fortschritt';hCat='woche';tSet=false;try{history.replaceState(null,'','#fortschritt')}catch(x){}render();scrollTo(0,0)}),0);
+setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-vwoche]');if(!b)return;view='fortschritt';hCat='rueckblick';rbMode='woche';tSet=false;try{history.replaceState(null,'','#fortschritt')}catch(x){}render();scrollTo(0,0)}),0);
 
 /* Übersicht: Tag oder Woche */
 let hMode='tag';
