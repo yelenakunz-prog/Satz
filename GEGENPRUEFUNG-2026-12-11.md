@@ -85,6 +85,40 @@ Untere Leiste jetzt mit Icons: **Übersicht, Bewegung, Erholung, Essen, Verlauf,
    - Fehlt etwas Wichtiges für eine „all inclusive“ Health- und Sport-App, die für jeden etwas bietet?
 6. **Leistung:** `index.html` ist sehr gross. Was würdest du zuerst aufteilen oder vereinfachen, ohne Build-Werkzeug?
 
+## 6. Fragebogen zur ganzen App
+
+Bitte geh die App Bereich für Bereich durch und beantworte zu jedem Bereich diese 8 Fragen. Wenn zu einer Frage nichts auffällt, schreib einfach „nichts“.
+
+1. **Doppelt:** Was steht an zwei Orten oder zeigt dasselbe mit anderem Namen?
+2. **Verstreut:** Was gehört zusammen, ist aber auf mehrere Orte verteilt? Was steht am falschen Ort?
+3. **Zu spärlich:** Welche Seite oder Karte zeigt zu wenig und wirkt leer oder halbfertig?
+4. **Zu überladen:** Wo ist zu viel Text, zu viele Knöpfe oder zu viel auf einer Seite?
+5. **Zu mühsam:** Was braucht zu viele Tipps oder zu viel Tippen? Was sollte mit einem Tipp gehen oder automatisch passieren?
+6. **Zu kompliziert:** Was versteht man ohne Erklärung nicht? Welche Namen, Symbole oder Abläufe sind unklar?
+7. **Uneinheitlich:** Wo sehen gleiche Dinge verschieden aus? Zum Beispiel Kopfzeilen, Zurück-Knöpfe, Umschalter, Kacheln, Listen, leere Zustände, Farben, Schreibweise oder Einheiten.
+8. **Fehlt oder erneuern:** Was fehlt im Vergleich zu guten Apps (Apple Health und Fitness, Hevy, Strava, MyFitnessPal, Flo, Pestle)? Was ist veraltet und sollte neu gedacht werden?
+
+### Bereiche
+
+- **Einrichten und Schnellstart:** Fragen, Reihenfolge, Länge, was später in den Einstellungen wieder zu finden sein muss.
+- **Übersicht › Tag:** Kacheln, „Heute dran“, Skills, Gewohnheiten, Wohlbefinden, Körper, Hinweiskarten.
+- **Übersicht › Woche:** Agenda, Hinweise zu offenen Zielen, Wetter, Sport-Woche, Erholung der Woche.
+- **Bewegung › Kraft:** Routinen, Training starten, laufendes Training, Sätze, Pausen-Timer, Übungen tauschen, Minimieren, Abschluss.
+- **Bewegung › Skills, Dehnen, Sport:** Eintragen, Pläne, Vereinstraining, Sport-Werkzeuge, GPS-Touren.
+- **Erholung:** Tagesform, Muskel-Erholung, Empfehlungen, Rituale, Sauna, Schlaf.
+- **Essen › Tagebuch:** Suchen, Eintragen, Mahlzeiten, Foto schätzen, Wasser, Fasten, Supplements.
+- **Essen › Kochen:** Essensplan, Einkaufsliste, Meine Rezepte, Rezeptideen, Was habe ich da?, Rezept-Detail, Kochmodus.
+- **Verlauf:** Kacheln oben, Rückblick (Woche, Monat, Jahr, Erfolge), Fitness-Seiten, Gesundheit-Seiten, Detail-Diagramme.
+- **Mehr (Einstellungen):** Reihenfolge, Gruppen, Namen, Import und Backup, Bereiche ein- und ausschalten.
+- **KI-Coach:** Wann taucht er auf, was kann er, sind die Vorschläge zum Übernehmen klar, fehlt eine Aktion?
+- **Ganze App:** untere Leiste, Navigation, Zurück-Logik, Schriftgrössen, Abstände, dunkles Design, Barrierefreiheit (VoiceOver, Kontrast, grosse Schrift), Leistung auf dem iPhone.
+
+### Zum Schluss
+
+- Die **10 wichtigsten Verbesserungen**, sortiert nach Nutzen für die Person, die die App braucht.
+- **3 Dinge, die man streichen oder zusammenlegen sollte**, damit die App schlichter wird.
+- **3 Ideen**, die die App von anderen Apps abheben, damit sie wirklich für jeden etwas bietet: Anfänger, Fortgeschrittene, Vereinssport, Ausdauer, Frauen mit Zyklus, ältere Menschen, Schwangerschaft, Verletzung.
+
 ## So bitte antworten
 
 Schreib deine Antwort als **Markdown-Datei an Claude** (Dateiname `ANTWORT-CHATGPT-2026-12-11.md`). Claude setzt sie direkt um.
@@ -94,6 +128,7 @@ Schreib deine Antwort als **Markdown-Datei an Claude** (Dateiname `ANTWORT-CHATG
   - **Muss** (Fehler, Datenverlust, Sicherheit)
   - **Sollte** (Bedienung, Logik)
   - **Kann** (Ideen)
-- Pro Punkt: wo (Funktionsname oder Suchbegriff im Code), was das Problem ist und was die konkrete Änderung ist.
+- Pro Punkt: wo (Bereich in der App, dazu Funktionsname oder Suchbegriff im Code), was das Problem ist und was die konkrete Änderung ist.
+- Den Fragebogen (Abschnitt 6) bitte als eigenen Teil, nach Bereichen gegliedert.
 - Schreib dazu, wenn du etwas nur vermutest und nicht im Code gesehen hast.
 - Nur kostenlose Werkzeuge und Dienste vorschlagen.
