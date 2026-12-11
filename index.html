@@ -106,8 +106,10 @@ const HINT={Laufen:'Laufplan',Wiegen:'morgens',Sauna:'abends',Spagat:'nach Sauna
 const SPAGAT=[["Ausfallschritt, Hüftbeuger links",45],["Ausfallschritt, Hüftbeuger rechts",45],["Halber Spagat, Beinrückseite links",45],["Halber Spagat, Beinrückseite rechts",45],["Taube links",60],["Taube rechts",60],["Frosch",60],["Grätschsitz, nach vorne lehnen",60],["Frontspagat mit Stütze links",60],["Frontspagat mit Stütze rechts",60],["Seitspagat liegend",60]];
 let S={v:1,workouts:[],days:{},weights:[],settings:{water:2500,rest:120},active:null,habits:[]};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)S=Object.assign(S,d)}catch(e){}
+/* Gemini-Schlüssel zusätzlich separat sichern, damit Wiederherstellen oder Import ihn nie verliert */
+try{const g=localStorage.getItem('satz.gem');if(g&&S.settings&&!S.settings.gemKey)S.settings.gemKey=g}catch(e){}
 S.plan=S.plan||JSON.parse(JSON.stringify(PLAN0));delete S.week;if(!S.onb&&(S.workouts.length||Object.keys(S.days).length||S.weights.length))S.onb=1;const P=()=>S.plan;
-let saveErr=false,noSave=false;const save=()=>{if(noSave)return true;try{localStorage.setItem(KEY,JSON.stringify(S));if(saveErr){saveErr=false;const b=document.getElementById('saveerr');if(b)b.remove()}return true}catch(e){if(!saveErr){saveErr=true;setTimeout(()=>{if(document.getElementById('saveerr'))return;const b=document.createElement('div');b.id='saveerr';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:30;background:#d9432a;color:#fff;padding:10px 14px;font-weight:600;text-align:center';b.textContent='Speichern fehlgeschlagen, der Speicher ist voll. Mach jetzt ein Backup in den Einstellungen und lösch alte Fotos.';document.body.appendChild(b)},0)}return false}};
+let saveErr=false,noSave=false;const save=()=>{if(noSave)return true;try{localStorage.setItem(KEY,JSON.stringify(S));try{const g=S.settings&&S.settings.gemKey;if(g&&localStorage.getItem('satz.gem')!==g)localStorage.setItem('satz.gem',g)}catch(e){}if(saveErr){saveErr=false;const b=document.getElementById('saveerr');if(b)b.remove()}return true}catch(e){if(!saveErr){saveErr=true;setTimeout(()=>{if(document.getElementById('saveerr'))return;const b=document.createElement('div');b.id='saveerr';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:30;background:#d9432a;color:#fff;padding:10px 14px;font-weight:600;text-align:center';b.textContent='Speichern fehlgeschlagen, der Speicher ist voll. Mach jetzt ein Backup in den Einstellungen und lösch alte Fotos.';document.body.appendChild(b)},0)}return false}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -1060,7 +1062,7 @@ function dlAnchor(name,blob){dlSave(name,blob).then(r=>{if(r===null){const a=doc
 async function backupFile(withF){const d=JSON.parse(JSON.stringify(S));d.active=null;if(d.settings)delete d.settings.gemKey;try{const rr=await rtx('readonly',st=>st.getAll());if(rr&&rr.length)d.routes=rr}catch(e){}
 if(withF){let all;try{all=(await tx('readonly',s=>s.getAll()))||[]}catch(e){toast('Fotos konnten nicht gelesen werden. Backup abgebrochen, mach eines ohne Fotos.');return}
 const size=all.reduce((a,f)=>a+(f&&f.blob&&f.blob.size||0),0);if(size>150e6){toast('Zu viele Fotos für ein Backup ('+Math.round(size/1e6)+' MB). Lösch alte Fotos oder mach ein Backup ohne Fotos.');return}
-try{d.fotos=[];for(const f of all){if(!f||!(f.blob instanceof Blob))throw 0;d.fotos.push({id:f.id,d:f.d,data:await blob2url(f.blob)})}}catch(e){toast('Ein Foto ist nicht lesbar. Backup abgebrochen, mach eines ohne Fotos.');return}}
+try{d.fotos=[];for(const f of all){if(!f||!(f.blob instanceof Blob))throw 0;d.fotos.push({id:f.id,d:f.d,...(f.sk?{sk:f.sk}:{}),...(f.rz?{rz:1,r:f.r}:{}),data:await blob2url(f.blob)})}}catch(e){toast('Ein Foto ist nicht lesbar. Backup abgebrochen, mach eines ohne Fotos.');return}}
 let json;try{json=JSON.stringify(d)}catch(e){toast('Backup konnte nicht erstellt werden.');return}
 const name='Satz-Backup-'+today()+(withF?'-mit-Fotos':'')+'.json',file=new File([json],name,{type:'application/json'});let shared=false;if(inClaude()){const r=await dlSave(name,file);if(r==='declined'){toast('Abgebrochen, kein Backup gespeichert.');return}if(r==='ok'){S.settings.lastBk=today();save();render();toast('Backup gespeichert. Kontrollier in der Files-App.');return}}
 try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});shared=true}}catch(e){if(e&&e.name==='AbortError'){toast('Abgebrochen, kein Backup gespeichert.');return}}
@@ -1082,7 +1084,7 @@ const d=R.d,fotos=d.fotos||[],routes=d.routes||[];delete d.fotos;delete d.routes
 /* Fotos und Strecken zuerst schreiben, aber nur neue Einträge, und merken, was neu ist: scheitert danach der Hauptzustand, wird alles Neue wieder entfernt. So bleibt nie ein halber Restore zurück. */
 const added={f:[],r:[]};let nf=0,nr=0;
 const putMedia=async()=>{let haveF=new Set(),haveR=new Set();try{haveF=new Set(((await tx('readonly',st=>st.getAllKeys()))||[]))}catch(e){}try{haveR=new Set(((await rtx('readonly',st=>st.getAllKeys()))||[]))}catch(e){}
-for(const x of fotos){if(haveF.has(x.id))continue;try{const blob=await (await fetch(x.data)).blob();await tx('readwrite',st=>st.put({id:x.id,d:x.d,blob}));added.f.push(x.id);nf++}catch(e){}}
+for(const x of fotos){if(haveF.has(x.id))continue;try{const blob=await (await fetch(x.data)).blob();await tx('readwrite',st=>st.put({id:x.id,d:x.d,...(x.sk?{sk:String(x.sk)}:{}),...(x.rz?{rz:1,r:String(x.r||'')}:{}),blob}));added.f.push(x.id);nf++}catch(e){}}
 for(const r of routes){if(haveR.has(r.id))continue;try{await routePut(r);added.r.push(r.id);nr++}catch(e){}}};
 const rollback=async()=>{for(const id of added.f){try{await tx('readwrite',st=>st.delete(id))}catch(e){}}for(const id of added.r){try{await routeDel(id)}catch(e){}}};
 const extra=()=>(nf?', '+nf+' Fotos':'')+(nr?', '+nr+' Strecken':'')+(R.skip?', '+R.skip+' ungültige Einträge übersprungen':'');
@@ -1730,7 +1732,7 @@ setTimeout(()=>{sheet.addEventListener('click',e=>{if(!aiO)return;const b=e.targ
 if(d.airetry){if(!aiBusy&&aiLast)aiRun(aiLast.img);return}if(d.aix){aiClose();return}if(d.aiclr){S.chat=[];aiErr='';save();aiDraw();return}if(d.aiimgx){aiImg=null;aiDraw();return}
 if(d.aiinc){const q=document.getElementById('aiq'),v=q?q.value:'';aiInc.has(d.aiinc)?aiInc.delete(d.aiinc):aiInc.add(d.aiinc);aiDraw();const q2=document.getElementById('aiq');if(q2){q2.value=v}return}if(d.aisend){aiSend(document.getElementById('aiq').value);return}if(d.aist){aiSend(d.aist);return}
 if(d.aikey){const v=document.getElementById('aikey').value.trim();if(v.length<20){toast('Das sieht nicht nach einem Schlüssel aus.');return}S.settings.gemKey=v;save();aiDraw();return}
-if(d.aikeyx){delete S.settings.gemKey;save();aiDraw();return}
+if(d.aikeyx){delete S.settings.gemKey;try{localStorage.removeItem('satz.gem')}catch(e){}save();aiDraw();return}
 if(d.aifood){const [i,m]=d.aifood.split('|'),M=S.chat[+i],P=aiParse(M.t),D=day(sel);let id=Date.now();for(const f of P.food)D.food.push({id:id++,n:f.n,g:f.g||0,kcal:f.kcal,p:f.p,c:f.c,f:f.f,m,est:f.g?0:1});M.done=1;save();toast(P.food.length+' Einträge bei '+m+(sel!==today()?' ('+fmtD(kd(sel))+')':''));aiDraw();return}
 if(d.aigo){const g=d.aigo;aiClose();if(g.startsWith('einstellungen:'))goSet(g.split(':')[1]);else if(g==='woche')go('woche');else if(['kraft','skills','dehnen','sport'].includes(g)){tTab=g;go('training')}else if(['rezepte','essensplan'].includes(g)){eTab='koch';go('essen')}else go({tag:'heute',erholung:'erholung',essen:'essen',verlauf:'fortschritt'}[g]||'heute');return}
 if(d.aiset){const i=+d.aiset,M=S.chat[i],P=aiParse(M.t);if(!snap()){toast('Konnte nicht sichern, abgebrochen.');return}P.rout.forEach((r,j)=>{if(P.set.some(c=>c.plan&&c.plan.includes(r.n))&&!(M.saved||[]).includes(j)){S.plan[r.n]=r.ex;if(!(S.extraR||[]).includes(r.n))S.extraR=[...(S.extraR||[]),r.n];M.saved=[...(M.saved||[]),j]}});let n=0,miss=[];for(const c of P.set){try{if(c.f()===false)miss.push(c.l);else n++}catch(e){miss.push(c.l)}}setHome();M.setDone=1;save();toast(n+' Einstellungen übernommen'+(miss.length?'. Nicht möglich: '+miss.join(', ')+(miss.some(x=>/Skill/.test(x))?' (höchstens '+SKMAX+' Skills aktiv)':''):''));aiDraw();return}
@@ -1810,7 +1812,7 @@ if(b.dataset.fastg){S.settings.fastG=+b.dataset.fastg;save();render();return}
 if(b.dataset.faststart!=null){let st=Date.now();if(b.dataset.faststart==='1'){const v=prompt('Seit wann fastest du? (Uhrzeit, z. B. 20:30)','20:00');if(!v)return;const m=/^(\d{1,2})[:.](\d{2})$/.exec(v.trim());if(!m){toast('Bitte als Uhrzeit, z. B. 20:30');return}const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d>Date.now())d.setDate(d.getDate()-1);st=+d}S.fast={s:st,g:S.settings.fastG||16};save();render();return}
 if(b.dataset.fastend){const F=S.fast;if(F){S.fastLog=(S.fastLog||[]).concat({s:F.s,e:Date.now(),g:F.g}).slice(-200);S.fast=null;save();const h=(Date.now()-F.s)/36e5;toast(h>=F.g?'🎉 '+fmtW(Math.round(h*10)/10)+' Std. gefastet':fmtW(Math.round(h*10)/10)+' Std. gefastet')}render();return}
 if(b.dataset.fastx){if(confirm('Fasten abbrechen, ohne es zu speichern?')){S.fast=null;save();render()}return}if(b.dataset.gotab){const [v,t]=b.dataset.gotab.split(':');if(v==='fortschritt')hCat=t==='rueck'?'woche':t==='gesund'?null:t;go(v);return}if(b.dataset.revx){S.settings.revSeen=b.dataset.revx;save();render();return}if(b.dataset.revai){aiOpen();if(aiMode())aiSend(revPrompt(b.dataset.revai));return}
-if(b.dataset.setkeyx){delete S.settings.gemKey;save();render();return}
+if(b.dataset.setkeyx){delete S.settings.gemKey;try{localStorage.removeItem('satz.gem')}catch(e){}save();render();return}
 if(b.dataset.gohomeed){homeEd=true;go('heute');return}if(b.dataset.supadd2){supAdd(document.getElementById('supnew').value);return}
 if(b.dataset.splogin){SP.cid=document.getElementById('spcid').value.trim();spSave();spLogin();return}
 if(b.dataset.spout){SP={cid:SP.cid};spSave();np={t:'Spotify getrennt.'};render();return}
@@ -1839,7 +1841,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='173';
+const APPV='174';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
