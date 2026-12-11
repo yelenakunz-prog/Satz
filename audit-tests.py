@@ -4,7 +4,7 @@ R=[]
 def ok(name,cond,info=''):R.append((name,bool(cond),info));print(('OK  ' if cond else 'FAIL'),name,info)
 base={"v":1,"onb":1,"workouts":[{"id":"1|Push","title":"Push","start":1765000000000,"end":1765003600000,"ex":[{"n":"Chest Press (Machine)","eq":[],"sets":[{"w":40,"r":8,"t":"normal"}]}]}],"days":{"2026-12-01":{"food":[{"id":1,"n":"Skyr","g":200,"kcal":120,"p":22,"c":8,"f":0,"m":"Frühstück"}],"water":0,"tags":[],"hab":{},"skin":{"am":[],"pm":[],"tags":[]}}},"weights":[{"d":"2026-12-01","kg":57}],"settings":{"water":2500,"rest":120},"active":None,"habits":[]}
 with sync_playwright() as p:
-  b=p.chromium.launch();ctx=b.new_context(accept_downloads=True);pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+  b=p.chromium.launch();ctx=b.new_context(accept_downloads=True);pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:d.accept())
   def load(st):
     pg.goto("file:///home/claude/satz/index.html");pg.evaluate("localStorage.clear()");pg.evaluate("s=>localStorage.setItem('satz.v1',s)",json.dumps(st));pg.reload();pg.wait_for_timeout(500)
   def ev(js):
@@ -61,15 +61,24 @@ with sync_playwright() as p:
   # 17 progression with not-done sets: workout save filter
   # 16 XSS: Schadcode in Nutzertexten wird nie ausgeführt
   P='<img src=x onerror="window.__x=1">"><img src=x onerror="window.__x=2">'
-  st=json.loads(json.dumps(base));st['settings']=dict(st.get('settings',{}),sports=['Tennis','Volleyball','Bouldern','Laufen'],playlist='javascript:window.__x=3');st['habits']=[{'id':'h1','name':P}];st['events']=[{'id':'e1','n':P,'d':'2027-01-01','ty':'wk','sp':'Laufen','home':True}];st['sport']=[{'id':'s1','d':'2026-12-09','type':'Tennis','min':60,'km':0,'m':'s','opp':P,'res':P,'win':1},{'id':'s2','d':'2026-12-09','type':'Volleyball','min':60,'km':0,'m':'s','opp':P,'res':P}];st['climb']=[{'id':'c1','d':'2026-12-10','t':'Bouldern','g':P,'s':'p','n':P}];st['supps']=[{'id':'p1','n':P}];st['plan']=dict(st.get('plan',{}));st['plan'][P]=[[P,3,8,12]];st['extraR']=[P];st['chat']=[{'r':'u','t':P},{'r':'m','t':P}];st['letter']={'t':P,'due':'2027-01-01'}
+  st=json.loads(json.dumps(base));st['settings']=dict(st.get('settings',{}),sports=['Tennis','Volleyball','Bouldern','Laufen'],playlist='javascript:window.__x=3');st['habits']=[{'id':'h1','name':P}];st['events']=[{'id':'e1','n':P,'d':'2027-01-01','ty':'wk','sp':'Laufen','home':True}];st['sport']=[{'id':'s1','d':'2026-12-09','type':'Tennis','min':60,'km':0,'m':'s','opp':P,'res':P,'win':1},{'id':'s2','d':'2026-12-09','type':'Volleyball','min':60,'km':0,'m':'s','opp':P,'res':P}];st['climb']=[{'id':'c1','d':'2026-12-10','t':'Bouldern','g':P,'s':'p','n':P}];st['supps']=[{'id':'p1','n':P}];st['plan']=dict(st.get('plan',{}));st['plan'][P]=[[P,3,8,12]];st['extraR']=[P];st['chat']=[{'r':'u','t':P},{'r':'m','t':P}];st['letter']={'t':P,'due':'2027-01-01'};import datetime as _dt;_t=_dt.date.today();st['nut']=dict(st.get('nut',{}),sex='w');st['recipes']=[{'id':'r1','n':P,'serv':2,'link':'javascript:window.__x=4','ing':[{'n':P,'g':100},{'n':'Pouletbrust (roh)','g':200}],'steps':P+' 5 Minuten\n'+P}];st.setdefault('days',{})
+  for _i in range(0,60,28):
+    _k=(_t-_dt.timedelta(days=_i)).isoformat();st['days'].setdefault(_k,{}).update({'per':True,'cy':{'sy':[P],'md':[P]},'feel':[P],'tags':[P],'mo':3,'food':[{'id':1,'n':P,'g':100,'kcal':900,'p':30,'c':40,'f':10,'m':'Mittag'}]})
+  st['days'].setdefault(_t.isoformat(),{})['rec']=['sauna']
   load(st);hit=0
   for v in ['heute','training','erholung','essen','fortschritt','daten']:
     c('[data-v="'+v+'"]')
-    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-vtab],[data-hcat]:not([data-hcat=\"\"])')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|vtab|hcat)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
+    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-vtab],[data-rbm],[data-hmode],[data-hcat]:not([data-hcat=\"\"])')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|vtab|rbm|hmode|hcat)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
       if k:a,b_=k.split('=');c('['+a+'="'+b_+'"]')
       pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");pg.wait_for_timeout(80)
       if pg.evaluate("window.__x||document.querySelectorAll('#app img[src=x]').length"):hit+=1
       if k and k.startswith('data-hcat=') and k!='data-hcat=':c('[data-hcat=""]')
+  c('[data-v="essen"]');c('[data-etab="koch"]');c('[data-ropen="r1"]');pg.wait_for_timeout(150)
+  if pg.evaluate("window.__x||document.querySelectorAll('img[src=x]').length"):hit+=1
+  links0=pg.evaluate("[...document.querySelectorAll('a')].filter(a=>/^javascript:/i.test(a.getAttribute('href')||'')).length");hit+=links0
+  c('#rdcook');c('[data-ckn]');pg.wait_for_timeout(100)
+  if pg.evaluate("window.__x||document.querySelectorAll('img[src=x]').length"):hit+=1
+  c('[data-ckx]');c('#rdclose')
   pg.evaluate("document.getElementById('aifab')&&document.getElementById('aifab').click()");pg.wait_for_timeout(200)
   links=pg.evaluate("[...document.querySelectorAll('a')].filter(a=>/^javascript:/i.test(a.getAttribute('href')||'')).length")
   ok('16 Schadcode in Texten wird nicht ausgeführt',hit==0 and links==0 and not pg.evaluate("window.__x"),str((hit,links)))
