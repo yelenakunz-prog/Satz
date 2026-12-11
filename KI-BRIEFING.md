@@ -31,11 +31,10 @@ Leitlinien der Entwicklerin (Yelena, Schweiz):
 
 **Einrichten:** Wizard über viele Seiten. Fragt Profil, Körpermasse, Ziele, Erfahrung, Material, Geräte (Apple Watch, Oura usw.), Sportarten mit festen Tagen und Verein, Standort, Skills, Beschwerden, Schlaf, Erholung, Skincare, Fasten, Zyklus, Rituale, Gewohnheiten, Packliste. Nur Module mit „Ja“ erscheinen.
 
-**Tag (Startseite):** wichtige Karten des Tages, Trinken, Schritte, Supplements, Rituale (Morgen, Abend, mit Timer), Gewohnheiten, Zyklus, Schlaf-Score, Termine mit Countdown, Bestätigen von Vereinstrainings („✓ 90 Min.“, „Spiel ›“, „Ausgefallen“).
+**Übersicht (Startseite), umschaltbar Tag und Woche:** Woche zeigt die Agenda, offene Wochenziele (aktive Minuten, Ausdauer), Wetter und Sport-Woche. Tag zeigt wichtige Karten des Tages, Trinken, Schritte, Supplements, Rituale (Morgen, Abend, mit Timer), Gewohnheiten, Zyklus, Schlaf-Score, Termine mit Countdown, Bestätigen von Vereinstrainings („✓ 90 Min.“, „Spiel ›“, „Ausgefallen“).
 
-**Training:**
+**Bewegung:**
 - Kraft: Routinen, dynamische Rotation in eigener Reihenfolge oder feste Wochentage, aktives Training mit Sätzen, Pausentimer, Supersätzen, Dropsätzen, Scheiben-Rechner, Cardio dazu, Übungsbibliothek mit Anleitungen, Programme mit Steigerung, Deload, Import aus Hevy und Strong.
-- Woche: Wochengeschichte, aktive Minuten aller Sportarten, Wetter, Sport-Woche, Wochenrückblick.
 - Skills (Calisthenics) und Dehnen.
 - Sport: Einheiten eintragen für rund 30 Sportarten, Pläne (Laufen, Schwimmen, Velo, Hyrox), Werkzeuge pro Sportart (Laufprognose und Intervalle, Schwimm-Pace pro Schwimmart, Kletterbuch mit Grad-Pyramide und Hangboard-Timer, Teamsport-Statistik, Tennis-Sätze und Bilanz pro Gegner, Kampfsport-Rundentimer und Gurt, Velo-Intervalle nach FTP, Hyrox-Stationen, Wettkämpfe), Touren wie bei Komoot (Route planen, Rundtour, GPX, Navigation), Rekorde.
 
@@ -98,7 +97,7 @@ Ideen und Prüfungen, die die App **besser, intuitiver und vollständiger** mach
 2. Welche Funktionen sind schwer zu finden? Wo würdest du sie hinlegen?
 3. Welche Texte, Knöpfe oder Karten sind überflüssig?
 4. Wie sollte die Startseite aussehen, damit sie pro Person passt und nicht überfüllt wirkt?
-5. Ist die Navigation mit Tag, Training, Erholung, Essen, Verlauf und Zahnrad richtig? Was würdest du ändern?
+5. Ist die Navigation mit Übersicht, Bewegung, Erholung, Essen, Verlauf und Mehr richtig? Was würdest du ändern?
 6. Wie kann man mehr Funktionen anbieten, ohne dass die App komplizierter wirkt (zum Beispiel ausblenden, schrittweise freischalten, Vorschläge zur richtigen Zeit)?
 7. Wie können Leere-Zustände (noch keine Daten) einladender und hilfreicher werden?
 
