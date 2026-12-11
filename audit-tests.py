@@ -65,7 +65,7 @@ with sync_playwright() as p:
   load(st);hit=0
   for v in ['heute','training','erholung','essen','fortschritt','daten']:
     c('[data-v="'+v+'"]')
-    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-vtab]')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|vtab)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
+    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-vtab],[data-hcat]')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|vtab|hcat)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
       if k:a,b_=k.split('=');c('['+a+'="'+b_+'"]')
       pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");pg.wait_for_timeout(80)
       if pg.evaluate("window.__x||document.querySelectorAll('#app img[src=x]').length"):hit+=1
