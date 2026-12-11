@@ -1839,7 +1839,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='172';
+const APPV='173';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3908,19 +3908,28 @@ sheet.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||t.data
 /* Rezept eintragen mit Mahlzeit und Portionen, Kochmodus */
 let rEatN=1,rEatM=null,rCook=null,cookWL=null,cookIv=null;
 async function cookWake(){try{if('wakeLock' in navigator)cookWL=await navigator.wakeLock.request('screen')}catch(e){}}
-function cookStart(r){rCook={i:0,t:null,end:0};cookWake();cookDraw();sheet.scrollTop=0}
+function cookStart(r){rCook={i:-1,have:[],tm:[]};cookWake();cookDraw();sheet.scrollTop=0}
 function cookStop(){rCook=null;clearInterval(cookIv);cookIv=null;try{cookWL&&cookWL.release()}catch(e){}cookWL=null}
 function cookMin(t){const m=String(t).match(/(\d+(?:[.,]\d+)?)\s*(?:bis\s*\d+\s*)?(min|minuten|minute|minutes|mins)\b/i);return m?Math.round(+m[1].replace(',','.')):0}
-function cookDraw(){const r=S.recipes.find(x=>x.id===rDet);if(!r||!rCook)return;const st=recSteps(r.steps),i=rCook.i,t=st[i]||'',mn=cookMin(t),left=rCook.end?Math.max(0,Math.round((rCook.end-Date.now())/1000)):0;
-sheet.innerHTML=`<div style="max-width:620px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 40px;min-height:100dvh;display:flex;flex-direction:column"><div class="row sb" style="flex-wrap:nowrap"><button data-ckx="1" class="bk">‹ Rezept</button><span class="mute">Schritt ${i+1} von ${st.length}</span></div>
-<div style="height:6px;border-radius:3px;background:var(--line);margin-top:12px"><div style="height:100%;width:${(i+1)/st.length*100}%;background:var(--acc);border-radius:3px"></div></div>
-<p style="font-size:26px;line-height:1.4;font-weight:600;margin:28px 0 16px;flex:1">${esc(t)}</p>
-${mn?(rCook.end?`<div class="card keep" style="text-align:center"><div style="font-size:44px;font-weight:800;font-variant-numeric:tabular-nums">${left>0?mmss(left):'Fertig ✓'}</div><button data-ckt="0" style="margin-top:6px">Timer stoppen</button></div>`:`<button data-ckt="${mn}" style="width:100%;min-height:52px;font-size:18px">⏱ Timer ${mn} Min.</button>`):''}
-<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px"><button data-ckp="1" ${i?'':'disabled style="opacity:.35"'}>‹ Zurück</button>${i<st.length-1?`<button class="pri" data-ckn="1" style="min-height:52px;font-size:18px">Weiter ›</button>`:`<button class="pri" data-ckf="1" style="min-height:52px;font-size:18px">Fertig 🎉</button>`}</div></div>`}
+function cookKeys(n){const b=n.replace(/\s*\(.*?\)\s*/g,' ').trim().toLowerCase(),K=new Set([b,b.split(/[\s,-]/)[0]]);const bn=n.replace(/\s*\(.*?\)/g,'').trim();for(const [k,v] of Object.entries(SYN))if(v===n||v.replace(/\s*\(.*?\)/g,'').trim()===bn)K.add(k);return [...K].filter(k=>k.length>=3)}
+function cookIngIn(r,t,f){const tx=' '+String(t).toLowerCase()+' ';return (r.ing||[]).filter(i=>i.n!=='Gewürze'&&cookKeys(i.n).some(k=>new RegExp('(^|[^a-zäöüéè])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(e|en|n|s)?([^a-zäöüéè]|$)').test(tx))).map(i=>[i.n,Math.round(i.g*f)])}
+function cookTick(){if(cookIv)return;cookIv=setInterval(()=>{if(!rCook){clearInterval(cookIv);cookIv=null;return}const now=Date.now();for(const x of rCook.tm)if(!x.done&&x.end<=now){x.done=1;try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+.6)}catch(e){}toast('⏱ '+x.l+': Zeit ist um')}if(!rCook.tm.length){clearInterval(cookIv);cookIv=null}cookDraw()},1000)}
+function cookDraw(){const r=S.recipes.find(x=>x.id===rDet);if(!r||!rCook)return;const st=recSteps(r.steps),i=rCook.i,sv=r.serv||1,ps=rDetP||sv,f=ps/sv,now=Date.now();
+const tmH=rCook.tm.length?`<div class="card keep" style="padding:10px 12px">${rCook.tm.map((x,j)=>{const l=Math.max(0,Math.round((x.end-now)/1000));return `<div class="row sb" style="flex-wrap:nowrap;${j?'border-top:1px solid var(--line);padding-top:6px;margin-top:6px':''}"><span>⏱ ${esc(x.l)}</span><span class="row" style="flex-wrap:nowrap;gap:8px"><strong style="font-size:20px;font-variant-numeric:tabular-nums;${l?'':'color:var(--ok)'}">${l?mmss(l):'Fertig ✓'}</strong><button data-ckx2="${j}" aria-label="Timer entfernen" style="min-height:32px;min-width:32px;padding:0">×</button></span></div>`}).join('')}</div>`:'';
+let body='';
+if(i<0){const L=(r.ing||[]);body=`<h2 style="margin:22px 0 4px;font-size:24px">Zutaten bereitlegen</h2><p class="mute" style="margin:0 0 10px">${ps} ${ps===1?'Portion':'Portionen'} · tippe ab, was bereit ist</p><div style="flex:1">${L.map((x,j)=>{const on=rCook.have.includes(j);return `<button data-ckh="${j}" style="display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 2px;min-height:52px;font:inherit;font-size:18px;color:inherit"><span style="${on?'text-decoration:line-through;opacity:.45':''}">${on?'✅':'⬜️'} ${esc(x.n==='Gewürze'?'Gewürze nach Geschmack':x.n)}</span><span class="num" style="${on?'opacity:.45':''}">${x.n==='Gewürze'?'':fmtN(x.g*f)+' g'}</span></button>`}).join('')||'<p class="mute">Keine Zutaten erfasst.</p>'}</div>`}
+else{const t=st[i]||'',mn=cookMin(t),Q=cookIngIn(r,t,f),has=rCook.tm.some(x=>x.s===i&&!x.done);body=`<div style="height:6px;border-radius:3px;background:var(--line);margin-top:12px"><div style="height:100%;width:${(i+1)/st.length*100}%;background:var(--acc);border-radius:3px"></div></div>
+<p style="font-size:26px;line-height:1.4;font-weight:600;margin:24px 0 12px">${esc(t)}</p>${Q.length?`<div class="row" style="gap:6px;margin-bottom:12px">${Q.map(([n,g])=>`<span class="chip" style="min-height:32px">${esc(n.replace(/\s*\(.*?\)/,''))} <strong style="margin-left:4px">${fmtN(g)} g</strong></span>`).join('')}</div>`:''}<div style="flex:1"></div>
+${mn&&!has?`<button data-ckt="${mn}" style="width:100%;min-height:52px;font-size:18px;margin-bottom:8px">⏱ Timer ${mn} Min.</button>`:''}`}
+sheet.innerHTML=`<div style="max-width:620px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 40px;min-height:100dvh;display:flex;flex-direction:column"><div class="row sb" style="flex-wrap:nowrap"><button data-ckx="1" class="bk">‹ Rezept</button><span class="mute">${i<0?'Vorbereiten':'Schritt '+(i+1)+' von '+st.length}</span></div>
+${body}${tmH}
+<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px"><button data-ckp="1" ${i<0?'disabled style="opacity:.35"':''}>‹ Zurück</button>${i<st.length-1?`<button class="pri" data-ckn="1" style="min-height:52px;font-size:18px">${i<0?'Los geht’s ›':'Weiter ›'}</button>`:`<button class="pri" data-ckf="1" style="min-height:52px;font-size:18px">Fertig 🎉</button>`}</div></div>`}
 function cookClick(b,r){const st=recSteps(r.steps);if(b.dataset.ckx||b.dataset.ckf){cookStop();detRe();if(b.dataset.ckf)toast('Guten Appetit!');return}
-if(b.dataset.ckn)rCook.i=Math.min(st.length-1,rCook.i+1);else if(b.dataset.ckp)rCook.i=Math.max(0,rCook.i-1);
-else if(b.dataset.ckt!=null){clearInterval(cookIv);cookIv=null;const m=+b.dataset.ckt;rCook.end=m?Date.now()+m*60000:0;if(m)cookIv=setInterval(()=>{if(!rCook){clearInterval(cookIv);return}const l=rCook.end-Date.now();if(l<=0){clearInterval(cookIv);cookIv=null;try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+.6)}catch(e){}toast('⏱ Zeit ist um')}cookDraw()},1000)}
-if(b.dataset.ckn||b.dataset.ckp){rCook.end=0;clearInterval(cookIv);cookIv=null}cookDraw()}
+if(b.dataset.ckn){rCook.i=Math.min(st.length-1,rCook.i+1);sheet.scrollTop=0}else if(b.dataset.ckp){rCook.i=Math.max(-1,rCook.i-1);sheet.scrollTop=0}
+else if(b.dataset.ckh!=null){const j=+b.dataset.ckh,h=rCook.have;rCook.have=h.includes(j)?h.filter(x=>x!==j):[...h,j]}
+else if(b.dataset.ckx2!=null){rCook.tm.splice(+b.dataset.ckx2,1)}
+else if(b.dataset.ckt!=null){const m=+b.dataset.ckt;if(m){rCook.tm.push({s:rCook.i,l:'Schritt '+(rCook.i+1)+' · '+m+' Min.',end:Date.now()+m*60000});cookTick()}}
+cookDraw()}
 document.addEventListener('visibilitychange',()=>{if(rCook&&document.visibilityState==='visible')cookWake()});
 
 /* Verlauf › Essen: Woche im Überblick */
