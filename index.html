@@ -1833,7 +1833,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='147';
+const APPV='148';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3697,7 +3697,7 @@ const ex=[];if(!(S.settings.hide||[]).includes('well')&&Object.values(S.days).so
 const row=(k,ic,l,col,sub,n,i)=>`<button data-hcat="${k}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;${i?'border-top:1px solid var(--line);':''}border-radius:0;padding:12px 2px;min-height:58px;font:inherit;color:inherit"><span style="width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,${col} 22%,transparent);display:grid;place-items:center;font-size:19px;flex:none">${ic}</span><span style="flex:1;min-width:0"><strong>${l}</strong>${sub?`<br><span class="mute" style="font-size:13px">${esc(sub)}</span>`:''}</span><span class="mute">${n?n+' ':''}›</span></button>`;
 const R=[...rows,...ex.map(k=>[k,HEXTRA[k][0],HEXTRA[k][1],HEXTRA[k][2],'',''])];
 return `<div class="card" style="padding-top:2px;padding-bottom:2px">${R.map((r,i)=>row(...r,i)).join('')}</div>`}
-function hCatPage(ins){const c=hCat,head=(ic,l)=>`<button data-hcat="" style="min-height:40px;padding:0 12px;margin-bottom:8px">‹ Gesundheit</button><h2 style="margin:4px 0 10px">${ic} ${l}</h2>`;
+function hCatPage(ins){const c=hCat,head=(ic,l)=>`<h2 style="margin:4px 0 10px">${ic} ${l}</h2>`;
 if(HCAT[c]){const [ic,cl,col]=HCAT[c],L=HM.filter(m=>m[3]===c).map(m=>[m,hSeries(m)]).filter(([m,x])=>x.length);return head(ic,cl)+L.map(([m,Sx])=>hTile(m,Sx,col)).join('')+(c==='schlaf'&&!(S.settings.hide||[]).includes('sleep')?sleepHTML():'')}
 if(c==='well')return head('🙂','Wohlbefinden')+moodHTML();
 if(c==='zyklus')return head('🩸','Zyklus')+`<div class="card">${cycleHTML()}</div>`;
@@ -3706,6 +3706,7 @@ if(c==='zus')return head('🔭','Zusammenhänge')+radarHTML()+`<div class="card"
 hCat=null;return ''}
 function hTile(m,Sx,col){const last=Sx.at(-1),pts=Sx.slice(-7).map(hVal),dt=last.d===today()?'heute':last.d===shift(today(),-1)?'gestern':fmtD(kd(last.d));
 return `<button data-hm="${m[0]}" class="card" style="display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;font:inherit;color:inherit"><div class="row sb" style="flex-wrap:nowrap"><strong style="color:${col}">${m[1]}</strong><span class="mute" style="font-size:13px">${dt} ›</span></div><div class="row sb" style="flex-wrap:nowrap;align-items:flex-end;margin-top:6px"><span><span style="font-size:26px;font-weight:800;font-variant-numeric:tabular-nums">${hFmt(m,last.v)}</span> <span class="mute">${m[2]}</span></span><span style="width:96px;opacity:.9">${hSpark(pts,col)}</span></div></button>`}
+app.addEventListener('click',e=>{if(e.target.closest('[data-vtab]'))hCat=null},true);
 setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('button[data-hcat]');if(!b)return;hCat=b.dataset.hcat||null;render();scrollTo(0,0)}),0);
 
 /* Detail wie bei Apple: Linie mit Achse, W / M / 6M / J */
