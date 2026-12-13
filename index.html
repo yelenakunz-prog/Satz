@@ -1857,7 +1857,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='183';
+const APPV='184';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3917,7 +3917,7 @@ setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-
 /* Übersicht: Tag oder Woche */
 let hMode='tag';
 function vHeute(){const seg=`<div class="seg" role="tablist" style="grid-template-columns:1fr 1fr;margin-bottom:10px">${[['tag','Tag'],['woche','Wochenplan']].map(([k,l])=>`<button role="tab" aria-selected="${hMode===k}" class="${hMode===k?'on':''}" data-hmode="${k}">${l}</button>`).join('')}</div>`;
-if(hMode!=='woche')return vTag().replace('<!--HSEG-->',seg+safariHint());
+if(hMode!=='woche')return vTag().replace('<!--HSEG-->',seg+safariHint()+manLogHTML());
 const o=hWkOff,mon=shift(shift(today(),-((kd(today()).getDay()+6)%7)),7*o),ttl=o===0?'Diese Woche':o===1?'Nächste Woche':o===-1?'Letzte Woche':(o>0?'In '+o+' Wochen':'Vor '+(-o)+' Wochen');
 const head=`<div class="datebar"><button data-hwk="-1" aria-label="Woche zurück" ${o<=-8?'disabled style="opacity:.3"':''}>‹</button><div><h1>${ttl}</h1><span class="mute">${fmtD(kd(mon))} bis ${fmtD(kd(shift(mon,6)))}${o!==0?' · <button data-hwk="0" style="border:0;background:none;padding:0;min-height:0;color:var(--acc);font:inherit">zu heute</button>':''}</span></div><button data-hwk="1" aria-label="Woche vor" ${o>=4?'disabled style="opacity:.3"':''}>›</button></div>`;
 return head+seg+(o===0?actMiniHTML()+(S.settings.wx||spMine().some(t=>OUTDOOR.includes(t))?wxHTML():''):'')+vWoche(o).replace(/<h1>[^<]*<\/h1>/,'')+(o===0&&modOn('sport')?spWeekHTML():'')+(o===0?recWeekHTML():'')}
@@ -4083,6 +4083,18 @@ setTimeout(()=>app.addEventListener('click',e=>{if(!e.target.closest('[data-safo
 
 /* Schlaf für eine beliebige Nacht nachtragen (Verlauf › Schlaf) */
 setTimeout(()=>app.addEventListener('change',e=>{const t=e.target;if(t.dataset.slin){const v=num(t.value);const D=day(t.dataset.slin);if(t.value.trim()===''){delete D.sleep}else if(v===''||v<=0||v>16){toast('Bitte Stunden zwischen 0 und 16 eingeben.');return}else D.sleep=String(v).replace('.',',');save();render()}else if(t.dataset.slq){const v=Math.round(+t.value);const D=day(t.dataset.slq);if(t.value.trim()===''){delete D.sl}else if(!(v>=1&&v<=5)){toast('Bitte 1 bis 5 eingeben.');return}else D.sl=v;save();render()}}),0);
+
+/* Übersicht › Tag: fehlende Werte ohne Uhr schnell eintragen */
+function manLogHTML(){const k=sel,t=today();if(k>t)return '';const D=peek(k)||{},isT=k===t,h=new Date().getHours(),rows=[],chip=(a,l,on)=>`<button class="chip ${on?'on':''}" data-ml="${a}" style="min-height:34px">${l}</button>`;
+if(num(D.sleep)===''&&!(S.settings.hide||[]).includes('sleep'))rows.push(`<div><strong>🛏️ ${isT?'Wie lange hast du geschlafen?':'Schlaf in dieser Nacht'}</strong><div class="row" style="gap:6px;margin-top:6px">${[5,6,6.5,7,7.5,8,9].map(v=>chip('sleep|'+v,fmtW(v)+' Std.')).join('')}<input data-mlin="sleep" inputmode="decimal" placeholder="andere" style="width:84px;min-height:34px"></div></div>`);
+else if(num(D.sleep)!==''&&!(+D.sl>0)&&!(S.settings.hide||[]).includes('sleep'))rows.push(`<div><strong>😴 Wie erholt bist du aufgewacht?</strong><div class="row" style="gap:6px;margin-top:6px">${[['1','😫'],['2','🥱'],['3','😐'],['4','🙂'],['5','🤩']].map(([v,e])=>chip('sl|'+v,e+' '+v)).join('')}</div></div>`);
+if(num(D.steps)===''&&(!isT||h>=17))rows.push(`<div><strong>👟 Schritte${isT?' heute':''}, ungefähr</strong><div class="row" style="gap:6px;margin-top:6px">${[[2500,'unter 3’000'],[5000,'ca. 5’000'],[8000,'ca. 8’000'],[11000,'über 10’000']].map(([v,l])=>chip('steps|'+v,l)).join('')}<input data-mlin="steps" inputmode="numeric" placeholder="genau" style="width:84px;min-height:34px"></div></div>`);
+const moved=S.workouts.some(w=>dk(new Date(w.start))===k)||(S.sport||[]).some(x=>x.d===k);if(!moved&&(!isT||h>=16))rows.push(`<div><strong>🚶 ${isT?'Heute':'An diesem Tag'} bewegt?</strong><div class="row" style="gap:6px;margin-top:6px">${chip('walk|20','Spaziergang 20 Min.')}${chip('walk|45','Spaziergang 45 Min.')}${chip('velo|20','Velo 20 Min.')}<button class="chip" data-ttgo="sport" style="min-height:34px">Andere ›</button></div></div>`);
+if(isT&&h<12&&num(D.rhr)===''&&!(S.settings.devices||[]).length)rows.push(`<div><strong>❤️ Ruhepuls am Morgen</strong> <span class="mute" style="font-size:13px">im Liegen 60 Sek. zählen</span><div class="row" style="gap:6px;margin-top:6px"><input data-mlin="rhr" inputmode="numeric" placeholder="Schläge pro Min." style="width:160px;min-height:34px"></div></div>`);
+if(!rows.length)return '';return `<div class="card"><h2 style="margin:0 0 4px;font-size:18px">Noch eintragen</h2>${rows.map((r,i)=>`<div style="${i?'border-top:1px solid var(--line);':''}padding:8px 0">${r}</div>`).join('')}</div>`}
+function manSet(f,v){const D=day(sel);if(f==='sleep'){if(!(v>0&&v<=16))return toast('Bitte Stunden zwischen 0 und 16.');D.sleep=String(v).replace('.',',')}else if(f==='sl'){D.sl=Math.max(1,Math.min(5,Math.round(v)))}else if(f==='steps'){if(!(v>=0&&v<100000))return toast('Bitte eine Zahl unter 100’000.');D.steps=Math.round(v)}else if(f==='rhr'){if(!(v>=30&&v<=130))return toast('Bitte einen Wert zwischen 30 und 130.');D.rhr=Math.round(v)}else if(f==='walk'||f==='velo'){addSport({d:sel,type:f==='walk'?'Wandern':'Velo',min:v,km:0,rpe:1,src:'Manuell',...(f==='walk'?{note:'Spaziergang'}:{})})}save();render()}
+setTimeout(()=>{app.addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(b&&view==='heute'){const [f,v]=b.dataset.ml.split('|');manSet(f,+v);return}const g=e.target.closest('[data-ttgo]');if(g&&view==='heute'){tTab=g.dataset.ttgo;go('training')}});
+app.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mlin||view!=='heute')return;const v=num(t.value);if(v==='')return;manSet(t.dataset.mlin,+v)})},0);
 
 render();
 }
