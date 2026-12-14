@@ -1562,7 +1562,7 @@ function sfcItem(r){const drink=/Getränke/.test(r[9])||/getränk|saft|milch\b|t
 /* Muskel-Erholung (wie Fitbod) */
 const RECH={Quadrizeps:72,Beinbeuger:72,Po:72,'Rücken':66,'Unterer Rücken':72,Brust:60,Schultern:54,'Hintere Schulter':48,Bizeps:48,Trizeps:48,Waden:48,Bauch:42};
 function muscRec(){const now=Date.now(),f={},last={};for(const w of S.workouts){const h=(now-w.start)/36e5;if(h<0||h>96)continue;for(const e of w.ex){const n=e.sets.filter(s=>s.t!=='warmup'&&(s.d!==false||+s.r>0)).length;if(!n)continue;musOf(e.n).forEach((g,i)=>{const k=Math.max(0,1-h/(RECH[g]||60));if(k<=0)return;f[g]=(f[g]||0)+n*(i?.5:1)*k;if(!last[g]||h<last[g])last[g]=h})}}
-sportFatigue(f,last);const r={},so={};for(const g of MGROUPS)r[g]=f[g]?Math.max(0,Math.min(100,Math.round(100-f[g]*14))):100;for(const [g,ts] of Object.entries(S.sore||{})){const h=(now-ts)/36e5;if(!SOREM.includes(g)||h<0||h>=48)continue;if(!(g in r))r[g]=100;r[g]=Math.min(r[g],Math.round(30+h/48*55));so[g]=1;if(!last[g]||h<last[g])last[g]=h}return {r,last,so,any:Object.keys(f).length>0||Object.keys(so).length>0}}
+sportFatigue(f,last);const r={},so={};for(const g of MGROUPS)r[g]=f[g]?Math.max(0,Math.min(100,Math.round(100-f[g]*14))):100;for(const [g,v] of Object.entries(S.sore||{})){const o=soreV(v),h=(now-o.t)/36e5,du=SORED[o.l],b=SOREB[o.l];if(!SOREM.includes(g)||h<0||h>=du)continue;if(!(g in r))r[g]=100;r[g]=Math.min(r[g],Math.round(b+h/du*(88-b)));so[g]=o.l;if(!last[g]||h<last[g])last[g]=h}return {r,last,so,any:Object.keys(f).length>0||Object.keys(so).length>0}}
 const recCol=(v,used)=>!used?'color-mix(in srgb,var(--ok) 30%,var(--line))':v>=85?'var(--ok)':v>=55?'#e8a33d':'var(--acc)';
 function muscHTML(small){const M=muscRec(),GL=MGROUPS.concat(['Bauch','Waden'].filter(g=>g in M.r)),tired=GL.filter(g=>M.r[g]<55).sort((a,b)=>M.r[a]-M.r[b]),mid=GL.filter(g=>M.r[g]>=55&&M.r[g]<85),fresh=GL.filter(g=>M.r[g]>=85);
 const nd=nextDay(),tg=nd?tGroups(nd):[],bad=tg.filter(g=>M.r[g]<55);
@@ -1570,7 +1570,7 @@ const tip=!M.any?'Noch kein Training in den letzten 4 Tagen, alles ist erholt.':
 const lab=g=>`${g}: ${M.r[g]} % erholt`;
 return `<div class="card"><h2>Muskel-Erholung</h2>${small?'':bodySVG(M.r,g=>recCol(M.r[g],M.last[g]!=null),lab,soreOpen||Object.keys(M.so).length>0)}
 <div class="mute" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px;font-size:13px"><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:50%;background:var(--acc)"></i>müde</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:50%;background:#e8a33d"></i>fast erholt</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:50%;background:var(--ok)"></i>erholt</span><span style="display:inline-flex;align-items:center;gap:5px"><i style="width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--ok) 30%,var(--line))"></i>nicht trainiert</span></div>
-${tired.length?`<p style="margin:10px 0 0"><strong>Noch müde:</strong> ${tired.map(g=>esc(g)+' '+M.r[g]+' %'+(M.so[g]?' (Muskelkater)':'')).join(', ')}</p>`:''}${mid.length?`<p style="margin:6px 0 0"><strong>Fast erholt:</strong> ${mid.map(g=>esc(g)+' '+M.r[g]+' %'+(M.so[g]?' (Muskelkater)':'')).join(', ')}</p>`:''}
+${tired.length?`<p style="margin:10px 0 0"><strong>Noch müde:</strong> ${tired.map(g=>esc(g)+' '+M.r[g]+' %'+(M.so[g]?' (Muskelkater '+SOREL[M.so[g]]+')':'')).join(', ')}</p>`:''}${mid.length?`<p style="margin:6px 0 0"><strong>Fast erholt:</strong> ${mid.map(g=>esc(g)+' '+M.r[g]+' %'+(M.so[g]?' (Muskelkater '+SOREL[M.so[g]]+')':'')).join(', ')}</p>`:''}
 ${tip?`<p class="mute" style="margin:8px 0 0">${tip}</p>`:''}${altBtnHTML(M,bad)}<p class="mute" style="font-size:12px;margin:6px 0 0">Aus deinen Sätzen und deinem Sport der letzten Tage.</p>${soreHTML(M)}</div>`}
 
 /* Dehnroutinen (wie Bend) */
@@ -1868,7 +1868,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='193';
+const APPV='194';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4169,10 +4169,12 @@ return `<div class="card"><h2 style="margin:0 0 6px">🏋️ Schlaf und Training
 /* Muskelkater melden: zählt 48 Std. auf der Muskel-Erholung */
 const SOREM=['Brust','Schultern','Hintere Schulter','Bizeps','Trizeps','Rücken','Unterer Rücken','Bauch','Po','Quadrizeps','Beinbeuger','Waden'];
 let soreOpen=false;
+const SOREL=['','leicht','mittel','stark'],SORED=[0,36,48,72],SOREB=[0,68,42,22];
+function soreV(v){return typeof v==='number'?{t:v,l:2}:{t:+v.t||0,l:Math.min(3,Math.max(1,+v.l||2))}}
 function soreHTML(M){const any=Object.keys(M.so).length;
-return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">${soreOpen||any?`<div class="mute" style="font-size:13px;margin-bottom:6px">🤕 Wo hast du Muskelkater? Tippe auf den Muskel im Bild oder hier. Zählt 48 Stunden, nochmal tippen löscht.</div><div class="row" style="gap:6px">${SOREM.map(g=>`<button class="chip ${M.so[g]?'on':''}" data-sore="${g}" style="min-height:34px">${g}</button>`).join('')}</div>`:`<button data-soreopen="1" style="width:100%;min-height:38px">🤕 Muskelkater eintragen</button>`}</div>`}
+return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">${soreOpen||any?`<div class="mute" style="font-size:13px;margin-bottom:6px">🤕 Wo hast du Muskelkater? Tippe auf den Muskel im Bild oder hier: 1× leicht, 2× mittel, 3× stark, 4× weg.</div><div class="row" style="gap:6px">${SOREM.map(g=>{const l=M.so[g]||0;return `<button class="chip ${l?'on':''}" data-sore="${g}" style="min-height:34px${l?';border-color:'+(l===1?'#e8a33d':'var(--acc)'):''}">${g}${l?` <span style="font-size:12px;opacity:.75">${SOREL[l]}</span>`:''}</button>`}).join('')}</div>`:`<button data-soreopen="1" style="width:100%;min-height:38px">🤕 Muskelkater eintragen</button>`}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sore],[data-soreg],[data-soreopen]');if(!b)return;e.stopPropagation();
-if(b.dataset.soreopen){soreOpen=true}else{const g=b.dataset.sore||b.dataset.soreg;if(!SOREM.includes(g))return;const M=muscRec(),now=Date.now();S.sore=S.sore||{};if(M.so[g])delete S.sore[g];else S.sore[g]=now;for(const [k,ts] of Object.entries(S.sore))if(now-ts>48*36e5)delete S.sore[k];soreOpen=true;save();toast(M.so[g]?g+': Muskelkater weg':g+': Muskelkater eingetragen')}
+if(b.dataset.soreopen){soreOpen=true}else{const g=b.dataset.sore||b.dataset.soreg;if(!SOREM.includes(g))return;const M=muscRec(),now=Date.now(),l=((M.so[g]||0)+1)%4;S.sore=S.sore||{};if(l)S.sore[g]={t:now,l};else delete S.sore[g];for(const [k,v] of Object.entries(S.sore)){const o=soreV(v);if(now-o.t>SORED[o.l]*36e5)delete S.sore[k]}soreOpen=true;save();toast(l?g+': Muskelkater '+SOREL[l]:g+': Muskelkater weg')}
 render()},true);
 
 /* Bauch-Routine für Muskelkater-Tage: läuft neben dem Plan, verschiebt Push, Pull, Legs nicht */
@@ -4187,7 +4189,7 @@ if(P()[ABSN]&&P()[ABSN].map(r=>r[0]).join('|')===ABSOLD.join('|'))P()[ABSN]=ABSR
 function absEnsure(){if(!P()[ABSN]||!P()[ABSN].length){P()[ABSN]=ABSR.map(r=>r.slice());S.restEx=S.restEx||{};for(const r of ABSR)if(S.restEx[r[0]]==null)S.restEx[r[0]]=60}S.extraR=[...new Set([...(S.extraR||[]),ABSN])]}
 function altR(){const a=S.settings.altR;return a&&P()[a]&&P()[a].length?a:null}
 function altSelHTML(st){const a=S.settings.altR||'',L=(S.extraR||[]).filter(t=>!ORDER.includes(t)&&P()[t]);return `<select data-altr="1" style="width:100%;min-height:40px${st||''}"><option value="">Keins</option>${L.map(t=>`<option value="${esc(t)}" ${t===a?'selected':''}>${esc(t)}</option>`).join('')}${P()[ABSN]?'':`<option value="__abs">Bauch-Vorlage anlegen (6 Übungen, ca. 20 Min.)</option>`}</select>`}
-function altBtnHTML(M,bad){if(S.active||wOn(today()).length)return '';const so=Object.keys(M.so||{}).length;if(!bad.length&&!so)return '';const a=altR();
+function altBtnHTML(M,bad){if(S.active||wOn(today()).length)return '';const so=Object.values(M.so||{}).filter(l=>l>=2).length;if(!bad.length&&!so)return '';const a=altR();
 if(!a&&S.settings.altR==='')return '';if(!a)return `<div style="margin-top:10px"><div class="mute" style="font-size:13px;margin-bottom:4px">Ausweich-Training für solche Tage? Läuft neben dem Plan, nichts verschiebt sich.</div>${altSelHTML()}</div>`;
 const ab=tGroups(a).filter(g=>M.r[g]!=null&&M.r[g]<55);if(ab.length)return `<p class="mute keep" style="margin:8px 0 0">${esc(ab.join(', '))} auch müde, also heute kein ${esc(a)}. Lieber Pause, Spazieren oder Dehnen.</p>`;
 return `<button class="pri" data-absgo="1" style="width:100%;margin-top:10px;min-height:42px">🔥 ${bad.length&&nextDay()!=='Ruhetag'?'Heute '+esc(a)+' statt '+esc(nextDay()):'Muskelkater? Heute '+esc(a)}</button><p class="mute" style="font-size:12px;margin:4px 0 0;text-align:center">Schont die müden Muskeln. Dein Plan verschiebt sich nicht.</p>`}
