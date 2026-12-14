@@ -20,31 +20,31 @@ def text(s):
 
 def parse(page, vendor):
     out, seen = [], set()
-    idx = [m.start() for m in re.finditer(r'<a[^>]+href="(?:https://www\.aktionis\.ch)?/deals/[^"#?]+"', page)]
-    for i, st in enumerate(idx):
-        en = idx[i + 1] if i + 1 < len(idx) else min(len(page), st + 6000)
-        blk = page[st:en]
-        slug = re.search(r'/deals/([^"#?]+)"', blk).group(1)
-        if slug in seen:
+    starts = [m.start() for m in re.finditer(r'<div data-upox-id="\d+" class="card dealtype-deal', page)]
+    for i, st in enumerate(starts):
+        blk = page[st:starts[i + 1] if i + 1 < len(starts) else st + 8000]
+        m = re.search(r'href="/deals/([^"#?]+)"', blk)
+        if not m or m.group(1) in seen:
             continue
+        slug = m.group(1)
         seen.add(slug)
-        t = text(blk)
-        title = None
-        for pat in (r'title="([^"]{4,120})"', r'alt="([^"]{4,120})"'):
-            m = re.search(pat, blk)
-            if m:
-                title = html.unescape(m.group(1)).strip()
-                break
+        def one(pat):
+            x = re.search(pat, blk, re.S)
+            return html.unescape(re.sub(r"\s+", " ", x.group(1))).strip() if x else ""
+        title = one(r'<h3 class="card-title[^"]*">(.*?)</h3>') or one(r'title="Mehr Infos über ([^"]+)"')
+        desc = one(r'<p class="card-description[^"]*">(.*?)</p>')
+        pr = one(r'<span class="price-new">([^<]+)</span>')
+        old = one(r'<span class="price-old">([^<]+)</span>')
+        pct = one(r'<span class="price-discount"[^>]*>(\d+)\s*%')
+        val = re.search(r"(\d{1,2}\.\d{1,2}\.\d{4})", desc.split("bis")[-1]) if "bis" in desc else None
         if not title:
-            title = re.sub(r"-\d+$", "", slug).replace("-", " ").strip().capitalize()
-        pct = re.search(r"(\d{1,2})\s*%", t)
-        price = re.search(r"(\d+\.\d{2})", t)
-        val = re.search(r"(\d{1,2}\.\d{1,2}\.(?:\d{4})?)\s*(?:bis|-)\s*(\d{1,2}\.\d{1,2}\.\d{4})", t)
-        out.append({"n": title[:80], "st": vendor, "pct": int(pct.group(1)) if pct else None,
-                    "pr": price.group(1) if price else None, "bis": val.group(2) if val else None, "slug": slug})
+            continue
+        out.append({"n": title[:90], "d": re.sub(r",?\s*Angebot gilt.*$", "", desc)[:90], "st": vendor,
+                    "pct": int(pct) if pct else None, "pr": pr or None, "alt": old or None,
+                    "bis": val.group(1) if val else None, "slug": slug})
     return out
 
-NONFOOD = re.compile(r"waschmittel|waschpulver|feuerzeug|kapsel ?maschine|kaffeemaschine|pfanne|socken|shirt|jacke|hose|schuh|spielzeug|lego|batterie|staubsauger|toilettenpapier|\bwc\b|zahnpasta|zahnbürste|shampoo|duschgel|deo|windel|tampon|pflanze|blumen|kerze|werkzeug|bohrer|handtuch|bettwäsche|kabel|lampe|katzen|hunde|tierfutter|reinig|spülmittel|geschirrtabs|parfum|creme|rasier|velo|sonnenbrille|kopfhörer|smartphone|bürste|feuerwerk|haushaltpapier|taschentücher|weichspüler|stabfeuerzeug|grillkohle|schneeschaufel|adventskalender deko", re.I)
+NONFOOD = re.compile(r"pflege|spülung|haushaltspapier|zewa|\bhaut\b|75\s*cl|0\.75\s*l|chardonnay|shiraz|primitivo|merlot|pinot|sauvignon|cabernet|rioja|chianti|amarone|cornalin|malbec|riesling|tempranillo|syrah|valpolicella|bordeaux|\baoc\b|\bdoc\b|\bdocg\b|\bigt\b|eau de|vapo\b|batterie|duschcreme|geschirrspül|handspül|pyjama|puppe|plüsch|baby ?born|geschirr|trinkglas|küchenmesser|messer|schere|kochgeschirr|portemonnaie|kleinleder|feuchttücher|geschenkpapier|geschenkbeutel|kopierpapier|klingen|nivea|gillette|duschen|zahnpasta|deko|weihnachtsbaum|lichterkette|bekleidung|damen|herren|kinder-|unterwäsche|strumpf|topf|teller|vase|kissen|decke|wein\b|weisswein|rotwein|roséwein|schaumwein|spumante|prosecco|champagne|sekt\b|bier\b|lagerbier|weissbier|whisky|vodka|wodka|\bgin\b|\brum\b|likör|cognac|grappa|aperitif|waschmittel|waschpulver|feuerzeug|kapsel ?maschine|kaffeemaschine|pfanne|socken|shirt|jacke|hose|schuh|spielzeug|lego|batterie|staubsauger|toilettenpapier|\bwc\b|zahnpasta|zahnbürste|shampoo|duschgel|deo|windel|tampon|pflanze|blumen|kerze|werkzeug|bohrer|handtuch|bettwäsche|kabel|lampe|katzen|hunde|tierfutter|reinig|spülmittel|geschirrtabs|parfum|creme|rasier|velo|sonnenbrille|kopfhörer|smartphone|bürste|feuerwerk|haushaltpapier|taschentücher|weichspüler|stabfeuerzeug|grillkohle|schneeschaufel|adventskalender deko", re.I)
 
 def main():
     res, dbg, log = [], {}, []
@@ -56,7 +56,7 @@ def main():
             except Exception as e:
                 log.append(f"{name} {p} Fehler {e}")
                 break
-            if DEBUG and p == 1 and key in ("migros", "denner"):
+            if DEBUG and p == 1 and key in ("migros", "denner", "coop", "lidl"):
                 dbg[key] = page[:250000]
             got = parse(page, name)
             log.append(f"{name} {p} {len(got)}")
@@ -75,9 +75,13 @@ def main():
             return datetime.date(int(yy), int(mm), int(dd))
         except Exception:
             return None
-    deals = []
+    deals, dup = [], set()
     for d in res:
-        if NONFOOD.search(d["n"] + " " + d["slug"]):
+        k = (d["st"], d["n"].lower(), d["d"].lower())
+        if k in dup:
+            continue
+        dup.add(k)
+        if NONFOOD.search(d["n"] + " " + d["d"] + " " + d["slug"]) and not re.search(r"schoko|guetzli|biscuit|praline", d["n"], re.I):
             continue
         e = end(d)
         if e and e < today:

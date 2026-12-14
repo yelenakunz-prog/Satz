@@ -14,13 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Aktionen holen
-        env:
-          AKT_DEBUG: "1"
         run: python3 tools/aktionen.py
       - name: Speichern
         run: |
           git config user.name "satz-bot"
           git config user.email "satz-bot@users.noreply.github.com"
           git add aktionen.json
-          [ -d tools/debug ] && git add tools/debug || true
           git diff --cached --quiet || (git commit -m "Aktionen aktualisiert" && git pull --rebase -q && git push)
