@@ -44,7 +44,17 @@ def parse(page, vendor):
                     "bis": val.group(1) if val else None, "slug": slug})
     return out
 
-NONFOOD = re.compile(r"pflege|spülung|haushaltspapier|zewa|\bhaut\b|75\s*cl|0\.75\s*l|chardonnay|shiraz|primitivo|merlot|pinot|sauvignon|cabernet|rioja|chianti|amarone|cornalin|malbec|riesling|tempranillo|syrah|valpolicella|bordeaux|\baoc\b|\bdoc\b|\bdocg\b|\bigt\b|eau de|vapo\b|batterie|duschcreme|geschirrspül|handspül|pyjama|puppe|plüsch|baby ?born|geschirr|trinkglas|küchenmesser|messer|schere|kochgeschirr|portemonnaie|kleinleder|feuchttücher|geschenkpapier|geschenkbeutel|kopierpapier|klingen|nivea|gillette|duschen|zahnpasta|deko|weihnachtsbaum|lichterkette|bekleidung|damen|herren|kinder-|unterwäsche|strumpf|topf|teller|vase|kissen|decke|wein\b|weisswein|rotwein|roséwein|schaumwein|spumante|prosecco|champagne|sekt\b|bier\b|lagerbier|weissbier|whisky|vodka|wodka|\bgin\b|\brum\b|likör|cognac|grappa|aperitif|waschmittel|waschpulver|feuerzeug|kapsel ?maschine|kaffeemaschine|pfanne|socken|shirt|jacke|hose|schuh|spielzeug|lego|batterie|staubsauger|toilettenpapier|\bwc\b|zahnpasta|zahnbürste|shampoo|duschgel|deo|windel|tampon|pflanze|blumen|kerze|werkzeug|bohrer|handtuch|bettwäsche|kabel|lampe|katzen|hunde|tierfutter|reinig|spülmittel|geschirrtabs|parfum|creme|rasier|velo|sonnenbrille|kopfhörer|smartphone|bürste|feuerwerk|haushaltpapier|taschentücher|weichspüler|stabfeuerzeug|grillkohle|schneeschaufel|adventskalender deko", re.I)
+NONFOOD = re.compile(r"gerät|fryer|kontaktgrill|optigrill|tischgrill|trisa|tefal|solis|ninja|caps\b|tabs\b|kehricht|slipeinlage|airfryer|tassimo|nespresso maschine|kreide|slipper|bonboniere|christrose|in schale|pflege|spülung|haushaltspapier|zewa|\bhaut\b|75\s*cl|0\.75\s*l|chardonnay|shiraz|primitivo|merlot|pinot|sauvignon|cabernet|rioja|chianti|amarone|cornalin|malbec|riesling|tempranillo|syrah|valpolicella|bordeaux|\baoc\b|\bdoc\b|\bdocg\b|\bigt\b|eau de|vapo\b|batterie|duschcreme|geschirrspül|handspül|pyjama|puppe|plüsch|baby ?born|geschirr|trinkglas|küchenmesser|messer|schere|kochgeschirr|portemonnaie|kleinleder|feuchttücher|geschenkpapier|geschenkbeutel|kopierpapier|klingen|nivea|gillette|duschen|zahnpasta|deko|weihnachtsbaum|lichterkette|bekleidung|damen|herren|kinder-|unterwäsche|strumpf|topf|teller|vase|kissen|decke|wein\b|weisswein|rotwein|roséwein|schaumwein|spumante|prosecco|champagne|sekt\b|bier\b|lagerbier|weissbier|whisky|vodka|wodka|\bgin\b|\brum\b|likör|cognac|grappa|aperitif|waschmittel|waschpulver|feuerzeug|kapsel ?maschine|kaffeemaschine|pfanne|socken|shirt|jacke|hose|schuh|spielzeug|lego|batterie|staubsauger|toilettenpapier|\bwc\b|zahnpasta|zahnbürste|shampoo|duschgel|deo|windel|tampon|pflanze|blumen|kerze|werkzeug|bohrer|handtuch|bettwäsche|kabel|lampe|katzen|hunde|tierfutter|reinig|spülmittel|geschirrtabs|parfum|creme|rasier|velo|sonnenbrille|kopfhörer|smartphone|bürste|feuerwerk|haushaltpapier|taschentücher|weichspüler|stabfeuerzeug|grillkohle|schneeschaufel|adventskalender deko", re.I)
+
+WEIGHT = re.compile(r"\d\s*(?:g|kg|ml|cl|dl|l)\b|per 100 ?g|per kg|100 ?g =", re.I)
+FOODW = re.compile(r"dattel|avocado|fenchel|kiwi|pizzen|sinalco|limonade|tee\b|birne|trauben|zitrone|limette|ananas|mango|melone|kürbis|lauch|sellerie|kohl|brokkoli|spinat|pilz|champignon|peperoni|gurke|zucchetti|zucchini|aubergine|randen|rüebli|nüsslisalat|rucola|clementine|grapefruit|poulet|huhn|rind|schwein|kalb|lamm|lachs|fisch|thon|crevett|käse|mozzarella|milch|joghurt|jogurt|quark|skyr|butter|rahm|brot|teigwaren|pasta|spaghetti|penne|fusilli|nudel|reis|gemüse|salat|obst|frucht|früchte|apfel|äpfel|banan|orange|mandarin|beere|tomat|kartoffel|zwiebel|karotte|eier|\bei\b|schoko|schoggi|glace|kaffee|\btee\b|saft|mineral|wasser|cola|sirup|tonic|ice tea|eistee|müesli|flocken|cracker|guetzli|biscuit|pralin|schinken|wurst|salami|fleisch|hack|filet|steak|entrecôte|braten|plätzli|nüsse|nuss|mandel|sauce|pizza|lasagne|tiramis|croissant|kuchen|cake|chips|mais|bohnen|linsen|olivenöl|\böl\b|essig|honig|konfitüre|mehl|zucker|gewürz|kapern|raclette|fondue|tofu|energy|smoothie|bouillon|suppe|gnocchi|ravioli|tortellini|wrap|tortilla|baguette|zopf|gipfeli|babynahrung|proteinriegel|riegel", re.I)
+BEER = re.compile(r"birra|\bbeer\b|\blager|bière|\bcider|feldschlösschen|heineken|corona extra|moretti|calanda|cardinal|eichhof|quöllfrisch|appenzeller bier|\bbier", re.I)
+
+def isfood(d):
+    t = d["n"] + " " + d["d"] + " " + d["slug"]
+    if BEER.search(t) or NONFOOD.search(t):
+        return bool(re.search(r"schoko|guetzli|biscuit|praline", d["n"], re.I)) and not BEER.search(t)
+    return bool(WEIGHT.search(t) or FOODW.search(t))
 
 def main():
     res, dbg, log = [], {}, []
@@ -81,7 +91,7 @@ def main():
         if k in dup:
             continue
         dup.add(k)
-        if NONFOOD.search(d["n"] + " " + d["d"] + " " + d["slug"]) and not re.search(r"schoko|guetzli|biscuit|praline", d["n"], re.I):
+        if not isfood(d):
             continue
         e = end(d)
         if e and e < today:
