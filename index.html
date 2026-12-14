@@ -1868,7 +1868,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='194';
+const APPV='195';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -2491,10 +2491,10 @@ const R=(x,y,w,h,g,r=8)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=
 const front=R(20,32,22,16,'Schultern')+R(58,32,22,16,'Schultern')+R(32,32,36,26,'Brust')+R(13,50,13,30,'Bizeps')+R(74,50,13,30,'Bizeps')+R(36,60,28,32,'Bauch')+R(30,96,18,50,'Quadrizeps')+R(52,96,18,50,'Quadrizeps')+R(31,150,16,34,'Waden')+R(53,150,16,34,'Waden');
 const back=R(20,32,22,16,'Hintere Schulter')+R(58,32,22,16,'Hintere Schulter')+R(30,32,40,40,'Rücken')+R(13,50,13,30,'Trizeps')+R(74,50,13,30,'Trizeps')+R(36,74,28,16,'Unterer Rücken')+R(30,92,40,22,'Po')+R(30,116,18,32,'Beinbeuger')+R(52,116,18,32,'Beinbeuger')+R(31,150,16,34,'Waden')+R(53,150,16,34,'Waden');
 return `<svg viewBox="0 0 230 204" style="width:100%;max-width:320px;display:block;margin:0 auto" role="img" aria-label="Körper vorne und hinten, eingefärbt nach Sätzen">${fig(0,front)}${fig(120,back)}<text x="50" y="200" font-size="10" text-anchor="middle" fill="var(--mute)">vorne</text><text x="170" y="200" font-size="10" text-anchor="middle" fill="var(--mute)">hinten</text></svg>`}
-function musHTML(){const t=today(),mon=shift(t,-((kd(t).getDay()+6)%7)+7*musOff),c=setsPerMuscle(mon,shift(mon,6));
+function musHTML(){const t=today(),en=shift(t,7*musOff),mon=shift(en,-6),c=setsPerMuscle(mon,en);
 return `<div class="card"><div class="row sb"><h2 style="margin:0">Sätze pro Muskel</h2><span class="row"><button data-mw="-1" aria-label="Woche zurück">‹</button><button data-mw="1" aria-label="Woche vor" ${musOff>=0?'disabled style="opacity:.3"':''}>›</button></span></div>
-<div class="mute" style="margin:4px 0 8px">${fmtD(kd(mon))} bis ${fmtD(kd(shift(mon,6)))} · Ziel für Muskelaufbau: ca. 10 bis 20 harte Sätze pro Muskel und Woche.</div>${bodySVG(c)}
-<div class="lst" style="margin-top:10px">${MGROUPS.map(g=>{const v=c[g]||0;return `<div><span>${g}</span><span class="num">${fmtW(v)}${v<10?' <span class="mute">wenig</span>':v>20?' <span class="mute">viel</span>':''}</span><div class="bar" style="grid-column:1/-1;height:6px"><i style="width:${Math.min(100,v/20*100)}%"></i></div></div>`}).join('')}</div></div>`}
+<div class="mute" style="margin:4px 0 8px">${musOff?'':'Letzte 7 Tage, '}${fmtD(kd(mon))} bis ${fmtD(kd(en))} · Ziel für Muskelaufbau: ca. 10 bis 20 harte Sätze pro Muskel und Woche.</div>${bodySVG(c)}
+<div class="lst" style="margin-top:10px">${MGROUPS.concat(['Bauch','Waden'].filter(g=>c[g])).map(g=>{const v=c[g]||0;return `<div><span>${g}</span><span class="num">${fmtW(v)}${v<10?' <span class="mute">wenig</span>':v>20?' <span class="mute">viel</span>':''}</span><div class="bar" style="grid-column:1/-1;height:6px"><i style="width:${Math.min(100,v/20*100)}%"></i></div></div>`}).join('')}</div></div>`}
 function calHTML(off,emb){off=off==null?calOff:off;const t=new Date(),m=new Date(t.getFullYear(),t.getMonth()+off,1),y=m.getFullYear(),mo=m.getMonth(),days=new Date(y,mo+1,0).getDate(),first=(m.getDay()+6)%7;
 const cells=[];for(let i=0;i<first;i++)cells.push('<span></span>');
 for(let d=1;d<=days;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d),ws=wOn(k),sp=(S.sport||[]).filter(x=>x.d===k),D=peek(k),lab=ws.length?ws.map(w=>({Push:'Pu',Pull:'Pl',Legs:'L'})[w.title]||w.title[0]).join(''):sp.length?sp[0].type[0]:'';
