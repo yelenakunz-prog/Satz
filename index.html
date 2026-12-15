@@ -1868,7 +1868,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='205';
+const APPV='206';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -2718,7 +2718,7 @@ ${sec('ziele','🎯','Ziele für den Tag',`${fmtN(N.kcal)} kcal · ${fmtN(N.p)} 
 `)}
 ${sec('meineziele','🎯','Meine Ziele und Termine',[(S.goals||[]).length?(S.goals||[]).length+' Ziele':'',(evSync(),S.events.length)?S.events.length+' Termine':''].filter(Boolean).join(' · ')||'noch nichts',goalsSetHTML()+eventSetHTML()+letterCardHTML().replace('<div class="card">','<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">'))}
 ${sec('ernaehrung','🥦','Ernährungsform',DIETS.find(x=>x[0]===dietOf())[1]+(avoidOf().length?' · ohne '+avoidOf().map(k=>AVOID.find(x=>x[0]===k)[1]).join(', '):''),dietSetHTML())}
-${sec('laeden','🛒','Einkaufen',(S.settings.stores||[]).join(', ')||'noch keine Läden',storeSetHTML())} ${sec('beschwerden','🩹','Beschwerden',injAct().length?injAct().map(x=>x.p).join(', '):'keine',injSetHTML())}
+${sec('push','🔔','Push-Mitteilungen',S.settings.ntfy?'eingerichtet':'aus',pushSetHTML())} ${sec('laeden','🛒','Einkaufen',(S.settings.stores||[]).join(', ')||'noch keine Läden',storeSetHTML())} ${sec('beschwerden','🩹','Beschwerden',injAct().length?injAct().map(x=>x.p).join(', '):'keine',injSetHTML())}
 <div class="mute" style="margin:18px 0 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Training</div>
 ${sec('xtrain','💪','Erfahrung, Zeit und Material',stTrSum(),stTrHTML())}
 ${sec('training','🏋️','Plan und Training',`${esc(SPL[splitKey()].l)} · ${esc(RHYL2[rhyKey()]||'')} · Pause ${S.settings.rest} s`,
@@ -3348,9 +3348,9 @@ else if(b.dataset.swto){const k=b.dataset.swto.indexOf('|'),i=+b.dataset.swto.sl
 else if(b.id==='finish'){const ex=A.ex.map(e=>({n:e.n,eq:e.eq||[],sets:e.sets.filter(s=>s.d||s.r!=='').map(s=>({w:num(s.w)===''?null:num(s.w),r:+s.r||0,t:s.t||'normal',...(num(s.rpe)!==''?{rpe:num(s.rpe)}:{})}))})).filter(e=>e.sets.length);
 const prs=A.ex.reduce((a,e)=>a+e.sets.filter(x=>x.pr).length,0);if(prs)setTimeout(()=>toast('Training gespeichert, '+prs+(prs===1?' neuer Rekord':' neue Rekorde')+'!'),300);
 let st=A.start,en=Date.now();if(A.date&&A.date!==dk(new Date(A.start))){st=new Date(A.date+'T18:00').getTime();en=st+Math.max(45*6e4,Math.min(Date.now()-A.start,3*36e5))}
-if(ex.length){S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,ex,...(A.note&&A.note.trim()?{note:A.note.trim()}:{})});lastDone=st+'|'+A.title}S.active=null;swI=null;exMenu=null;addO=false;noteO.clear();tEl.hidden=true;clearInterval(tInt)}
+if(ex.length){S.workouts.push({id:st+'|'+A.title,title:A.title,start:st,end:en,ex,...(A.note&&A.note.trim()?{note:A.note.trim()}:{})});lastDone=st+'|'+A.title}S.active=null;swI=null;exMenu=null;addO=false;noteO.clear();ntfyCancel();tEl.hidden=true;clearInterval(tInt)}
 else if(b.id==='cancel'){document.getElementById('cq').innerHTML='<button id="cancel2" class="pri">Ja, Training löschen</button>';return}
-else if(b.id==='cancel2')S.active=null;
+else if(b.id==='cancel2'){S.active=null;ntfyCancel()}
 else if(b.id==='cp'){const m=document.getElementById('cpm');navigator.clipboard.writeText(JSON.stringify(S,(k,v)=>k==='gemKey'?undefined:v)).then(()=>m.textContent='Kopiert. In Notizen sichern.',()=>{document.getElementById('bk').value=JSON.stringify(S,(k,v)=>k==='gemKey'?undefined:v);m.textContent='Text unten markieren und kopieren.'});return}
 else if(b.id==='rs'){try{const R=cleanBackup(JSON.parse(document.getElementById('bk').value));if(!R)throw 0;const d=R.d;delete d.fotos;d.active=null;if(!snap())throw 0;mergeBackup(d);document.getElementById('bk').value=''}catch(err){document.getElementById('cpm').textContent='Backup nicht lesbar.';return}}
 else if(b.id==='undoimp'){try{const p=localStorage.getItem(KEY+'.prev'),d=p&&JSON.parse(p);if(!d||d.v!==1)return;localStorage.setItem(KEY,p);noSave=true;location.reload()}catch(err){toast('Rückgängig ging nicht.')}return}
@@ -4323,6 +4323,25 @@ else{const ids=watchHits().map(wId);S.watchSeen=[...new Set([...(S.watchSeen||[]
 save();watchBadge();render()},true);
 if(!S.watch&&/^yelena/i.test((S.setup&&S.setup.name)||S.settings.name||'')){S.watch=['Vitamin Well','Red Bull']}
 setTimeout(()=>{if((S.watch||[]).length&&stList().length){aktLoad();setTimeout(()=>{watchBadge();if(view==='heute'&&watchNew().length)render()},2500)}},800);
+
+/* Push-Mitteilungen über ntfy (gratis App): Pausen-Timer und Aktionen der Merkliste (die kommen von der täglichen GitHub-Abfrage) */
+const NTFY='https://ntfy.sh/';
+function ntfyOk(){return /^[A-Za-z0-9_-]{6,64}$/.test(S.settings.ntfy||'')}
+function ntfySend(body,o){if(!ntfyOk())return Promise.resolve(false);const h={'Content-Type':'text/plain; charset=utf-8'};if(o.title)h.Title=o.title;if(o.tags)h.Tags=o.tags;if(o.prio)h.Priority=String(o.prio);if(o.in)h.In=o.in;return fetch(NTFY+S.settings.ntfy+(o.seq?'/'+o.seq:''),{method:'POST',headers:h,body}).then(r=>r.ok).catch(()=>false)}
+function ntfyCancel(){if(ntfyOk()&&ntfyPend){ntfyPend=false;fetch(NTFY+S.settings.ntfy+'/satzrest/delete').catch(()=>{})}}
+let ntfyPend=false;
+function ntfyRest(end){if(!ntfyOk()||S.settings.ntfyRest===false||!S.active)return;const sec=Math.round((end-Date.now())/1000);if(sec<10){ntfyCancel();return}
+const A=S.active,nx=(A.ex||[]).find(e=>(e.sets||[]).some(x=>!x.d)),nm=nx?deN(nx.n):'';ntfyPend=true;ntfySend(nm?'Nächster Satz: '+nm:'Nächster Satz',{title:'Pause vorbei',tags:'muscle,stopwatch',prio:4,in:sec+'s',seq:'satzrest'})}
+{const t0=timer;timer=function(sec,endAt){t0(sec,endAt);if(!endAt||endAt>Date.now()+9000)ntfyRest(tEnd)}}
+{const c0=tEl.onclick;tEl.onclick=function(e){c0&&c0.call(this,e);ntfyCancel()}}
+function pushSetHTML(){const t=S.settings.ntfy||'';if(!ntfyOk())return `<p class="mute keep" style="margin:0 0 8px;font-size:14px">Mitteilungen aufs iPhone, auch wenn die App zu ist: wenn die Pause im Training um ist und wenn etwas von deiner Merkliste in Aktion ist. Dafür brauchst du die Gratis-App ntfy.</p><button class="pri" data-ntfynew="1" style="width:100%">Einrichten</button>`;
+return `<ol style="margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5"><li>App <strong>ntfy</strong> aus dem App Store laden (gratis).</li><li>In ntfy auf <strong>+</strong> tippen und diesen Kanal abonnieren:</li></ol><div class="row" style="flex-wrap:nowrap;gap:6px"><code style="flex:1;background:var(--bg);border-radius:10px;padding:10px;font-size:15px;user-select:all">${esc(t)}</code><button data-ntfycp="1">Kopieren</button></div><label class="row" style="flex-wrap:nowrap;gap:8px;margin-top:10px"><input type="checkbox" data-ntfyrest="1" ${S.settings.ntfyRest===false?'':'checked'} style="width:auto"> <span>Melden, wenn die Pause im Training um ist</span></label><p class="mute keep" style="font-size:13px;margin:6px 0">Aktionen der Merkliste meldet die tägliche Abfrage am Morgen. Diese Liste liegt in watch.json in deinem Repository.</p><div class="row" style="gap:6px"><button class="pri" data-ntfytest="1" style="flex:1">Testen</button><button data-ntfyoff="1" style="flex:1">Ausschalten</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ntfynew],[data-ntfycp],[data-ntfytest],[data-ntfyoff]');if(!b)return;e.stopPropagation();const D=b.dataset;
+if(D.ntfynew){fetch('watch.json?'+Date.now(),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{S.settings.ntfy=j&&j.ntfy&&/^[A-Za-z0-9_-]{6,64}$/.test(j.ntfy)?j.ntfy:'satz-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join('');save();render()});return}
+if(D.ntfycp){try{navigator.clipboard.writeText(S.settings.ntfy);toast('Kanal kopiert')}catch(err){}return}
+if(D.ntfytest){ntfySend('So sehen Mitteilungen von Satz aus.',{title:'Satz Test',tags:'white_check_mark'}).then(ok=>toast(ok?'Test gesendet. Kam er in ntfy an?':'Senden ging nicht. Offline?'));return}
+if(D.ntfyoff){if(!confirm('Push-Mitteilungen ausschalten?'))return;ntfyCancel();delete S.settings.ntfy;save();render()}},true);
+document.addEventListener('change',e=>{if(!e.target.dataset||!e.target.dataset.ntfyrest)return;e.stopPropagation();S.settings.ntfyRest=e.target.checked;if(!e.target.checked)ntfyCancel();save()},true);
 
 render();
 }

@@ -1,6 +1,6 @@
 """Holt die aktuellen Supermarkt-Aktionen von aktionis.ch und schreibt aktionen.json.
 Läuft per GitHub Action einmal am Tag. Nur Lebensmittel und Getränke werden behalten."""
-import json, re, sys, time, html, urllib.request, datetime, os
+import json, re, sys, time, html, urllib.request, urllib.parse, datetime, os
 
 VENDORS = {"migros": "Migros", "coop": "Coop", "denner": "Denner", "lidl": "Lidl", "aldi": "Aldi", "volg": "Volg", "spar": "Spar"}
 UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
@@ -107,5 +107,52 @@ def main():
             open(f"tools/debug/{k}.html", "w", encoding="utf-8").write(v)
     print("Total", len(res), "Lebensmittel", len(deals))
 
+def norm(t):
+    return re.sub(r"[\s\-_.]+", "", (t or "").lower())
+
+def notify(deals):
+    """Schickt eine ntfy-Mitteilung, wenn ein Produkt aus watch.json neu in Aktion ist."""
+    try:
+        cfg = json.load(open("watch.json", encoding="utf-8"))
+    except Exception:
+        return
+    topic, words = cfg.get("ntfy"), [w for w in cfg.get("watch", []) if len(norm(w)) >= 3]
+    if not topic or not words:
+        return
+    try:
+        sent = set(json.load(open("tools/sent.json", encoding="utf-8")))
+    except Exception:
+        sent = set()
+    hits = []
+    for d in deals:
+        t = norm(d["n"] + " " + d.get("d", ""))
+        w = next((w for w in words if norm(w) in t), None)
+        key = d["st"] + "|" + d["slug"]
+        if w and key not in sent:
+            hits.append((w, d))
+            sent.add(key)
+    for w, d in hits[:10]:
+        parts = [d["st"]]
+        if d.get("pct"):
+            parts.append(f"-{d['pct']} %")
+        if d.get("pr"):
+            parts.append(f"{d['pr']} Fr.")
+        if d.get("bis"):
+            y, m, dd = d["bis"].split("-")
+            parts.append(f"bis {dd}.{m}.")
+        body = d["n"] + "\n" + ", ".join(parts)
+        q = urllib.parse.urlencode({"title": f"{w} in Aktion", "tags": "bell,shopping_cart"})
+        req = urllib.request.Request(f"https://ntfy.sh/{topic}?{q}", data=body.encode("utf-8"), method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=20).read()
+            print("Mitteilung", w, d["st"])
+        except Exception as e:
+            print("ntfy Fehler", e)
+    json.dump(sorted(sent)[-500:], open("tools/sent.json", "w", encoding="utf-8"))
+
 if __name__ == "__main__":
     main()
+    try:
+        notify(json.load(open("aktionen.json", encoding="utf-8"))["deals"])
+    except Exception as e:
+        print("Benachrichtigung übersprungen", e)

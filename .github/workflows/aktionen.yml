@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tools/aktionen.py", ".github/workflows/aktionen.yml"]
+    paths: ["tools/aktionen.py", ".github/workflows/aktionen.yml", "watch.json"]
 permissions:
   contents: write
 jobs:
@@ -19,5 +19,5 @@ jobs:
         run: |
           git config user.name "satz-bot"
           git config user.email "satz-bot@users.noreply.github.com"
-          git add aktionen.json
+          git add aktionen.json tools/sent.json
           git diff --cached --quiet || (git commit -m "Aktionen aktualisiert" && git pull --rebase -q && git push)
