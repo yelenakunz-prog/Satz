@@ -68,12 +68,13 @@ with sync_playwright() as p:
   load(st);hit=0
   for v in ['heute','training','erholung','essen','fortschritt','daten']:
     c('[data-v="'+v+'"]')
-    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-vtab],[data-rbm],[data-hmode],[data-hcat]:not([data-hcat=\"\"])')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|vtab|rbm|hmode|hcat)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
+    for k in pg.evaluate("[...new Set([...document.querySelectorAll('[data-ttab],[data-etab],[data-esub]:not([data-esub=\"\"]),[data-vtab],[data-rbm],[data-hmode],[data-hcat]:not([data-hcat=\"\"])')].map(b=>{const a=[...b.attributes].find(a=>/^data-(ttab|etab|esub|vtab|rbm|hmode|hcat)$/.test(a.name));return a.name+'='+a.value}))]") or ['']:
       if k:a,b_=k.split('=');c('['+a+'="'+b_+'"]')
       pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");pg.wait_for_timeout(80)
       if pg.evaluate("window.__x||document.querySelectorAll('#app img[src=x]').length"):hit+=1
       if k and k.startswith('data-hcat=') and k!='data-hcat=':c('[data-hcat=""]')
-  c('[data-v="essen"]');c('[data-etab="koch"]');c('[data-ropen="r1"]');pg.wait_for_timeout(150)
+      if k and k.startswith('data-esub='):c('[data-esub=""]')
+  c('[data-v="essen"]');c('[data-esub="koch"]');c('[data-ropen="r1"]');pg.wait_for_timeout(150)
   if pg.evaluate("window.__x||document.querySelectorAll('img[src=x]').length"):hit+=1
   links0=pg.evaluate("[...document.querySelectorAll('a')].filter(a=>/^javascript:/i.test(a.getAttribute('href')||'')).length");hit+=links0
   c('#rdcook');c('[data-ckn]');pg.wait_for_timeout(100)
