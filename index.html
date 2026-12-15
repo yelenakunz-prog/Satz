@@ -1868,7 +1868,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='206';
+const APPV='207';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4327,7 +4327,7 @@ setTimeout(()=>{if((S.watch||[]).length&&stList().length){aktLoad();setTimeout((
 /* Push-Mitteilungen über ntfy (gratis App): Pausen-Timer und Aktionen der Merkliste (die kommen von der täglichen GitHub-Abfrage) */
 const NTFY='https://ntfy.sh/';
 function ntfyOk(){return /^[A-Za-z0-9_-]{6,64}$/.test(S.settings.ntfy||'')}
-function ntfySend(body,o){if(!ntfyOk())return Promise.resolve(false);const h={'Content-Type':'text/plain; charset=utf-8'};if(o.title)h.Title=o.title;if(o.tags)h.Tags=o.tags;if(o.prio)h.Priority=String(o.prio);if(o.in)h.In=o.in;return fetch(NTFY+S.settings.ntfy+(o.seq?'/'+o.seq:''),{method:'POST',headers:h,body}).then(r=>r.ok).catch(()=>false)}
+function ntfySend(body,o){if(!ntfyOk())return Promise.resolve(false);const q=new URLSearchParams();if(o.title)q.set('title',o.title);if(o.tags)q.set('tags',o.tags);if(o.prio)q.set('priority',String(o.prio));if(o.in)q.set('in',o.in);return fetch(NTFY+S.settings.ntfy+(o.seq?'/'+o.seq:'')+'?'+q,{method:'POST',body:String(body||' ')}).then(r=>r.ok).catch(()=>false)}
 function ntfyCancel(){if(ntfyOk()&&ntfyPend){ntfyPend=false;fetch(NTFY+S.settings.ntfy+'/satzrest/delete').catch(()=>{})}}
 let ntfyPend=false;
 function ntfyRest(end){if(!ntfyOk()||S.settings.ntfyRest===false||!S.active)return;const sec=Math.round((end-Date.now())/1000);if(sec<10){ntfyCancel();return}
@@ -4335,13 +4335,30 @@ const A=S.active,nx=(A.ex||[]).find(e=>(e.sets||[]).some(x=>!x.d)),nm=nx?deN(nx.
 {const t0=timer;timer=function(sec,endAt){t0(sec,endAt);if(!endAt||endAt>Date.now()+9000)ntfyRest(tEnd)}}
 {const c0=tEl.onclick;tEl.onclick=function(e){c0&&c0.call(this,e);ntfyCancel()}}
 function pushSetHTML(){const t=S.settings.ntfy||'';if(!ntfyOk())return `<p class="mute keep" style="margin:0 0 8px;font-size:14px">Mitteilungen aufs iPhone, auch wenn die App zu ist: wenn die Pause im Training um ist und wenn etwas von deiner Merkliste in Aktion ist. Dafür brauchst du die Gratis-App ntfy.</p><button class="pri" data-ntfynew="1" style="width:100%">Einrichten</button>`;
-return `<ol style="margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5"><li>App <strong>ntfy</strong> aus dem App Store laden (gratis).</li><li>In ntfy auf <strong>+</strong> tippen und diesen Kanal abonnieren:</li></ol><div class="row" style="flex-wrap:nowrap;gap:6px"><code style="flex:1;background:var(--bg);border-radius:10px;padding:10px;font-size:15px;user-select:all">${esc(t)}</code><button data-ntfycp="1">Kopieren</button></div><label class="row" style="flex-wrap:nowrap;gap:8px;margin-top:10px"><input type="checkbox" data-ntfyrest="1" ${S.settings.ntfyRest===false?'':'checked'} style="width:auto"> <span>Melden, wenn die Pause im Training um ist</span></label><p class="mute keep" style="font-size:13px;margin:6px 0">Aktionen der Merkliste meldet die tägliche Abfrage am Morgen. Diese Liste liegt in watch.json in deinem Repository.</p><div class="row" style="gap:6px"><button class="pri" data-ntfytest="1" style="flex:1">Testen</button><button data-ntfyoff="1" style="flex:1">Ausschalten</button></div>`}
+return `<ol style="margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5"><li>App <strong>ntfy</strong> aus dem App Store laden (gratis).</li><li>In ntfy auf <strong>+</strong> tippen und diesen Kanal abonnieren:</li></ol><div class="row" style="flex-wrap:nowrap;gap:6px"><code style="flex:1;background:var(--bg);border-radius:10px;padding:10px;font-size:15px;user-select:all">${esc(t)}</code><button data-ntfycp="1">Kopieren</button></div><label class="row" style="flex-wrap:nowrap;gap:8px;margin-top:10px"><input type="checkbox" data-ntfyrest="1" ${S.settings.ntfyRest===false?'':'checked'} style="width:auto"> <span>Melden, wenn die Pause im Training um ist</span></label><label class="row" style="flex-wrap:nowrap;gap:8px;margin-top:6px"><input type="checkbox" data-ntfytm="1" ${S.settings.ntfyTimer===false?'':'checked'} style="width:auto"> <span>Andere Timer melden: Intervalle, geführte Läufe, Routinen, Kochen, Sauna</span></label><p class="mute keep" style="font-size:13px;margin:6px 0">Aktionen der Merkliste meldet die tägliche Abfrage am Morgen. Diese Liste liegt in watch.json in deinem Repository.</p><div class="row" style="gap:6px"><button class="pri" data-ntfytest="1" style="flex:1">Testen</button><button data-ntfyoff="1" style="flex:1">Ausschalten</button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ntfynew],[data-ntfycp],[data-ntfytest],[data-ntfyoff]');if(!b)return;e.stopPropagation();const D=b.dataset;
 if(D.ntfynew){fetch('watch.json?'+Date.now(),{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{S.settings.ntfy=j&&j.ntfy&&/^[A-Za-z0-9_-]{6,64}$/.test(j.ntfy)?j.ntfy:'satz-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join('');save();render()});return}
 if(D.ntfycp){try{navigator.clipboard.writeText(S.settings.ntfy);toast('Kanal kopiert')}catch(err){}return}
 if(D.ntfytest){ntfySend('So sehen Mitteilungen von Satz aus.',{title:'Satz Test',tags:'white_check_mark'}).then(ok=>toast(ok?'Test gesendet. Kam er in ntfy an?':'Senden ging nicht. Offline?'));return}
 if(D.ntfyoff){if(!confirm('Push-Mitteilungen ausschalten?'))return;ntfyCancel();delete S.settings.ntfy;save();render()}},true);
-document.addEventListener('change',e=>{if(!e.target.dataset||!e.target.dataset.ntfyrest)return;e.stopPropagation();S.settings.ntfyRest=e.target.checked;if(!e.target.checked)ntfyCancel();save()},true);
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ntfytm){e.stopPropagation();S.settings.ntfyTimer=e.target.checked;save();ntfySync();return}if(!e.target.dataset||!e.target.dataset.ntfyrest)return;e.stopPropagation();S.settings.ntfyRest=e.target.checked;if(!e.target.checked)ntfyCancel();save()},true);
+
+/* ntfy für alle Timer: Intervalle, geführte Läufe, Routinen, Kochen, Sauna, Skills, Rituale. Alle 2 Sekunden wird abgeglichen, was geplant sein soll. */
+const ntfyPlan=new Map();
+function ntfyWant(){const W=[],now=Date.now(),add=(k,at,title,body)=>{if(at>now+10000&&at<now+3*864e5)W.push({k,at:Math.round(at/1000)*1000,title,body})};
+const seq=(p,T,label)=>{if(!T||T.paused||!T.st)return;let at=T.end;for(let i=T.i;i<T.st.length&&W.length<25;i++){const nx=T.st[i+1];add(p+i,at,nx?'Jetzt: '+nx[0]:label+' fertig',nx?(nx[1]>=60?Math.round(nx[1]/60)+' Min.':nx[1]+' s')+(T.st.length-i-2>0?' · danach noch '+(T.st.length-i-2)+(T.st.length-i-2===1?' Abschnitt':' Abschnitte'):''):'Gut gemacht 💪');if(nx)at+=nx[1]*1000}};
+try{seq('iv',ivT,ivT&&ivT.title||'Intervall')}catch(e){}
+try{if(runT&&!runT.free)seq('run',runT,'Lauf')}catch(e){}
+try{if(rt&&!rt.paused){const L=rItems(rt.k),nx=L[rt.i+1];add('rt'+rt.i+(rt.sw?'s':''),rt.end,nx?'Weiter: '+nx[0]:'Routine fertig',nx?'':'Gut gemacht')}}catch(e){}
+try{if(rCook)for(const [j,x] of (rCook.tm||[]).entries())if(!x.done)add('ck'+j+'-'+x.end,x.end,'⏱ Zeit ist um',x.l)}catch(e){}
+try{if(sa){const [n,,mx]=PH[sa.ph];add('sa'+sa.g+sa.ph,sa.t+mx*60000,n+': Zeit ist um',sa.ph==='gang'?'Raus und abkühlen':'Weiter, wenn du bereit bist')}}catch(e){}
+try{if(SKS&&SKS.phase==='rest'&&SKS.rest)add('sk'+SKS.set,SKS.rest,'Pause vorbei','Nächster Satz: '+SKS.n)}catch(e){}
+try{if(RIT&&RIT.end)add('ri'+RIT.i,RIT.end,'Zeit ist um','Weiter im Ritual')}catch(e){}
+return W}
+function ntfySync(){if(!ntfyOk()||S.settings.ntfyTimer===false){if(ntfyPlan.size){for(const k of ntfyPlan.keys())fetch(NTFY+S.settings.ntfy+'/st'+k+'/delete').catch(()=>{});ntfyPlan.clear()}return}
+const W=ntfyWant(),keep=new Set();for(const w of W){keep.add(w.k);const o=ntfyPlan.get(w.k);if(o&&Math.abs(o-w.at)<2500)continue;ntfyPlan.set(w.k,w.at);ntfySend(w.body||' ',{title:w.title,tags:'stopwatch',prio:4,in:Math.max(10,Math.round((w.at-Date.now())/1000))+'s',seq:'st'+w.k.replace(/[^A-Za-z0-9_-]/g,'')})}
+for(const k of [...ntfyPlan.keys()])if(!keep.has(k)){const at=ntfyPlan.get(k);ntfyPlan.delete(k);if(at>Date.now()+1500)fetch(NTFY+S.settings.ntfy+'/st'+k.replace(/[^A-Za-z0-9_-]/g,'')+'/delete').catch(()=>{})}}
+setInterval(ntfySync,2000);
 
 render();
 }
