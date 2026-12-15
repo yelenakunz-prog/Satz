@@ -1868,7 +1868,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='226';
+const APPV='227';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4728,8 +4728,9 @@ return `<div class="card" style="margin-top:8px;border:1.5px solid var(--acc)"><
 <p style="margin:12px 0 0;font-size:15px">${body?'<strong>Heute kein Training.</strong> Die Beschwerden sind unter dem Hals oder mit Fieber, da braucht der Körper die Energie fürs Gesundwerden. Viel trinken, schlafen, warm essen.':'<strong>Nur über dem Hals:</strong> Ein lockerer Spaziergang oder leichtes Dehnen ist okay, wenn du dich danach fühlst. Kein hartes Training und keine Sauna, bis es besser ist.'}</p>
 <p class="mute keep" style="font-size:12px;margin:8px 0 0">Bei hohem Fieber, Atemnot oder wenn es nach ein paar Tagen nicht besser wird, lass es ärztlich abklären.</p></div>`}
 function illBackHTML(){const L=S.illLog||[],last=L.at(-1);if(S.ill||!last||!last.to)return '';const d=Math.round((kd(today())-kd(last.to))/864e5);if(d>4)return '';return `<div class="card" style="margin-top:8px;border:1.5px solid #e8a33d"><strong>💪 Wieder gesund seit ${d?d+' '+(d===1?'Tag':'Tagen'):'heute'}</strong><p class="mute keep" style="margin:4px 0 0;font-size:14px">Starte die ersten 2 bis 3 Trainings etwas leichter, etwa 70 % der Gewichte und ein Satz weniger. So holst du dir keinen Rückfall.</p></div>`}
-{const vt=vTag;vTag=function(){const r=vt.apply(this,arguments);if(sel!==today())return r;illSync();return r.replace('<!--HSEG-->','<!--HSEG-->'+illHTML(true)+illBackHTML())}}
-{const ve=vErholung;vErholung=function(){const r=ve.apply(this,arguments);illSync();const i=r.indexOf('<div class="card"');return i<0?r+illHTML(true):r.slice(0,i)+illHTML(true)+illBackHTML()+r.slice(i)}}
+function illInline(){if(S.ill)return '';if(!illOpen)return `<button data-illopen="1" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-top:10px;font:inherit;color:inherit"><span style="font-size:20px">🤒</span><span style="flex:1">Krank oder angeschlagen?</span><span class="mute">›</span></button>`;return illHTML(false).replace('<div class="card" style="margin-top:8px">','<div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px">')}
+{const vt=vTag;vTag=function(){let r=vt.apply(this,arguments);if(sel!==today())return r;illSync();const mk='<label class="mute" style="display:block;margin-top:10px;font-size:14px">✨ Was war heute gut?';if(r.includes(mk))r=r.replace(mk,illInline()+mk);return r.replace('<!--HSEG-->',(S.ill?illHTML(true).replace('margin-top:8px;','margin:0 0 12px;'):'')+illBackHTML().replace('margin-top:8px;','margin:0 0 12px;')+'<!--HSEG-->')}}
+{const ve=vErholung;vErholung=function(){const r=ve.apply(this,arguments);illSync();const i=r.indexOf('<div class="card"');const top=(S.ill?illHTML(true):'')+illBackHTML();return i<0?r+top:r.slice(0,i)+top+r.slice(i)}}
 {const bh=bHomeHTML;bHomeHTML=function(){const r=bh.apply(this,arguments);return S.ill?r.replace('<h1>Fitness</h1>','<h1>Fitness</h1>'+illHTML(true)):r.replace('<h1>Fitness</h1>','<h1>Fitness</h1>'+illBackHTML())}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-illopen],[data-illx],[data-illsym],[data-illgo],[data-illtog],[data-illok]');if(!b)return;e.stopPropagation();const d=b.dataset;
 if(d.illopen){illOpen=true;illPick=new Set();render();return}
