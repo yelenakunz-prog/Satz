@@ -74,6 +74,7 @@ with sync_playwright() as p:
       if pg.evaluate("window.__x||document.querySelectorAll('#app img[src=x]').length"):hit+=1
       if k and k.startswith('data-hcat=') and k!='data-hcat=':c('[data-hcat=""]')
       if k and k.startswith('data-esub='):c('[data-esub=""]')
+      if k and k.startswith('data-ttab='):c('[data-ttab-home]')
   c('[data-v="essen"]');c('[data-esub="koch"]');c('[data-ropen="r1"]');pg.wait_for_timeout(150)
   if pg.evaluate("window.__x||document.querySelectorAll('img[src=x]').length"):hit+=1
   links0=pg.evaluate("[...document.querySelectorAll('a')].filter(a=>/^javascript:/i.test(a.getAttribute('href')||'')).length");hit+=links0
