@@ -1868,7 +1868,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='223';
+const APPV='224';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4664,6 +4664,20 @@ const cnt={};for(const w of ws)for(const n of new Set(w.ex.map(e=>e.n)))cnt[n]=(
 if(TOP.length)out+=card('💪 Häufigste Übungen',TOP.map(([n,k],i)=>`<div class="row sb" style="flex-wrap:nowrap;padding:9px 0;${i?'border-top:1px solid var(--line)':''}"><span>${esc(deN(n))}</span><span class="mute">${k}×</span></div>`).join(''));
 return out}
 app.addEventListener('click',e=>{if(view!=='fortschritt')return;const b=e.target.closest('[data-momet],[data-momus]');if(!b)return;if(b.dataset.momet)moMet=b.dataset.momet;else moMusAll=!moMusAll;render()});
+
+/* Kurzhantel doppelt gezählt: über alle Trainings finden und halbieren */
+function dbTop(e){return Math.max(0,...e.sets.filter(s=>s.t!=='warmup').map(s=>+num(s.w)||0))}
+function dbScan(){const by={};for(const w of S.workouts)for(const e of w.ex||[])if(isDB(e.n)){const t=dbTop(e);if(t>0)(by[e.n]=by[e.n]||[]).push([w,e,t])}const out=[],skip=new Set(S.dbSkip||[]);
+for(const [n,L] of Object.entries(by)){if(L.length<2)continue;const base=Math.min(...L.map(x=>x[2]));for(const [w,e,t] of L){if(w.dbOk||skip.has(w.id+'|'+n))continue;if(t>=base*1.7&&t<=base*2.4)out.push({w,n,t,base})}}return out.sort((a,b)=>a.w.start-b.w.start)}
+let dbSel=null;
+function dbFixHTML(){const L=dbScan();if(!L.length)return '';if(!dbSel)dbSel=new Set(L.map(x=>x.w.id+'|'+x.n));
+return `<div class="card" style="border:1.5px solid #e8a33d"><strong>⚠️ Kurzhantel-Gewichte doppelt gezählt?</strong><p class="mute" style="margin:4px 0 8px;font-size:14px">Diese Einträge sind etwa doppelt so schwer wie deine anderen Trainings mit der gleichen Übung. Markiere, was halbiert werden soll.</p>${L.map(x=>{const k=x.w.id+'|'+x.n;return `<label class="row" style="flex-wrap:nowrap;gap:10px;padding:7px 0;border-top:1px solid var(--line)"><input type="checkbox" data-dbsel="${esc(k)}" style="width:auto" ${dbSel.has(k)?'checked':''}><span style="flex:1;min-width:0"><strong>${esc(deN(x.n))}</strong><br><span class="mute" style="font-size:13px">${fmtD(new Date(x.w.start))} · ${esc(x.w.title||'Training')} · ${fmtW(x.t)} kg → ${fmtW(Math.round(x.t/2*4)/4)} kg</span></span></label>`}).join('')}<div class="row" style="gap:8px;margin-top:10px;flex-wrap:nowrap"><button class="pri" data-dbfix="1" style="flex:1">Markierte halbieren</button><button data-dbfixok="1" style="flex:1">Stimmt alles</button></div></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.dbsel)return;if(!dbSel)dbSel=new Set();t.checked?dbSel.add(t.dataset.dbsel):dbSel.delete(t.dataset.dbsel)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dbfix],[data-dbfixok]');if(!b)return;e.stopPropagation();const L=dbScan();
+if(b.dataset.dbfixok){S.dbSkip=[...new Set([...(S.dbSkip||[]),...L.map(x=>x.w.id+'|'+x.n)])];dbSel=null;save();render();toast('Alles klar, bleibt so');return}
+snap();let n=0;for(const x of L){const k=x.w.id+'|'+x.n;if(!dbSel||!dbSel.has(k)){S.dbSkip=[...new Set([...(S.dbSkip||[]),k])];continue}for(const ex of x.w.ex)if(ex.n===x.n)for(const st of ex.sets){const v=num(st.w);if(v!==''&&v>0)st.w=Math.round(v/2*4)/4}S.dbSkip=[...new Set([...(S.dbSkip||[]),k])];n++}dbSel=null;save();render();toast(n+' Einträge halbiert, Verlauf ist korrigiert')},true);
+{const vm=vMenuHTML;vMenuHTML=function(){return dbFixHTML()+vm.apply(this,arguments)}}
+{const bh=bHomeHTML;bHomeHTML=function(){return bh.apply(this,arguments).replace('<h1>Fitness</h1>','<h1>Fitness</h1>'+dbFixHTML())}}
 
 render();
 }
