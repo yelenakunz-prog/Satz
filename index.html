@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='240';
+const APPV='241';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -2135,8 +2135,8 @@ const ACH=[
 ['t250','👑','250 Trainings',()=>S.workouts.length+' von 250',null,()=>S.workouts.length>=250],
 ['wk4','📅','4 Wochen dran','4 Wochen am Stück mindestens 2 Trainings',null,()=>{const c={};for(const w of S.workouts){const k=dk(new Date(w.start)),m=shift(k,-((kd(k).getDay()+6)%7));c[m]=(c[m]||0)+1}const ms=Object.keys(c).filter(m=>c[m]>=2).sort();let run=0,best=0,prev=null;for(const m of ms){run=prev&&shift(prev,7)===m?run+1:1;best=Math.max(best,run);prev=m}return best>=4}],
 ['ton','🦍','10 Tonnen','10 000 kg in einem Training (kg × Wdh.)',null,()=>S.workouts.some(w=>w.ex.reduce((a,e)=>a+e.sets.filter(x=>x.t!=='warmup').reduce((b,x)=>b+(+x.w||0)*(+x.r||0),0),0)>=10000)],
-['sk1','🤸','Erstes Skill-Level','Ein Skill-Level schaffen','skills',()=>Object.values(S.skills||{}).some(s=>s.lvl>=1)],
-['sk5','🌟','5 Skill-Levels',()=>Object.values(S.skills||{}).reduce((a,s)=>a+(s.lvl||0),0)+' von 5 Levels','skills',()=>Object.values(S.skills||{}).reduce((a,s)=>a+(s.lvl||0),0)>=5],
+['sk1','🤸','Erstes Skill-Level','Ein Skill-Level schaffen','skills',()=>Object.values(S.skills||{}).some(s=>(s.lvl||0)>(s.base||0))],
+['sk5','🌟','5 Skill-Levels',()=>gSkL()+' von 5 Levels','skills',()=>gSkL()>=5],
 ['r1','👟','Erster Lauf','Einen Lauf eintragen','sport',()=>(S.sport||[]).some(x=>x.type==='Laufen')],
 ['r5','🏃','5 km','5 km am Stück laufen','sport',()=>(S.sport||[]).some(x=>x.type==='Laufen'&&+x.km>=5)],
 ['r10','🏃‍♀️','10 km','10 km am Stück laufen','sport',()=>(S.sport||[]).some(x=>x.type==='Laufen'&&+x.km>=10)],
@@ -4669,8 +4669,8 @@ function skLvHTML(get,attr){const top=SKTOP.filter(n=>SK2[n]),rest=Object.keys(S
 return `<p class="mute keep" style="font-size:13px;margin:4px 0 4px">Wähl bei jedem Skill die Stufe, die du schon sicher schaffst. Dann startest du dort und nicht bei null.</p>${top.map(n=>skLvSel(n,get(n),attr)).join('')}<details style="margin-top:6px"${nr?' open':''}><summary class="mute" style="font-size:14px;padding:8px 0">Weitere Skills (${rest.length})${nr?' · '+nr+' gesetzt':''}</summary>${rest.map(n=>skLvSel(n,get(n),attr)).join('')}</details>`}
 skCheckHTML=function(o){const L=o.sl||(o.sl={});return skLvHTML(n=>+L[n]||0,'susl')};
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.susl&&S.setup){S.setup.sl=S.setup.sl||{};S.setup.sl[t.dataset.susl]=+t.value;save();render()}
-else if(t.dataset.sklvs){const n=t.dataset.sklvs,v=+t.value;sk(n).lvl=Math.min(v,SK2[n].length);if(v>0&&!(S.skAct||[]).includes(n)&&(S.skAct||[]).length<SKMAX){S.skAct=[...(S.skAct||[]),n]}save();render()}},true);
-document.addEventListener('click',e=>{if(!e.target.closest('#su_done')||!S.setup)return;for(const [n,v] of Object.entries(S.setup.sl||{}))if(SK2[n]&&v>sk(n).lvl)sk(n).lvl=Math.min(v,SK2[n].length)},true);
+else if(t.dataset.sklvs){const n=t.dataset.sklvs,v=+t.value;sk(n).lvl=Math.min(v,SK2[n].length);sk(n).base=sk(n).lvl;if(v>0&&!(S.skAct||[]).includes(n)&&(S.skAct||[]).length<SKMAX){S.skAct=[...(S.skAct||[]),n]}save();render()}},true);
+document.addEventListener('click',e=>{if(!e.target.closest('#su_done')||!S.setup)return;for(const [n,v] of Object.entries(S.setup.sl||{}))if(SK2[n]&&v>sk(n).lvl){sk(n).lvl=Math.min(v,SK2[n].length);sk(n).base=sk(n).lvl}},true);
 {const gs=skGymSetHTML;skGymSetHTML=function(){return gs.apply(this,arguments)+`<details style="margin-top:12px"><summary style="font-weight:600;padding:8px 0">Was kannst du schon?</summary>${skLvHTML(n=>(S.skills[n]||{}).lvl||0,'sklvs')}</details>`}}
 
 /* Skills ansehen, Maximalwert, offene Angaben */
@@ -4742,7 +4742,7 @@ const GACH={t1:['kraft',1],t10:['disziplin',2],t50:['disziplin',4],t100:['diszip
 function gPRs(){const best={};let n=0;for(const w of S.workouts.slice().sort((a,b)=>a.start-b.start))for(const e of w.ex){let m=0;for(const x of e.sets){if(x.t==='warmup')continue;const v=e1rm(x);if(v>m)m=v}if(!(m>0))continue;if(best[e.n]!=null&&m>best[e.n]+0.01)n++;best[e.n]=Math.max(best[e.n]||0,m)}return n}
 function gBestRe(re){let b=0;for(const w of S.workouts)for(const e of w.ex)if(re.test(e.n)||re.test(deN(e.n)))for(const x of e.sets){if(x.t==='warmup')continue;if(+x.r>=1&&+x.w>b)b=+x.w}return b}
 const gWeekRun=()=>{const c={};for(const w of S.workouts){const k=dk(new Date(w.start)),m=shift(k,-((kd(k).getDay()+6)%7));c[m]=(c[m]||0)+1}let best=0,run=0,prev=null;for(const m of Object.keys(c).filter(m=>c[m]>=2).sort()){run=prev&&shift(prev,7)===m?run+1:1;best=Math.max(best,run);prev=m}return best};
-const gSkL=()=>Object.values(S.skills||{}).reduce((a,s)=>a+(s.lvl||0),0),gSkM=()=>Object.keys(SK2).filter(n=>S.skills&&S.skills[n]&&S.skills[n].lvl>=SK2[n].length).length;
+const gSkL=()=>Object.values(S.skills||{}).reduce((a,s)=>a+Math.max(0,(s.lvl||0)-(s.base||0)),0),gSkM=()=>Object.keys(SK2).filter(n=>S.skills&&S.skills[n]&&S.skills[n].lvl>=SK2[n].length).length;
 const gSpMin=()=>(S.sport||[]).reduce((a,x)=>a+(+x.min||0),0);
 ACH.push(
 ['pr1','📈','Erster Rekord','Ein Gewicht schlagen, das du vorher nicht geschafft hast',null,()=>gPRs()>=1],
@@ -4772,7 +4772,7 @@ function gameXP(){const X={kraft:0,ausdauer:0,cali:0,essen:0,erholung:0,diszipli
 for(const w of S.workouts){X.kraft+=40;let v=0;for(const e of w.ex)for(const x of e.sets)if(x.t!=='warmup')v+=(+x.w||0)*(+x.r||0);X.kraft+=Math.min(30,Math.round(v/1000))}
 X.kraft+=gPRs()*25;
 for(const x of S.sport||[])X.ausdauer+=30+Math.round((+x.km||0)*3+(+x.min||0)*0.3);
-for(const [n,s] of Object.entries(S.skills||{}))X.cali+=(s.lvl||0)*60+((s.log||[]).length)*5;
+for(const [n,s] of Object.entries(S.skills||{}))X.cali+=Math.max(0,(s.lvl||0)-(s.base||0))*60+((s.log||[]).length)*5;
 for(const D of Object.values(S.days)){const T=tot((D.food||[]).filter(e=>!e.plan));if(T.kcal>=800){X.essen+=10;if(N.p&&T.p>=N.p)X.essen+=5}
 if(num(D.sleep)!==''&&num(D.sleep)>=7)X.erholung+=5;if((D.rec||[]).length)X.erholung+=8;if((D.mob||[]).length)X.erholung+=8;if(S.settings.water&&D.water>=S.settings.water)X.erholung+=3;if(+D.mo>0)X.disziplin+=2;if(num(D.steps)!==''&&num(D.steps)>=(+S.settings.stepGoal||8000))X.ausdauer+=5}
 {const c={};for(const w of S.workouts){const k=dk(new Date(w.start)),m=shift(k,-((kd(k).getDay()+6)%7));c[m]=(c[m]||0)+1}X.disziplin+=Object.values(c).filter(v=>v>=2).length*30}
@@ -4840,7 +4840,10 @@ const gSetsAll=()=>gMemo('sets',()=>{const L=[];for(const w of S.workouts){const
 const gCnt=f=>gSetsAll().filter(f).length,gVol=()=>gMemo('vol',()=>gSetsAll().reduce((a,x)=>a+x.w*x.r,0));
 const gRe={pull:/pull ?-?up|chin ?-?up|klimmz/i,push:/push ?-?up|liegest/i,dip:/\bdips?\b/i,sq:/^(Squat \(Barbell\)|Kniebeuge \(Langhantel\))/i,bp:/^(Bench Press \(Barbell\)|Bankdrücken \(Langhantel\))/i,dl:/^(Deadlift \(Barbell\)|Kreuzheben \(Langhantel\))/i};
 const gNoBW=/assist|unterstütz|maschine|machine|band|negativ|eccentric|exzentr|bench dip|bank|knie|knee|incline|erhöht|wand|wall|australian|inverted|rudern|row|pulldown|latzug|lat |ziehen am|jumping|sprung|smith/i;
-const gMaxR=(re,sk)=>Math.max(...gSetsAll().filter(x=>re.test(x.n)&&!gNoBW.test(x.n)).map(x=>x.r),sk&&S.skills&&S.skills[sk]&&S.skills[sk].max?+S.skills[sk].max.v||0:0,0);
+const gReal=nm=>!/band|maschine|negativ|bank|knie|wand|erhöht|hang|stütz halten|züge$/i.test(nm)||/^\d+ Klimmzüge$/.test(nm);
+const gSkReps=n=>{const L=SK2[n],s=S.skills&&S.skills[n];if(!L||!s)return 0;let m=0;for(let i=0;i<Math.min(s.lvl||0,L.length);i++){const nm=L[i][0];if(!gReal(nm)||L[i][2]!=='x')continue;const k=/^(\d+)/.exec(nm);m=Math.max(m,k?+k[1]:1)}for(const x of s.res||[]){const st=L[x.l];if(st&&st[2]==='x'&&gReal(st[0]))m=Math.max(m,+x.v||0)}return m};
+const gHold=n=>{const L=SK2[n],s=S.skills&&S.skills[n];if(!L||!s)return 0;let m=0;for(const x of s.res||[]){const st=L[x.l];if(st&&st[2]==='s'&&x.l>=L.length-2)m=Math.max(m,+x.v||0)}return m};
+const gMaxR=(re,sk)=>Math.max(...gSetsAll().filter(x=>re.test(x.n)&&!gNoBW.test(x.n)).map(x=>x.r),sk?gSkReps(sk):0,0);
 const gTopW=re=>Math.max(0,...gSetsAll().filter(x=>re.test(x.n)&&x.r>=1).map(x=>x.w));
 const gSkLv=n=>(S.skills&&S.skills[n]&&S.skills[n].lvl)||0,gSkFull=n=>SK2[n]&&gSkLv(n)>=SK2[n].length,gSkHalf=n=>SK2[n]&&gSkLv(n)>=Math.ceil(SK2[n].length/2);
 const gDays=f=>Object.keys(S.days).filter(k=>{try{return f(S.days[k],k)}catch(e){return false}}).sort();
@@ -4890,7 +4893,7 @@ cali:[
 ['ba1','🐦','Krähe gemeistert','Alle Stufen der Krähe',()=>gSkFull('Krähe')],
 ['ba2','🙃','Kopfstand gemeistert','Alle Stufen des Kopfstands',()=>gSkFull('Kopfstand')],
 ['ba3','🤸','Halber Handstand','Die Hälfte der Handstand-Stufen',()=>gSkHalf('Handstand')],
-['ba4','⏱️','30 Sekunden kopfüber','Handstand 30 Sek. halten',()=>gMaxR(/^$/,'Handstand')>=30,()=>gPr(gMaxR(/^$/,'Handstand'),30,'Sek.')],
+['ba4','⏱️','30 Sekunden kopfüber','Handstand 30 Sek. halten',()=>gHold('Handstand')>=30,()=>gPr(gHold('Handstand'),30,'Sek.')],
 ['ba5','🌟','Handstand gemeistert','Alle Stufen des Handstands',()=>gSkFull('Handstand')],
 ['ba6','🔝','Handstand-Liegestütz','Alle Stufen der Handstand-Liegestütz',()=>gSkFull('Handstand-Liegestütz')]]],
 ['stat','🦾','Statik','L-Sit, Lever, Planche, Human Flag',[['Brett mit Ambitionen'],['Lever-Fan'],['Menschliche Flagge']],[
@@ -4954,6 +4957,10 @@ disziplin:[
 ['wz26','🌟','Wochenziel x26','26 Wochen dein Trainingsziel erreicht',()=>Object.values(gWeeks()).filter(v=>v>=(+S.settings.perWeek||3)).length>=26],
 ['kz3','🏆','Hattrick','3 Kraftziele erreicht',()=>(S.kgoals||[]).filter(g=>kzBest(g.n).rm>=g.kg).length>=3]]]]};
 const GFORK=3;
+/* v241: Startstand bei bestehenden Skills schätzen, falsch vergebene Erfolge zurücknehmen */
+{const st=S.settings;if(!st.fix241){st.fix241=1;for(const s of Object.values(S.skills||{})){if(s.base!=null)continue;const earned=new Set((s.res||[]).map(x=>x.l).filter(l=>l<(s.lvl||0))).size;s.base=Math.max(0,(s.lvl||0)-earned)}
+if(S.ach)for(const id of ['sk5','sk10','sk25','skm1','skm3']){const a=ACH.find(x=>x[0]===id);let ok=false;try{ok=a&&a[5]()}catch(e){}if(a&&!ok)delete S.ach[id]}if(S.game&&S.game.nd)for(const id of Object.keys(S.game.nd))if(/^kk|^ba4/.test(id))delete S.game.nd[id];save()}}
+
 /* Knoten auflösen */
 function gNode(x){if(typeof x==='string'){const id=x.slice(1),a=ACH.find(y=>y[0]===id);if(!a)return null;const d=S.ach&&S.ach[id];return {id,ic:a[1],t:a[2],desc:GFUN[id]?GFUN[id][2]:(typeof a[3]==='string'?a[3]:''),done:!!d,prog:typeof a[3]==='function'?()=>a[3]():null,ach:1}}
 const [id,ic,nm,desc,ok,pg]=x;let done=false;try{done=!!ok()}catch(e){}return {id,ic,t:Array.isArray(nm)?nm[gM()?1:0]:nm,desc,done,prog:pg||null}}
