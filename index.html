@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='252';
+const APPV='254';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3753,7 +3753,7 @@ function hCatPage(ins){const c=hCat,head=(ic,l)=>`<h2 style="margin:4px 0 10px">
 if(HCAT[c]){const [ic,cl,col]=HCAT[c],L=HM.filter(m=>m[3]===c).map(m=>[m,hSeries(m)]).filter(([m,x])=>x.length);return head(ic,cl)+(c==='koerper'?koerperExtraHTML():'')+(c!=='koerper'?catSumHTML(c,L,col):'')+L.map(([m,Sx])=>hTile(m,Sx,col)).join('')+(c==='herz'?zoneStatHTML():'')+(c==='schlaf'&&!(S.settings.hide||[]).includes('sleep')?sleepHTML()+sleepTrainHTML():'')}
 if(c==='essen')return head('🍽','Essen')+essWeekHTML();
 if(c==='well')return head('🙂','Wohlbefinden')+wellSumHTML()+moodHTML();
-if(c==='zyklus')return head('🩸','Zyklus')+cycVerlaufHTML();
+if(c==='zyklus'){const s0=sel;sel=today();let top='';try{top=cycCardHTML(peek(today()))}catch(e){}sel=s0;top=top.replace(/<h2[^>]*>(🌸 )?Zyklus<\/h2>/,'');const h=head('🩸','Zyklus');return (cycFromHome?h.replace('‹ Verlauf','‹ Übersicht'):h)+top+cycVerlaufHTML()}
 if(c==='labor')return head('🩸','Blutwerte und Blutdruck')+labsHTML();
 if(c==='zus')return head('🔭','Zusammenhänge')+radarHTML()+`<div class="card"><h2>Was dir auffällt</h2>${ins}</div>`;
 hCat=null;return ''}
@@ -5505,6 +5505,13 @@ const div=document.createElement('div');div.appendChild(F.cloneNode(true));retur
 setTimeout(()=>app.addEventListener('click',e=>{const row=e.target.closest('[data-wkday]');if(!row||e.target.closest('button,a,input'))return;wkOpen=wkOpen===row.dataset.wkday?null:row.dataset.wkday;render()}),0);
 document.head.insertAdjacentHTML('beforeend','<style>.wk[data-wkday]{align-items:center}.wk .tag{margin:2px 4px 2px 0}</style>');
 
+/* Zyklus: eine Seite für Übersicht und Verlauf */
+let cycFromHome=false;
+document.addEventListener('click',e=>{const sm=e.target.closest('details.fold[data-fold=cycle]>summary');if(sm&&view==='heute'){e.preventDefault();e.stopPropagation();cycFromHome=true;go('fortschritt');hCat='zyklus';render();scrollTo(0,0);return}
+const bk=e.target.closest('button[data-hcat=""]');if(bk&&cycFromHome&&hCat==='zyklus'){e.preventDefault();e.stopPropagation();cycFromHome=false;hCat=null;go('heute');return}if(e.target.closest('nav button'))cycFromHome=false},true);
+document.head.insertAdjacentHTML('beforeend','<style>details.fold[data-fold=cycle]>*:not(summary){display:none}</style>');
+{const vl=vLayout;vLayout=function(){const r=vl.apply(this,arguments);return hCat==='zyklus'&&cycFromHome?r.replace('‹ Verlauf</button>','‹ Übersicht</button>'):r}}
+
 /* Ruhigeres, minimalistisches Design */
 document.head.insertAdjacentHTML('beforeend',`<style id="mini">
 :root{--soft:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -5520,6 +5527,8 @@ h2{font-size:20px!important;font-weight:650;margin-bottom:8px}
 #app button.pri{border-radius:14px;box-shadow:none}
 #app [style*="color:var(--acc)"]:not(.pri):not(.on){color:var(--ink)!important;opacity:.62}
 #app .mute{opacity:.95}
+#app details.fold>.card{padding-top:2px!important;margin-top:0!important}
+#app details.fold>summary{margin-bottom:0!important}
 .todo h2{display:none}
 .todo>.row strong{font-size:15px!important;color:var(--mute)}
 #app .card>.row>button[data-start]:not(.pri){min-height:30px;font-size:13px;background:none!important;color:var(--mute);padding:0 8px}
@@ -5530,7 +5539,8 @@ h2{font-size:20px!important;font-weight:650;margin-bottom:8px}
 nav{border-top:0!important}
 </style>`);
 const EMO=/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍|\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s+/u;
-function miniStrip(root){root.querySelectorAll('h2, .card>strong:first-child, .card>.row>strong:first-child, summary>strong:first-child, .card>.row>h2:first-child').forEach(el=>{const n=el.firstChild;if(n&&n.nodeType===3&&EMO.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(EMO,'')})}
+function foldTidy(root){root.querySelectorAll('details.fold>.card').forEach(c=>{const f=c.firstElementChild;if(f&&f.matches('.row')&&f.querySelector('h2')){f.querySelector('h2').remove();if(f.children.length){f.style.cssText='display:flex;justify-content:flex-start;gap:8px;margin:10px 0 0;flex-wrap:wrap';c.appendChild(f)}else f.remove()}else if(f&&f.matches('h2'))f.remove()})}
+function miniStrip(root){try{foldTidy(root)}catch(e){}root.querySelectorAll('h2, .card>strong:first-child, .card>.row>strong:first-child, summary>strong:first-child, .card>.row>h2:first-child').forEach(el=>{const n=el.firstChild;if(n&&n.nodeType===3&&EMO.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(EMO,'')})}
 {const r2=render;render=function(){const x=r2.apply(this,arguments);try{if(!S.settings.emojiHead)miniStrip(app)}catch(e){}return x}}
 
 render();
