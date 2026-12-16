@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='259';
+const APPV='260';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3235,7 +3235,7 @@ function importM(t){let n=0;for(const r of csv(t)){const st=pd(r.date);if(isNaN(
 
 /* Pausentimer */
 const tEl=document.getElementById('timer');let tEnd=0,tInt=null;
-function timer(sec,endAt){tEnd=endAt||Date.now()+(sec||S.settings.rest)*1000;if(S.active){S.active.tEnd=tEnd;save()}tEl.hidden=false;clearInterval(tInt);const tick=()=>{const s=Math.ceil((tEnd-Date.now())/1000);if(s<=0){tEl.textContent='Pause vorbei, nächster Satz';clearInterval(tInt);setTimeout(()=>{if(Date.now()>=tEnd)tEl.hidden=true},4000);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}else tEl.textContent='Pause '+Math.floor(s/60)+':'+pad(s%60)+'  (tippen zum Überspringen)'};tick();tInt=setInterval(tick,500)}
+function timer(sec,endAt){tEnd=endAt||Date.now()+(sec||S.settings.rest)*1000;if(S.active){S.active.tEnd=tEnd;save()}tEl.hidden=false;clearInterval(tInt);const tick=()=>{const s=Math.ceil((tEnd-Date.now())/1000);if(s<=0){tEl.textContent='Pause vorbei, nächster Satz';clearInterval(tInt);setTimeout(()=>{if(Date.now()>=tEnd)tEl.hidden=true},4000);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}else tEl.textContent='Pause '+Math.floor(s/60)+':'+pad(s%60)+'  · überspringen'};tick();tInt=setInterval(tick,500)}
 tEl.onclick=()=>{clearInterval(tInt);tEl.hidden=true;if(S.active){delete S.active.tEnd;save()}};
 if(S.active&&S.active.tEnd>Date.now())timer(0,S.active.tEnd);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!tEl.hidden&&tEnd){const s=Math.ceil((tEnd-Date.now())/1000);if(s<=0&&s>-60)toast('Pause vorbei, nächster Satz')}});
@@ -5606,6 +5606,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-skmode]');
 {const co=caliOpen;caliOpen=function(){return co.apply(this,arguments).map(x=>/kannst/.test(x)&&!S.settings.caliTest?'Einstufungstest':x).filter(x=>!(/kannst|schaffst/.test(x)&&S.settings.caliTest))}}
 /* Einrichten: Test statt langer Liste */
 skCheckHTML=function(o){const L=o.sl||{},n=Object.values(L).filter(v=>v>0).length;return `<p class="mute keep" style="font-size:14px;margin:4px 0 10px">Ein kurzer Test findet heraus, wo du bei Liegestütz, Klimmzug, Handstand und Co. stehst.</p><button class="pri" data-ctstart="1" style="width:100%">${n?'🧪 Test nochmals machen':'🧪 Einstufungstest starten'}</button>${n?`<p class="mute" style="font-size:13px;margin:8px 0 0">✓ ${n} Skills eingestuft</p>`:'<p class="mute" style="font-size:13px;margin:8px 0 0">Du kannst ihn auch später in den Einstellungen machen.</p>'}`};
+
+/* Training: ruhiger, fertige Übungen einklappen */
+let exOpenW=new Set();
+function wTidy(root){if(view!=='training'||!S.active)return;
+root.querySelectorAll('p.mute.keep').forEach(p=>{if(/Stechender Schmerz/.test(p.textContent))p.remove()});
+root.querySelectorAll('.card').forEach(c=>{const v=c.querySelector(':scope>.mute strong');if(v&&/Vorschlag/.test(v.textContent)){c.querySelectorAll('span.mute').forEach(s=>s.remove())}});
+root.querySelectorAll('.card').forEach(c=>{const nm=c.querySelector('[data-exi]');if(!nm)return;const ex=nm.dataset.exi;
+const tl=[...c.querySelectorAll(':scope>div.mute')].find(d=>d.querySelector('strong'));if(tl){tl.innerHTML=tl.innerHTML.replace(/ · Rekord [^·<]+/,'').replace(/\s*·?\s*Ziel \d+×[\d-]+/,'')}
+const pr=c.querySelector('[data-restc]'),pl=pr&&pr.parentElement,ll=c.querySelector('.lastl');if(pl&&tl){pl.remove();pr.classList.remove('chip');pr.style.cssText='border:0;background:none!important;padding:0 0 0 6px;min-height:0;font-size:13px;color:var(--mute)';tl.appendChild(pr)}
+if(ll){ll.style.cssText='display:block;border:0;background:none!important;padding:0;min-height:0;font-size:13px;text-align:left;margin:0 0 6px';ll.innerHTML=ll.innerHTML.replace('Letztes Mal:','Letztes Mal')}
+const cks=[...c.querySelectorAll('.ck[data-ck]')];if(cks.length&&cks.every(b=>b.classList.contains('ok'))&&!exOpenW.has(ex)){c.classList.add('exdone');const w=[...c.querySelectorAll('input[data-k=w]')].map(i=>i.value).filter(Boolean),r=[...c.querySelectorAll('input[data-k=r]')].map(i=>i.value).filter(Boolean);
+c.insertAdjacentHTML('beforeend',`<div class="exsum" style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="color:var(--ok);font-weight:700">✓</span><span class="mute" style="flex:1;font-size:14px">${cks.length} Sätze${w.length?' · '+esc(w.map((x,i)=>x+' × '+(r[i]||'?')).join(', ')):''}</span><button data-exopen="${esc(ex)}" style="min-height:32px;padding:0 10px;font-size:13px">Ändern</button></div>`)}})}
+document.head.insertAdjacentHTML('beforeend','<style>#app [data-exi]{color:var(--ink)!important;opacity:1!important}.exdone>*:not(.row):not(.exsum){display:none!important}.exdone{padding-bottom:12px!important}</style>');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-exopen]');if(!b)return;e.stopPropagation();exOpenW.add(b.dataset.exopen);render()},true);
+{const r4=render;render=function(){const x=r4.apply(this,arguments);try{if(!S.active)exOpenW=new Set();wTidy(app)}catch(e){}return x}}
 
 /* Ruhigeres, minimalistisches Design */
 document.head.insertAdjacentHTML('beforeend',`<style id="mini">
