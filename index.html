@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='244';
+const APPV='245';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -5349,6 +5349,34 @@ function skLibHTML(){const cats=[...new Set(Object.values(SKX).map(v=>v.c))];ret
 {const so=skOverHTML;skOverHTML=function(){let r=so.apply(this,arguments);r=r.replace(/<h2 style="margin:22px 0 0">(Als Nächstes möglich|Später)<\/h2>[\s\S]*$/,'');return r+skLibHTML()}}
 document.addEventListener('input',e=>{if(e.target.id==='skq'){skQ=e.target.value;const el=document.getElementById('sklib');if(el)el.innerHTML=skLibRows()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sklv],[data-skcat]');if(!b)return;e.stopPropagation();if(b.dataset.sklv!=null)skLv=+b.dataset.sklv;else skCat=b.dataset.skcat;render()},true);
+
+/* Ruhigeres, minimalistisches Design */
+document.head.insertAdjacentHTML('beforeend',`<style id="mini">
+:root{--soft:color-mix(in srgb,var(--ink) 7%,transparent)}
+h1{font-size:clamp(28px,8vw,34px)!important;letter-spacing:-.01em}
+h2{font-size:20px!important;font-weight:650;margin-bottom:8px}
+.big{font-size:40px!important}
+#app .card,#app details.card,#app button.card{border:0!important;box-shadow:none!important;border-radius:18px;padding:14px 16px;margin:10px 0}
+#app .card .card{background:var(--soft)}
+#app button:not(.pri):not(.on):not(.chip):not([data-tile]):not(.bk):not([data-gnode]){border-color:transparent}
+#app button:not(.pri):not(.on):not(.chip):not(.card):not([data-tile]):not([data-gnode]):not([data-gbr]):not([style*="background:none"]):not([style*="background:var(--"]):not([role=tab]){background:var(--soft)}
+#app .chip{border:0;background:var(--soft);min-height:34px;font-size:13.5px}
+#app .chip.on{background:var(--ink);color:var(--bg)}
+#app button.pri{border-radius:14px;box-shadow:none}
+#app [style*="color:var(--acc)"]:not(.pri):not(.on){color:var(--ink)!important;opacity:.62}
+#app .mute{opacity:.95}
+.todo h2{display:none}
+.todo>.row strong{font-size:15px!important;color:var(--mute)}
+#app .card>.row>button[data-start]:not(.pri){min-height:30px;font-size:13px;background:none!important;color:var(--mute);padding:0 8px}
+#aifab{width:44px!important;height:44px!important;font-size:20px!important;background:var(--card)!important;color:var(--ink)!important;box-shadow:0 4px 18px rgba(0,0,0,.35)!important;opacity:.92}
+.bar{height:6px!important}
+#app .tl4>button{background:var(--card)!important;border:0!important}
+#app details.sgrp>summary{padding:8px 2px}
+nav{border-top:0!important}
+</style>`);
+const EMO=/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍|\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s+/u;
+function miniStrip(root){root.querySelectorAll('h2, .card>strong:first-child, .card>.row>strong:first-child, summary>strong:first-child, .card>.row>h2:first-child').forEach(el=>{const n=el.firstChild;if(n&&n.nodeType===3&&EMO.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(EMO,'')})}
+{const r2=render;render=function(){const x=r2.apply(this,arguments);try{if(!S.settings.emojiHead)miniStrip(app)}catch(e){}return x}}
 
 render();
 }
