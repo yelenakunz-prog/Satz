@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='246';
+const APPV='247';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -2799,6 +2799,10 @@ const allFoods=()=>[...S.foods,...FOODS];
 const curW=()=>{const w=S.weights.filter(x=>x.d<=sel).sort((a,b)=>a.d.localeCompare(b.d)).at(-1);return w?w.kg:57};
 const tot=a=>a.filter(e=>!e.plan).reduce((s,e)=>({kcal:s.kcal+e.kcal,p:s.p+e.p,c:s.c+e.c,f:s.f+e.f}),{kcal:0,p:0,c:0,f:0}),totAll=a=>a.reduce((s,e)=>({kcal:s.kcal+e.kcal,p:s.p+e.p,c:s.c+e.c,f:s.f+e.f}),{kcal:0,p:0,c:0,f:0});
 let eMeal=null;const defMeal=()=>{if(eMeal&&eMeal!=='Getränke')return eMeal;const h=new Date().getHours();return sel!==today()?'Mittag':h<10?'Frühstück':h<15?'Mittag':h<18?'Snack':'Abend'};
+
+/* v247: Snacks, die fälschlich als Getränk erkannt wurden, zurück in Snack */
+{const st=S.settings;if(!st.fix247){st.fix247=1;const isFood=f=>f&&f[7]===1&&+f[1]>=200&&!/sirup|likör|liqueur|schnaps|whisky|gin|rum|vodka|wein|bier|shake|kakao|ovo/i.test(f[0]);let n=0;for(const f of S.foods||[])if(isFood(f)){f[7]=0;n++}
+for(let i=0;i<14;i++){const k=shift(today(),-i),D=S.days[k];if(!D||!D.food)continue;for(const e of D.food){if(e.m!=='Getränke'||!e.ml||!(+e.g>0))continue;const dens=e.kcal/e.g*100;if(dens<200||/sirup|likör|schnaps|whisky|gin|rum|vodka|wein|bier|shake|kakao|ovo/i.test(e.n))continue;e.m='Snack';delete e.ml;const di=(D.drinks||[]).findIndex(x=>x.id===e.id);if(di>=0){D.water=Math.max(0,(+D.water||0)-(+D.drinks[di].ml||0));D.drinks.splice(di,1)}n++}}if(n)save()}}
 function need(){const kg=curW(),N=S.nut,bmr=10*kg+6.25*(+N.cm||167)-5*(+N.age||30)+(N.sex==='m'?5:-161),SA=spAdd(),pal=Math.round(((+N.act||1.4)+SA.add)*100)/100,form=bmr*pal;let tdee=form,src='Mit Formel geschätzt. Nach 2 bis 3 Wochen Loggen und Wiegen rechnet die App mit deinen echten Daten.';
 const from=shift(sel,-28),ks=Object.keys(S.days).filter(k=>k>from&&k<=sel&&k<today()),fmin=Math.max(800,form*(1+GOALS[N.goal][1])*.6),full=ks.map(k=>tot(S.days[k].food||[]).kcal).filter(v=>v>=fmin);
 const TW=trendW()||[],ws=TW.filter(w=>w.d>from&&w.d<=sel).map(w=>[(kd(w.d)-kd(from))/864e5,w.t]);
@@ -3076,7 +3080,7 @@ let offRes=null,offMsg='';
 function offHTML(){if(!HOSTED)return '';return `<div class="row" style="margin-top:8px"><button id="offq">Online suchen (Open Food Facts)</button><button id="scan">Strichcode scannen</button></div><div id="reader" style="margin-top:8px"></div><p class="mute">${esc(offMsg)}</p>
 ${offRes?offRes.map((x,i)=>`<button data-off="${i}" style="display:block;width:100%;text-align:left;margin-top:6px">${esc(x[0])} <span class="mute">${x[1]} kcal/100 g</span>${x.al&&x.al.length?`<br><span style="color:var(--acc);font-size:13px">⚠️ enthält ${esc(x.al.join(', '))}</span>`:''}</button>`).join(''):''}`}
 const offItem=p=>{const n=p.nutriments||{},k=n['energy-kcal_100g']??(n.energy_100g?n.energy_100g/4.184:null);if(k==null)return null;const r=v=>Math.round((+v||0)*10)/10,o=v=>v==null||v===''?undefined:r(v);
-const drink=/ml|cl|l$/i.test(String(p.product_quantity_unit||''))||/\d\s*(ml|cl|l)\b/i.test(String(p.quantity||''))||String(p.nutrition_data_per||'').includes('ml')||(p.categories_tags||[]).some(c=>/beverage|drinks|getranke|boissons/.test(c));
+const drink=/ml|cl|l$/i.test(String(p.product_quantity_unit||''))||/\d\s*(ml|cl|l)\b/i.test(String(p.quantity||''))||String(p.nutrition_data_per||'').includes('ml')||(p.categories_tags||[]).some(c=>/beverage|drinks|getranke|boissons/.test(c)&&!/foods-and-beverages|aliments-et-boissons|lebensmittel-und-getranke|snack|chip|crisp|cereal|biscuit|confection/.test(c));
 return [String((p.product_name||'Produkt')+(p.brands?' ('+String(p.brands).split(',')[0]+')':'')).slice(0,60),Math.round(k),r(n.proteins_100g),r(n.carbohydrates_100g),r(n.fat_100g),drink?'Flasche':'',+String(p.serving_quantity||'').replace(',','.')||(drink?500:0),drink?1:0,{zu:o(n.sugars_100g),fi:o(n.fiber_100g),sf:o(n['saturated-fat_100g']),sa:o(n.salt_100g)}]};
 async function offSearch(q){offMsg='Suche…';offRes=null;render();try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments,serving_quantity,quantity,product_quantity_unit,nutrition_data_per,categories_tags,allergens_tags&search_terms='+encodeURIComponent(q));const j=await r.json();offRes=(j.products||[]).map(p=>{const it=offItem(p);if(it)it.al=offAl(p.allergens_tags);return it}).filter(Boolean);offMsg=offRes.length?'':'Nichts gefunden.'}catch(e){offMsg='Keine Verbindung.'}render()}
 async function offCode(code){S.offc=S.offc||{};const hit=S.offc[code];if(hit){const it=S.foods.find(x=>x[0]===hit.n)||hit.it;if(it){pick={f:it,g:it[6]||100,m:pickM(it),dr:it[7]===1};offMsg='';render();return}}
