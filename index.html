@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='256';
+const APPV='257';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -5530,6 +5530,15 @@ h2{font-size:20px!important;font-weight:650;margin-bottom:8px}
 #app button.pri{border-radius:14px;box-shadow:none}
 #app [style*="color:var(--acc)"]:not(.pri):not(.on){color:var(--ink)!important;opacity:.62}
 #app .mute{opacity:.95}
+#app h1{margin-bottom:12px}
+#app .datebar h1{margin-bottom:0}
+#app .datebar{margin-bottom:12px}
+#app .fgrp{border:0!important;border-radius:18px!important;margin:12px 0!important;background:var(--card)}
+#app .fgrp>.fold>summary.card{border-top-color:color-mix(in srgb,var(--ink) 8%,transparent)!important;padding:14px 16px!important;min-height:52px}
+#app details.fold[data-fold=cycle]>summary::after,#app details.fold[data-fold=cycle]>summary>*:last-child{transform:none!important}
+#app [data-gopfad]{margin:12px 0!important;border-radius:18px!important;background:var(--card)!important;padding:14px 16px!important}
+#app .seg{margin-bottom:12px!important}
+#app button[data-calm],#app #homeed{white-space:nowrap;font-size:14px}
 #app details.fold>.card{padding-top:2px!important;margin-top:0!important}
 #app details.fold>summary{margin-bottom:0!important}
 .todo h2{display:none}
