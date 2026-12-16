@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='238';
+const APPV='239';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4828,12 +4828,156 @@ const head=`<div class="card" style="text-align:center;padding:18px 16px"><div s
 const tiles=`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">${GBR.map(([k,ic,l,c])=>{const Lv=gBrL(G.X[k]);return `<button data-gbr="${k}" style="padding:10px 6px;border-radius:14px;min-height:0;${k===bk?'border:1.5px solid '+c:''}"><div style="font-size:24px">${ic}</div><div style="font-size:13px;font-weight:600">${l}</div><div class="mute" style="font-size:12px">Lvl ${Lv.L}</div>${gBar(Lv.cur/Lv.need,c)}</button>`}).join('')}</div>`;
 const titles=gTitles(G.X),tsel=gTitleOpen?`<div class="card"><h2 style="margin:0 0 4px">Titel wählen</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Dieser Titel steht auf der Übersicht neben deinem Level.</p><div class="row" style="gap:6px">${titles.map(t=>`<button class="chip ${G.T&&G.T[0]===t[0]?'on':''}" data-gtitle="${t[0]}">${t[1]} ${esc(t[2])}</button>`).join('')}</div>${GBR.some(b=>gBrL(G.X[b[0]]).L<GTL[1])?'<p class="mute" style="font-size:12px;margin:8px 0 0">Neue Titel gibt es auf Level 3, 5, 8, 12, 17, 23 und 30 jedes Bereichs.</p>':''}</div>`:'';
 const nodes=[];GTL.forEach((t,i)=>nodes.push({pos:t,ic:bic,t:'Titel: '+bts[i],sub:'Level '+t,done:BL.L>=t,title:1}));
-for(const a of ACH){const m=GACH[a[0]];if(!m||m[0]!==bk)continue;if(a[4]&&!achVis().includes(a))continue;const d=S.ach&&S.ach[a[0]];if(!d&&!gSpOk(a[0]))continue;nodes.push({pos:GTL[Math.min(7,m[1]-1)]+.5,ic:a[1],t:a[2],sub:(GFUN[a[0]]?GFUN[a[0]][2]:'')+(d?' · geschafft am '+fmtD(kd(d)):typeof a[3]==='function'?' · '+a[3]():GFUN[a[0]]?'':a[3]),done:!!d})}
+for(const a of ACH){const m=GACH[a[0]];if(!m||m[0]!==bk)continue;if(typeof gPathIds==='function'&&gPathIds().has(a[0])&&!(S.ach&&S.ach[a[0]]&&false))continue;if(a[4]&&!achVis().includes(a))continue;const d=S.ach&&S.ach[a[0]];if(!d&&!gSpOk(a[0]))continue;nodes.push({pos:GTL[Math.min(7,m[1]-1)]+.5,ic:a[1],t:a[2],sub:(GFUN[a[0]]?GFUN[a[0]][2]:'')+(d?' · geschafft am '+fmtD(kd(d)):typeof a[3]==='function'?' · '+a[3]():GFUN[a[0]]?'':a[3]),done:!!d})}
 nodes.sort((a,b)=>a.pos-b.pos);const nx=nodes.findIndex(n=>!n.done);
 const tree=`<div class="card"><div class="row sb" style="flex-wrap:nowrap;margin:0 0 4px"><h2 style="margin:0">${bic} ${bl}</h2><span class="mute">Level ${BL.L}</span></div>${gBar(BL.cur/BL.need,bc)}<div class="mute" style="font-size:12px;margin:4px 0 10px">${fmtN(BL.cur)} von ${fmtN(BL.need)} XP bis Level ${BL.L+1}</div><div style="position:relative">${nodes.map((n,i)=>`<div style="display:flex;gap:12px;align-items:center;position:relative;padding:6px 0">${i<nodes.length-1?`<span style="position:absolute;left:23px;top:50%;height:100%;width:3px;background:${n.done&&nodes[i+1].done?bc:'var(--line)'}"></span>`:''}<span style="position:relative;z-index:1;flex:none;width:48px;height:48px;border-radius:${n.title?'14px':'50%'};display:flex;align-items:center;justify-content:center;font-size:22px;background:${n.done?bc:'var(--bg)'};border:${i===nx?'2.5px solid '+bc:'1.5px solid var(--line)'};${n.done||i===nx?'':'filter:grayscale(1);opacity:.5'}">${n.ic}</span><span style="flex:1;min-width:0;${n.done||i===nx?'':'opacity:.55'}"><strong style="font-size:15px">${esc(n.t)}</strong>${i===nx?` <span style="color:${bc};font-size:12px;font-weight:700">ALS NÄCHSTES</span>`:''}<br><span class="mute" style="font-size:13px">${esc(n.sub||'')}</span></span></div>`).join('')}</div></div>`;
-const how=`<details class="card"><summary style="font-weight:600">Wie bekomme ich XP?</summary><div class="mute" style="font-size:14px;margin-top:8px;line-height:1.5">💪 Kraft: 40 pro Training, mehr bei viel Volumen, 25 pro Rekord<br>🏃 Sport: 30 pro Einheit, auch Team und Spiele, plus Kilometer und Minuten, 5 pro Tag mit Schrittziel<br>🤸 Calisthenics: 60 pro Skill-Level, 5 pro Übungstag<br>🥗 Ernährung: 10 pro geloggtem Tag, 5 extra mit Protein-Ziel<br>🌿 Erholung: Schlaf ab 7 Std., Erholung, Dehnen, Trinkziel<br>🔥 Disziplin: 30 pro Woche mit 2 Trainings, Check-ins<br>Jeder Erfolg gibt 60 XP in seinem Bereich.</div></details>`;
+const how=`<details class="card"><summary style="font-weight:600">Wie bekomme ich XP?</summary><div class="mute" style="font-size:14px;margin-top:8px;line-height:1.5">💪 Kraft: 40 pro Training, mehr bei viel Volumen, 25 pro Rekord<br>🏃 Sport: 30 pro Einheit, auch Team und Spiele, plus Kilometer und Minuten, 5 pro Tag mit Schrittziel<br>🤸 Calisthenics: 60 pro Skill-Level, 5 pro Übungstag<br>🥗 Ernährung: 10 pro geloggtem Tag, 5 extra mit Protein-Ziel<br>🌿 Erholung: Schlaf ab 7 Std., Erholung, Dehnen, Trinkziel<br>🔥 Disziplin: 30 pro Woche mit 2 Trainings, Check-ins<br>Jeder Erfolg gibt 60 XP in seinem Bereich, jede Station auf einer Weggabelung 40 XP.</div></details>`;
 return `<button data-hcat="" class="bk">‹ Verlauf</button><h1 style="margin:8px 0 10px">Spielstand</h1>${head}${tsel}${tiles}${tree}${how}`}
 let gTitleOpen=false;
+/* Weggabelungen im Spielstand */
+let gC={};const gMemo=(k,f)=>k in gC?gC[k]:(gC[k]=f());
+const gSetsAll=()=>gMemo('sets',()=>{const L=[];for(const w of S.workouts){const d=dk(new Date(w.start));for(const e of w.ex){const n=e.n+' '+deN(e.n);for(const x of e.sets)if(x.t!=='warmup')L.push({n,w:+x.w||0,r:+x.r||0,d,wid:w.id})}}return L});
+const gCnt=f=>gSetsAll().filter(f).length,gVol=()=>gMemo('vol',()=>gSetsAll().reduce((a,x)=>a+x.w*x.r,0));
+const gRe={pull:/pull ?-?up|chin ?-?up|klimmz/i,push:/push ?-?up|liegest/i,dip:/\bdips?\b/i,sq:/^(Squat \(Barbell\)|Kniebeuge \(Langhantel\))/i,bp:/^(Bench Press \(Barbell\)|Bankdrücken \(Langhantel\))/i,dl:/^(Deadlift \(Barbell\)|Kreuzheben \(Langhantel\))/i};
+const gMaxR=(re,sk)=>Math.max(...gSetsAll().filter(x=>re.test(x.n)).map(x=>x.r),sk&&S.skills&&S.skills[sk]&&S.skills[sk].max?+S.skills[sk].max.v||0:0,0);
+const gTopW=re=>Math.max(0,...gSetsAll().filter(x=>re.test(x.n)&&x.r>=1).map(x=>x.w));
+const gSkLv=n=>(S.skills&&S.skills[n]&&S.skills[n].lvl)||0,gSkFull=n=>SK2[n]&&gSkLv(n)>=SK2[n].length,gSkHalf=n=>SK2[n]&&gSkLv(n)>=Math.ceil(SK2[n].length/2);
+const gDays=f=>Object.keys(S.days).filter(k=>{try{return f(S.days[k],k)}catch(e){return false}}).sort();
+const gRun=(f,n)=>{let r=0,p=null,b=0;for(const k of gDays(f)){r=p&&shift(p,1)===k?r+1:1;b=Math.max(b,r);p=k}return b>=n};
+const gNeed=()=>gMemo('need',()=>{try{return need()}catch(e){return {kcal:0,p:0}}});
+const gEat=D=>tot((D.food||[]).filter(e=>!e.plan));
+const gRecN=c=>gMemo('rec'+c,()=>{let A={};try{A=recAll()}catch(e){}return gDays(D=>(D.rec||[]).some(k=>c.length===1?A[k]&&A[k].c===c:k===c)).length});
+const gWts=()=>S.weights.slice().sort((a,b)=>a.d.localeCompare(b.d));
+const gSpT=L=>(S.sport||[]).filter(x=>L.some(t=>x.type===t||new RegExp(t,'i').test(x.type)));
+const gWeeks=()=>gMemo('wk',()=>{const c={};for(const w of S.workouts){const k=dk(new Date(w.start)),m=shift(k,-((kd(k).getDay()+6)%7));c[m]=(c[m]||0)+1}return c});
+const VELO=['Velo','Rennvelo','Mountainbike','Rad','Bike','Gravel'];
+const gPr=(v,g,u)=>fmtN(Math.min(v,g))+' von '+fmtN(g)+(u?' '+u:'');
+/* Knoten: [id, icon, [Frau, Mann] oder Name, was zu tun ist, fertig?, Fortschritt] oder '@ACH-ID' */
+const GPATH={
+kraft:[
+['bb','💪','Bodybuilding','Viel Volumen, 8 bis 12 Wdh., Pump',[['Pump-Fan'],['Ästhetik-Ass'],['Ms. Olympia in spe','Mr. Olympia in spe']],[
+['bb1','🔥','Pump-Session','Ein Training mit mindestens 20 Arbeitssätzen',()=>{const c={};for(const x of gSetsAll())c[x.wid]=(c[x.wid]||0)+1;return Object.values(c).some(v=>v>=20)}],
+['bb2','🎯','Hypertrophie-Zone','100 Sätze mit 8 bis 12 Wdh.',()=>gCnt(x=>x.r>=8&&x.r<=12)>=100,()=>gPr(gCnt(x=>x.r>=8&&x.r<=12),100)],
+['bb3','🚚','Volumen-Monster','100 Tonnen bewegt (kg × Wdh.)',()=>gVol()>=1e5,()=>gPr(Math.round(gVol()/1000),100,'t')],
+['bb4','🧬','Muskelkater-Abo','500 Sätze mit 8 bis 12 Wdh.',()=>gCnt(x=>x.r>=8&&x.r<=12)>=500,()=>gPr(gCnt(x=>x.r>=8&&x.r<=12),500)],
+['bb5','🏗️','Halbe Million','500 Tonnen bewegt',()=>gVol()>=5e5,()=>gPr(Math.round(gVol()/1000),500,'t')],
+['bb6','🏆','Bühnenreif','1000 Sätze mit 8 bis 12 Wdh.',()=>gCnt(x=>x.r>=8&&x.r<=12)>=1000,()=>gPr(gCnt(x=>x.r>=8&&x.r<=12),1000)]]],
+['pl','🏆','Powerlifting','Schwer, wenig Wdh., Kniebeuge, Bank, Kreuzheben',[['Plattenschubserin','Plattenschubser'],['Barbell-Bandit'],['Powerlifting-Boss']],[
+['pl1','🧱','Schwer ist relativ','10 Sätze mit 1 bis 5 Wdh.',()=>gCnt(x=>x.r>=1&&x.r<=5&&x.w>0)>=10,()=>gPr(gCnt(x=>x.r>=1&&x.r<=5&&x.w>0),10)],
+['pl2','🔺','Big Three','Kniebeuge, Bankdrücken und Kreuzheben mit Langhantel trainiert',()=>gTopW(gRe.sq)>0&&gTopW(gRe.bp)>0&&gTopW(gRe.dl)>0],
+'@bp1','@sq15','@dl2',
+['pl6','👑','Total-Monster','Kniebeuge, Bank und Kreuzheben zusammen 5× Körpergewicht',()=>curW()>0&&gTopW(gRe.sq)+gTopW(gRe.bp)+gTopW(gRe.dl)>=curW()*5,()=>fmtW(gTopW(gRe.sq)+gTopW(gRe.bp)+gTopW(gRe.dl))+' von '+fmtW(Math.round(curW()*5))+' kg']]],
+['kk','🤸','Körperkraft','Eigenes Körpergewicht: Klimmzüge, Dips, Liegestütze',[['Bodyweight-Fan'],['Klimmzug-Maschine'],['Körperkraft-Legende']],[
+['kk1','🙌','Erster Klimmzug','Einen sauberen Klimmzug schaffen',()=>gMaxR(gRe.pull,'Klimmzug')>=1],
+['kk2','💥','10 Liegestütze','10 Liegestütze am Stück',()=>gMaxR(gRe.push,'Liegestütz')>=10,()=>gPr(gMaxR(gRe.push,'Liegestütz'),10)],
+['kk3','🪜','10 Dips','10 Dips am Stück',()=>gMaxR(gRe.dip,'Dips')>=10,()=>gPr(gMaxR(gRe.dip,'Dips'),10)],
+['kk4','🦍','10 Klimmzüge','10 Klimmzüge am Stück',()=>gMaxR(gRe.pull,'Klimmzug')>=10,()=>gPr(gMaxR(gRe.pull,'Klimmzug'),10)],
+['kk5','🎒','Gewichtsweste','Klimmzug oder Dip mit mindestens 10 kg extra',()=>gSetsAll().some(x=>(gRe.pull.test(x.n)||gRe.dip.test(x.n))&&x.w>=10&&x.r>=1)],
+['kk6','🚀','Muscle-up','Einen Muscle-up schaffen',()=>gSkFull('Muscle-up')||gMaxR(/muscle ?-?up/i,'Muscle-up')>=1]]]],
+ausdauer:[
+['lauf','🏃','Laufen','5 km, 10 km, Halbmarathon und mehr',[['Joggerin','Jogger'],['Tempo-Teufelin','Tempo-Teufel'],['Kipchoge-Schülerin','Kipchoge-Schüler']],['@r5','@r10','@rplan','@r100','@rhm',
+['mar','🏅','Eliud wer?','Einen Marathon laufen (42,2 km)',()=>(S.sport||[]).some(x=>x.type==='Laufen'&&+x.km>=42.1)]]],
+['multi','🏊','Multisport','Schwimmen, Velo und Laufen kombinieren',[['Allrounderin','Allrounder'],['Ausdauer-Chamäleon'],['Ironwoman in spe','Ironman in spe']],['@sw1',
+['tri','🔱','Dreikampf','Laufen, Schwimmen und Velo in einer Woche',()=>{const W={};for(const x of S.sport||[]){const m=shift(x.d,-((kd(x.d).getDay()+6)%7)),t=x.type==='Laufen'?'l':x.type==='Schwimmen'?'s':VELO.some(v=>x.type.includes(v))?'v':'';if(t)(W[m]=W[m]||new Set()).add(t)}return Object.values(W).some(s=>s.size>=3)}],
+'@vl50',
+['brick','🧱','Brick-Training','Velo und Laufen am selben Tag',()=>{const D={};for(const x of S.sport||[]){const t=x.type==='Laufen'?'l':VELO.some(v=>x.type.includes(v))?'v':'';if(t)(D[x.d]=D[x.d]||new Set()).add(t)}return Object.values(D).some(s=>s.size>=2)}],
+['sw3','🌊','Langstrecken-Fisch','3 km in einer Einheit schwimmen',()=>(S.sport||[]).some(x=>x.type==='Schwimmen'&&(+x.km>=3||+x.m>=3000))],
+['vl100','🚵','Jahrhundert-Ritt','100 km Velo in einer Einheit',()=>gSpT(VELO).some(x=>+x.km>=100)]]],
+['team','🤝','Teamsport','Trainings, Spiele, Siege, Saison',[['Ersatzbank-Legende'],['Stammspielerin','Stammspieler'],['Captain']],['@tm1','@tg1','@tw1','@tm10','@tsea','@tw5']]],
+cali:[
+['bal','🙃','Balance','Krähe, Kopfstand, Handstand',[['Wackelpudding'],['Kopfüber-Fan'],['Handstand-Ikone']],[
+['ba1','🐦','Krähe gemeistert','Alle Stufen der Krähe',()=>gSkFull('Krähe')],
+['ba2','🙃','Kopfstand gemeistert','Alle Stufen des Kopfstands',()=>gSkFull('Kopfstand')],
+['ba3','🤸','Halber Handstand','Die Hälfte der Handstand-Stufen',()=>gSkHalf('Handstand')],
+['ba4','⏱️','30 Sekunden kopfüber','Handstand 30 Sek. halten',()=>gMaxR(/^$/,'Handstand')>=30,()=>gPr(gMaxR(/^$/,'Handstand'),30,'Sek.')],
+['ba5','🌟','Handstand gemeistert','Alle Stufen des Handstands',()=>gSkFull('Handstand')],
+['ba6','🔝','Handstand-Liegestütz','Alle Stufen der Handstand-Liegestütz',()=>gSkFull('Handstand-Liegestütz')]]],
+['stat','🦾','Statik','L-Sit, Lever, Planche, Human Flag',[['Brett mit Ambitionen'],['Lever-Fan'],['Menschliche Flagge']],[
+['st1','🪑','L-Sit gemeistert','Alle Stufen des L-Sit',()=>gSkFull('L-Sit')],
+['st2','➖','Halber Front Lever','Die Hälfte der Front-Lever-Stufen',()=>gSkHalf('Front Lever')],
+['st3','🔙','Halber Back Lever','Die Hälfte der Back-Lever-Stufen',()=>gSkHalf('Back Lever')],
+['st4','🛫','Halbe Planche','Die Hälfte der Planche-Stufen',()=>gSkHalf('Planche')],
+['st5','🚩','Halbe Human Flag','Die Hälfte der Human-Flag-Stufen',()=>gSkHalf('Human Flag')],
+['st6','🏁','Front Lever gemeistert','Alle Stufen des Front Lever',()=>gSkFull('Front Lever')]]],
+['flex','🧘','Beweglichkeit','Spagat, Brücke, Pancake',[['Gummibärchen'],['Schlangenmensch in Ausbildung'],['Schlangenmensch']],[
+['fl1','🙇','Vorbeuge gemeistert','Alle Stufen der Vorbeuge',()=>gSkFull('Vorbeuge')],
+['fl2','🌉','Brücke gemeistert','Alle Stufen der Brücke',()=>gSkFull('Brücke')],
+['fl3','🤸‍♀️','Halber Spagat','Die Hälfte der Spagat-Stufen',()=>gSkHalf('Spagat')],
+['fl4','🥞','Halber Pancake','Die Hälfte der Pancake-Stufen',()=>gSkHalf('Pancake')],
+['fl5','🦵','Hüfte frei','Alle Stufen der Hüft-Mobilität',()=>gSkFull('Hüft-Mobilität')],
+['fl6','✨','Spagat gemeistert','Alle Stufen des Spagats',()=>gSkFull('Spagat')]]]],
+essen:[
+['bulk','🥩','Muskelaufbau','Genug Protein und Kalorien',[['Hühnchen-Reis-Fan'],['Protein-Profi'],['Bulk-Boss']],['@p7',
+['pro1','💣','Proteinbombe','Ein Tag mit 2 g Protein pro kg',()=>curW()>0&&gDays(D=>gEat(D).p>=curW()*2).length>0],
+['p30','🍗','30 Protein-Tage','30 Tage mit Protein-Ziel',()=>gDays(D=>gNeed().p&&gEat(D).p>=gNeed().p).length>=30,()=>gPr(gDays(D=>gNeed().p&&gEat(D).p>=gNeed().p).length,30)],
+['sur7','📈','Aufbau-Woche','7 Tage am Stück Kalorienziel erreicht',()=>gRun(D=>gNeed().kcal&&gEat(D).kcal>=gNeed().kcal*.97,7)],
+['gain','⬆️','Plus ein Kilo','1 kg zugenommen seit dem ersten Wiegen',()=>{const w=gWts();return w.length>1&&w.at(-1).kg-w[0].kg>=1}],
+['p100','🏋️','Protein-Lebensstil','100 Tage mit Protein-Ziel',()=>gDays(D=>gNeed().p&&gEat(D).p>=gNeed().p).length>=100,()=>gPr(gDays(D=>gNeed().p&&gEat(D).p>=gNeed().p).length,100)]]],
+['cut','⚖️','Definition','Im Kalorienziel bleiben, Zielgewicht',[['Defizit-Detektivin','Defizit-Detektiv'],['Definitions-Profi'],['Sixpack-Saison']],[
+['de7','📉','Im Plan','7 Tage am Stück im Kalorienziel',()=>gRun(D=>{const k=gEat(D).kcal;return k>=800&&gNeed().kcal&&k<=gNeed().kcal*1.05},7)],
+['de14','🎯','Keine Ausreisser','14 Tage am Stück im Kalorienziel',()=>gRun(D=>{const k=gEat(D).kcal;return k>=800&&gNeed().kcal&&k<=gNeed().kcal*1.05},14)],
+['de30','📆','30 Tage im Ziel','30 Tage im Kalorienziel',()=>gDays(D=>{const k=gEat(D).kcal;return k>=800&&gNeed().kcal&&k<=gNeed().kcal*1.05}).length>=30],
+['lo2','⬇️','Minus zwei','2 kg leichter seit dem ersten Wiegen',()=>{const w=gWts();return w.length>1&&w[0].kg-w.at(-1).kg>=2}],
+'@wg',
+['hold','🧘','Gewicht gehalten','8 Wochen gewogen und innerhalb von 1 kg geblieben',()=>{const w=gWts().filter(x=>x.d>=shift(today(),-56));return w.length>=6&&Math.max(...w.map(x=>x.kg))-Math.min(...w.map(x=>x.kg))<=1}]]],
+['gesund','🥦','Gesund essen','Ausgewogen, Gemüse, Trinken',[['Gemüse-Neuling'],['Vitamin-Fan'],['Brokkoli-Flüsterin','Brokkoli-Flüsterer']],[
+['bx1','🥗','Guter Teller','Ein Tag mit Ausgewogen-Score ab 8',()=>gDays((D,k)=>{const v=bxScore(k);return v!=null&&v>=8}).length>0],
+'@w7','@bx7',
+['bx10','💯','Perfekter Tag','Ein Tag mit Ausgewogen-Score 10',()=>gDays((D,k)=>bxScore(k)>=10).length>0],
+['bx30','🌈','30 bunte Tage','30 Tage mit Ausgewogen-Score ab 7',()=>gDays((D,k)=>{const v=bxScore(k);return v!=null&&v>=7}).length>=30],'@f100']]],
+erholung:[
+['schlaf','😴','Schlaf','Genug und regelmässig schlafen',[['Nickerchen-Fan'],['Ausgeschlafen'],['Schlaf-Olympionikin','Schlaf-Olympionike']],['@sl7',
+['sl14','🛌','Zwei Wochen fit','14 Nächte am Stück mindestens 7 Std.',()=>gRun(D=>num(D.sleep)!==''&&num(D.sleep)>=7,14)],'@sl30',
+['sl8','💤','Acht ist Pflicht','7 Nächte am Stück mindestens 8 Std.',()=>gRun(D=>num(D.sleep)!==''&&num(D.sleep)>=8,7)],'@sl100']],
+['well','🧖','Wellness','Sauna, Wärme, Kälte',[['Spa-Gast'],['Saunameisterin','Saunameister'],['Wellness-Guru']],['@rec10',
+['co10','🧊','Eisprinzessin','10 Tage mit Kälte',()=>gRecN('k')>=10,()=>gPr(gRecN('k'),10)],'@sa10',
+['wa20','♨️','Hitzefrei','20 Tage mit Wärme',()=>gRecN('w')>=20,()=>gPr(gRecN('w'),20)],'@rec30',
+['sa30','🧖‍♀️','Wohnt in der Sauna','30 Saunatage',()=>Object.values(S.days).filter(d=>d.sauna).length>=30,()=>gPr(Object.values(S.days).filter(d=>d.sauna).length,30)]]],
+['mob','🧘','Mobility','Dehnen, Rolle, Atmen, Yoga',[['Biegsam'],['Yoga-Fan'],['Biegsam wie Bambus']],['@mob10',
+['ro20','🧽','Faszien-Freundin','20 Tage Lockern',()=>gRecN('b')>=20,()=>gPr(gRecN('b'),20)],
+['at10','🌬️','Atem-Profi','10 Tage mit Atemübung',()=>gRecN('atmen')>=10,()=>gPr(gRecN('atmen'),10)],
+['mo30','🤸','30 Dehn-Tage','30 Tage gedehnt',()=>achCnt(D=>(D.mob||[]).length>0)>=30,()=>gPr(achCnt(D=>(D.mob||[]).length>0),30)],
+['yo10','🕉️','Namasté','10 Tage Yoga',()=>gRecN('yoga')>=10,()=>gPr(gRecN('yoga'),10)],
+['mo100','🎋','100 Dehn-Tage','100 Tage gedehnt',()=>achCnt(D=>(D.mob||[]).length>0)>=100,()=>gPr(achCnt(D=>(D.mob||[]).length>0),100)]]]],
+disziplin:[
+['kon','📅','Konstanz','Woche für Woche dranbleiben',[['Pünktlich wie die SBB'],['Uhrwerk'],['Unaufhaltsam']],['@wk4','@t50','@wk8','@t100','@wk26',
+['wk52','🗓️','Ganzes Jahr','52 Wochen am Stück mindestens 2 Trainings',()=>gWeekRun()>=52]]],
+['track','📝','Tracking','Alles eintragen, was zählt',[['Notizbuch'],['Datennerd'],['Quantified Self']],['@m1','@mo7',
+['wt30','⚖️','Waagen-Stammgast','30× gewogen',()=>S.weights.length>=30,()=>gPr(S.weights.length,30)],
+['all30','🧾','Volles Logbuch','30 Tage mit Essen und Schlaf eingetragen',()=>gDays(D=>gEat(D).kcal>=800&&num(D.sleep)!=='').length>=30,()=>gPr(gDays(D=>gEat(D).kcal>=800&&num(D.sleep)!=='').length,30)],'@y1',
+['all100','📊','Datennerd deluxe','100 Tage mit Essen und Schlaf eingetragen',()=>gDays(D=>gEat(D).kcal>=800&&num(D.sleep)!=='').length>=100]]],
+['ziel','🎯','Ziele','Ziele setzen und erreichen',[['Zielstrebig'],['Macherin','Macher'],['Mission erfüllt']],[
+['g1','🎯','Plan gemacht','Ein Ziel oder Kraftziel setzen',()=>(S.goals||[]).length>0||(S.kgoals||[]).length>0],
+['wz4','✅','Wochenziel x4','4 Wochen dein Trainingsziel erreicht',()=>Object.values(gWeeks()).filter(v=>v>=(+S.settings.perWeek||3)).length>=4],'@kz1',
+['wz12','🏅','Wochenziel x12','12 Wochen dein Trainingsziel erreicht',()=>Object.values(gWeeks()).filter(v=>v>=(+S.settings.perWeek||3)).length>=12],
+['wz26','🌟','Wochenziel x26','26 Wochen dein Trainingsziel erreicht',()=>Object.values(gWeeks()).filter(v=>v>=(+S.settings.perWeek||3)).length>=26],
+['kz3','🏆','Hattrick','3 Kraftziele erreicht',()=>(S.kgoals||[]).filter(g=>kzBest(g.n).rm>=g.kg).length>=3]]]]};
+const GFORK=3;
+/* Knoten auflösen */
+function gNode(x){if(typeof x==='string'){const id=x.slice(1),a=ACH.find(y=>y[0]===id);if(!a)return null;const d=S.ach&&S.ach[id];return {id,ic:a[1],t:a[2],desc:GFUN[id]?GFUN[id][2]:(typeof a[3]==='string'?a[3]:''),done:!!d,prog:typeof a[3]==='function'?()=>a[3]():null,ach:1}}
+const [id,ic,nm,desc,ok,pg]=x;let done=false;try{done=!!ok()}catch(e){}return {id,ic,t:Array.isArray(nm)?nm[gM()?1:0]:nm,desc,done,prog:pg||null}}
+const gPathNodes=(b,p)=>p[5].map(gNode).filter(Boolean);
+const gPathIds=()=>gMemo('pids',()=>{const s=new Set();for(const L of Object.values(GPATH))for(const p of L)for(const x of p[5])if(typeof x==='string')s.add(x.slice(1));return s});
+/* XP, Titel und Meldungen erweitern */
+{const gx=gameXP;gameXP=function(){const X=gx.apply(this,arguments);for(const [b,L] of Object.entries(GPATH))for(const p of L)for(const nd of gPathNodes(b,p))if(nd.done&&!nd.ach)X[b]+=40;return X}}
+const gPathCh=b=>S.game&&S.game.path&&S.game.path[b];
+{const gt=gTitles;gTitles=function(X){const T=gt.apply(this,arguments);for(const [b,L] of Object.entries(GPATH)){const p=L.find(p=>p[0]===gPathCh(b));if(!p)continue;const c=gPathNodes(b,p).filter(x=>x.done).length;[2,4,6].forEach((need,i)=>{if(c>=need){const t=p[4][i];T.push([b+'@'+p[0]+'|'+i,p[1],t[gM()&&t[1]?1:0],p[2],GTL[GTL.length-1]+i+1])}})}return T}}
+{const ac=achCheck;achCheck=function(){ac.apply(this,arguments);try{if(!S.onb)return;const g=S.game||(S.game={}),first=!g.nd;g.nd=g.nd||{};const nw=[];for(const [b,L] of Object.entries(GPATH))for(const p of L)for(const nd of gPathNodes(b,p))if(nd.done&&!nd.ach&&!g.nd[nd.id]){g.nd[nd.id]=today();nw.push(nd)}if(nw.length||first)save();if(!first&&nw.length)setTimeout(()=>toast(`${nw[0].ic} ${nw[0].t}${nw.length>1?' und '+(nw.length-1)+' weitere':''}`),2600)}catch(e){}}}
+{const r1=render;render=function(){gC={};return r1.apply(this,arguments)}}
+/* Darstellung */
+let gNodeSel=null;
+function gForkHTML(b,col,BL){const L=GPATH[b];if(!L)return '';const ch=gPathCh(b),open=BL>=GFORK,cnt=L.map(p=>gPathNodes(b,p).filter(x=>x.done).length),mx=Math.max(...cnt),fit=mx>0&&cnt.filter(c=>c===mx).length===1?L[cnt.indexOf(mx)][0]:null;
+const col3=L.map((p,i)=>{const N=gPathNodes(b,p),me=ch===p[0],dim=ch&&!me,nx=N.findIndex(x=>!x.done);return `<div style="min-width:0;${dim?'opacity:.42':''}"><div style="text-align:center;padding:8px 2px 6px;border-radius:14px;${me?'background:color-mix(in srgb,'+col+' 22%,var(--card));':''}"><div style="font-size:26px">${p[1]}</div><div style="font-size:13px;font-weight:700;line-height:1.15">${esc(p[2])}</div><div class="mute" style="font-size:11px">${cnt[i]} von ${N.length}</div>${fit===p[0]&&!ch?`<div style="font-size:10px;font-weight:700;color:${col}">PASST ZU DIR</div>`:''}${open?(me?`<div style="font-size:11px;color:${col};font-weight:700;margin-top:2px">✓ DEIN WEG</div>`:`<button data-gpath="${b}|${p[0]}" style="min-height:28px;padding:0 10px;font-size:12px;margin-top:4px;border-radius:14px">${ch?'Wechseln':'Wählen'}</button>`):''}</div>
+<div style="position:relative;margin-top:6px">${N.map((x,j)=>`<div style="position:relative;display:flex;flex-direction:column;align-items:center;padding:5px 0 7px">${j<N.length-1?`<span style="position:absolute;left:50%;top:22px;height:100%;width:3px;margin-left:-1.5px;background:${x.done&&N[j+1].done?col:'var(--line)'}"></span>`:''}<button data-gnode="${b}|${p[0]}|${x.id}" aria-label="${esc(x.t)}" style="position:relative;z-index:1;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:20px;background:${x.done?col:'var(--bg)'};border:${(me||!ch)&&j===nx?'2.5px solid '+col:'1.5px solid var(--line)'};${x.done?'':'filter:grayscale(1)'}">${x.ic}</button><div style="font-size:11px;line-height:1.15;text-align:center;margin-top:3px;max-width:100%;${x.done?'font-weight:600':'opacity:.7'}">${esc(x.t)}</div></div>`).join('')}</div></div>`}).join('');
+const sel=gNodeSel&&gNodeSel.startsWith(b+'|')?(()=>{const [,pk,id]=gNodeSel.split('|'),p=L.find(q=>q[0]===pk),x=p&&gPathNodes(b,p).find(y=>y.id===id);if(!x)return '';const dd=x.ach?S.ach&&S.ach[x.id]:S.game&&S.game.nd&&S.game.nd[x.id];let pg='';try{pg=x.prog&&!x.done?x.prog():''}catch(e){}return `<div style="display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:10px 12px;margin:0 0 12px"><span style="font-size:26px">${x.ic}</span><span style="flex:1;min-width:0"><strong>${esc(x.t)}</strong><br><span class="mute" style="font-size:13px">${esc(x.desc)}${x.done?' · geschafft'+(dd?' am '+fmtD(kd(dd)):''):pg?' · '+esc(pg):''}</span></span></div>`})():'';
+const tl=ch?(()=>{const p=L.find(q=>q[0]===ch),c=gPathNodes(b,p).filter(x=>x.done).length;return `<p class="mute" style="font-size:12px;margin:8px 0 0;text-align:center">Titel auf diesem Weg: ${p[4].map((t,i)=>`<span style="${c>=[2,4,6][i]?'color:'+col+';font-weight:700':''}">${esc(t[gM()&&t[1]?1:0])}</span>`).join(' → ')}</p>`})():'';
+return `<div class="card"><h2 style="margin:0 0 2px">🔀 Weggabelung</h2><p class="mute" style="font-size:13px;margin:0 0 8px">${open?(ch?'Dein Weg bringt eigene Titel. Die anderen Wege kannst du jederzeit wechseln, geschaffte Stationen bleiben.':'Wähle deinen Weg. Jeder hat eigene Stationen und Titel.'):'Ab Level '+GFORK+' in diesem Bereich wählst du deinen Weg. Anschauen kannst du sie schon.'} Tippe auf eine Station für Details.</p>${sel}
+<div style="position:relative;height:18px;margin:0 0 2px"><span style="position:absolute;left:50%;top:0;height:9px;width:3px;margin-left:-1.5px;background:${col}"></span><span style="position:absolute;left:16.6%;right:16.6%;top:8px;height:3px;background:${col};border-radius:2px"></span>${[16.6,50,83.3].map(x=>`<span style="position:absolute;left:${x}%;top:8px;height:10px;width:3px;margin-left:-1.5px;background:${col}"></span>`).join('')}</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${col3}</div>${tl}</div>`}
+setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-gpath],[data-gnode]');if(!b)return;e.stopPropagation();if(b.dataset.gnode){gNodeSel=gNodeSel===b.dataset.gnode?null:b.dataset.gnode;render();return}const [br,p]=b.dataset.gpath.split('|');S.game=S.game||{};S.game.path=S.game.path||{};S.game.path[br]=p;save();render();const P=GPATH[br].find(x=>x[0]===p);toast(P[1]+' '+P[2]+' ist jetzt dein Weg')},true),0);
+/* Baum: Stationen auf Wegen nicht doppelt zeigen, Gabelung nach dem Stamm */
+{const gh=gameHTML;gameHTML=function(){let r=gh.apply(this,arguments);const B=GBR.find(b=>b[0]===gBr)||GBR[0],G=gState(),BL=gBrL(G.X[B[0]]).L;const i=r.indexOf('<details class="card"><summary style="font-weight:600">Wie bekomme ich XP?');return i<0?r:r.slice(0,i)+gForkHTML(B[0],B[3],BL)+r.slice(i)}}
+
 setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-gbr],[data-gtitle],[data-gtitles],[data-gopfad]');if(!b)return;e.stopPropagation();const d=b.dataset;
 if(d.gopfad){go('fortschritt');hCat='pfad';render();scrollTo(0,0);return}
 if(d.gbr){gBr=d.gbr;render();return}if(d.gtitles){gTitleOpen=!gTitleOpen;render();return}
