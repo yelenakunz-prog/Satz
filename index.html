@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='236';
+const APPV='237';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3880,7 +3880,7 @@ function vLayout(str,ins){const p=str.split(/<!--T:(\w+)-->/),sec={};for(let i=1
 if(hCat==='woche'){hCat='rueckblick';rbMode='woche'}
 if(!hCat)return p[0]+vMenuHTML(ins);
 const back=`<button data-hcat="" class="bk">‹ Verlauf</button>`;
-if(hCat==='rueckblick')return p[0].replace('<h1>Verlauf</h1>','')+back+`<h1 style="margin:8px 0 10px">Rückblick</h1><div class="seg" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">${[['woche','Woche'],['monat','Monat'],['jahr','Jahr']].map(([k,l])=>`<button role="tab" aria-selected="${rbMode===k}" class="${rbMode===k?'on':''}" data-rbm="${k}">${l}</button>`).join('')}</div>`+(rbMode==='woche'?(sec.woche||''):(sec[rbMode==='jahr'?'jahr':'kalender']||''))+(sec.erfolge||'');
+if(hCat==='rueckblick')return p[0].replace('<h1>Verlauf</h1>','')+back+`<h1 style="margin:8px 0 10px">Rückblick</h1><div class="seg" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">${[['woche','Woche'],['monat','Monat'],['jahr','Jahr']].map(([k,l])=>`<button role="tab" aria-selected="${rbMode===k}" class="${rbMode===k?'on':''}" data-rbm="${k}">${l}</button>`).join('')}</div>`+(rbMode==='woche'?(sec.woche||''):(sec[rbMode==='jahr'?'jahr':'kalender']||''));
 if(VSEC[hCat])return p[0].replace('<h1>Verlauf</h1>','')+back+(sec[hCat]||'');
 const pg=hCatPage(ins);return p[0].replace('<h1>Verlauf</h1>','')+back+pg}
 
@@ -4728,6 +4728,84 @@ function setFilter(){const q=setQ.trim().toLowerCase(),R=document.getElementById
 document.addEventListener('input',e=>{if(e.target.id!=='setq')return;setQ=e.target.value;setFilter()},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('sgrp')||setQ.trim())return;d.open?grpOpen.add(d.dataset.grp):grpOpen.delete(d.dataset.grp)},true);
 {const r0=render;render=function(){r0.apply(this,arguments);if(view==='daten')try{setFilter()}catch(e){}}}
+/* Spielstand: Skill-Baum für die ganze App */
+const GBR=[
+['kraft','💪','Kraft','#e2683c',['Erster Satz','Eisenfieber','Kraftpaket','Hantel-Ass','Stahlwille','Titan','Eiserne Legende','Unbezwingbar']],
+['ausdauer','🏃','Ausdauer','#52a46b',['Erste Schritte','Ausdauernd','Kilometerfresser','Langer Atem','Ausdauer-Ass','Marathon-Seele','Unermüdlich','Grenzenlos']],
+['cali','🤸','Calisthenics','#7fb3d5',['Bodenkontakt','Körpergefühl','Schwerelos','Gravitationsbrecher','Akrobatik-Ass','Street-Workout-Ikone','Körperkunst','Schwerkraft? Nie gehört']],
+['essen','🥗','Ernährung','#c9a227',['Hungrig','Bewusst gegessen','Makro-Kennerin','Protein-Profi','Küchen-Ass','Nährstoff-Genie','Ernährungs-Ikone','Perfekt im Gleichgewicht']],
+['erholung','🌿','Erholung','#5fb38a',['Müde','Ausgeschlafen','Zen-Modus','Regenerations-Ass','Tiefenentspannt','Die Ruhe selbst','Erholungs-Ikone','Unerschütterlich']],
+['disziplin','🔥','Disziplin','#a77bd6',['Dabei','Dranbleiben','Gewohnheitstier','Eiserner Wille','Unaufhaltsam','Disziplin pur','Ikone der Routine','Lebensstil']]];
+const GTL=[1,3,5,8,12,17,23,30];
+const GACH={t1:['kraft',1],t10:['disziplin',2],t50:['disziplin',4],t100:['disziplin',6],t250:['disziplin',8],wk4:['disziplin',3],ton:['kraft',4],sk1:['cali',1],sk5:['cali',3],r1:['ausdauer',1],r5:['ausdauer',2],r10:['ausdauer',4],rhm:['ausdauer',6],r100:['ausdauer',5],rplan:['ausdauer',3],f7:['essen',2],f30:['essen',4],p7:['essen',3],w7:['erholung',2],sa10:['erholung',3],sl7:['erholung',2],sl30:['erholung',5],st7:['ausdauer',2],st30:['ausdauer',4],mob10:['erholung',3],rec10:['erholung',3],rest4:['erholung',4],mo7:['disziplin',2],m1:['disziplin',1],wg:['essen',6]};
+/* Zusätzliche Erfolge */
+function gPRs(){const best={};let n=0;for(const w of S.workouts.slice().sort((a,b)=>a.start-b.start))for(const e of w.ex){let m=0;for(const x of e.sets){if(x.t==='warmup')continue;const v=e1rm(x);if(v>m)m=v}if(!(m>0))continue;if(best[e.n]!=null&&m>best[e.n]+0.01)n++;best[e.n]=Math.max(best[e.n]||0,m)}return n}
+function gBestRe(re){let b=0;for(const w of S.workouts)for(const e of w.ex)if(re.test(e.n)||re.test(deN(e.n)))for(const x of e.sets){if(x.t==='warmup')continue;if(+x.r>=1&&+x.w>b)b=+x.w}return b}
+const gWeekRun=()=>{const c={};for(const w of S.workouts){const k=dk(new Date(w.start)),m=shift(k,-((kd(k).getDay()+6)%7));c[m]=(c[m]||0)+1}let best=0,run=0,prev=null;for(const m of Object.keys(c).filter(m=>c[m]>=2).sort()){run=prev&&shift(prev,7)===m?run+1:1;best=Math.max(best,run);prev=m}return best};
+const gSkL=()=>Object.values(S.skills||{}).reduce((a,s)=>a+(s.lvl||0),0),gSkM=()=>Object.keys(SK2).filter(n=>S.skills&&S.skills[n]&&S.skills[n].lvl>=SK2[n].length).length;
+const gSpMin=()=>(S.sport||[]).reduce((a,x)=>a+(+x.min||0),0);
+ACH.push(
+['pr1','📈','Erster Rekord','Ein Gewicht schlagen, das du vorher nicht geschafft hast',null,()=>gPRs()>=1],
+['pr10','🚀','10 Rekorde',()=>gPRs()+' von 10',null,()=>gPRs()>=10],
+['pr50','🏆','50 Rekorde',()=>gPRs()+' von 50',null,()=>gPRs()>=50],
+['bp1','🛡️','Eigenes Gewicht drücken','Bankdrücken mit deinem Körpergewicht',null,()=>curW()>0&&gBestRe(/^(Bench Press \(Barbell\)|Bankdrücken \(Langhantel\))/i)>=curW()],
+['sq15','🦵','Kniebeuge 1,5×','Kniebeuge mit dem 1,5-fachen Körpergewicht',null,()=>curW()>0&&gBestRe(/^(Squat \(Barbell\)|Kniebeuge \(Langhantel\))/i)>=curW()*1.5],
+['dl2','🏗️','Kreuzheben 2×','Kreuzheben mit dem doppelten Körpergewicht',null,()=>curW()>0&&gBestRe(/^(Deadlift \(Barbell\)|Kreuzheben \(Langhantel\))/i)>=curW()*2],
+['kz1','🎯','Kraftziel erreicht','Eines deiner Kraftziele schaffen',null,()=>(S.kgoals||[]).some(g=>kzBest(g.n).rm>=g.kg)],
+['sp1k','⏱️','1000 Minuten Sport',()=>fmtN(gSpMin())+' von 1000 Min.','sport',()=>gSpMin()>=1000],
+['sw1','🏊','1 km geschwommen','1 km in einer Einheit schwimmen','sport',()=>(S.sport||[]).some(x=>x.type==='Schwimmen'&&(+x.km>=1||+x.m>=1000))],
+['vl50','🚴','50 km Velo','50 km in einer Einheit','sport',()=>(S.sport||[]).some(x=>/Velo|Rad|Bike/i.test(x.type)&&+x.km>=50)],
+['sk10','✨','10 Skill-Levels',()=>gSkL()+' von 10','skills',()=>gSkL()>=10],
+['sk25','💫','25 Skill-Levels',()=>gSkL()+' von 25','skills',()=>gSkL()>=25],
+['skm1','🥋','Erster Skill gemeistert','Alle Stufen eines Skills schaffen','skills',()=>gSkM()>=1],
+['skm3','🥇','3 Skills gemeistert',()=>gSkM()+' von 3','skills',()=>gSkM()>=3],
+['bx7','🥦','Ausgewogene Woche','7 Tage mit Ausgewogen-Score ab 7','essen',()=>achRun(D=>{const k=Object.keys(S.days).find(x=>S.days[x]===D);const v=k&&bxScore(k);return v!=null&&v>=7},7)],
+['f100','📚','100 Tage geloggt',()=>Object.values(S.days).filter(d=>tot(d.food||[]).kcal>=800).length+' von 100','essen',()=>Object.values(S.days).filter(d=>tot(d.food||[]).kcal>=800).length>=100],
+['rec30','🍃','30 Erholungstage',()=>achCnt(D=>(D.rec||[]).length>0)+' von 30',null,()=>achCnt(D=>(D.rec||[]).length>0)>=30],
+['sl100','😴','100 gute Nächte',()=>achCnt(D=>num(D.sleep)!==''&&num(D.sleep)>=7)+' von 100',null,()=>achCnt(D=>num(D.sleep)!==''&&num(D.sleep)>=7)>=100],
+['wk8','📆','8 Wochen dran',()=>gWeekRun()+' von 8 Wochen am Stück',null,()=>gWeekRun()>=8],
+['wk26','🗓️','Ein halbes Jahr dran',()=>gWeekRun()+' von 26 Wochen am Stück',null,()=>gWeekRun()>=26],
+['y1','🎂','Ein Jahr Satz','Seit einem Jahr dabei',null,()=>{const ks=[...Object.keys(S.days),...S.workouts.map(w=>dk(new Date(w.start)))].sort();return ks.length&&(kd(today())-kd(ks[0]))/864e5>=365}]);
+Object.assign(GACH,{pr1:['kraft',2],pr10:['kraft',3],pr50:['kraft',6],bp1:['kraft',5],sq15:['kraft',7],dl2:['kraft',8],kz1:['kraft',4],sp1k:['ausdauer',5],sw1:['ausdauer',3],vl50:['ausdauer',5],sk10:['cali',4],sk25:['cali',6],skm1:['cali',5],skm3:['cali',7],bx7:['essen',5],f100:['essen',7],rec30:['erholung',6],sl100:['erholung',7],wk8:['disziplin',5],wk26:['disziplin',7],y1:['disziplin',8]});
+/* XP */
+function gameXP(){const X={kraft:0,ausdauer:0,cali:0,essen:0,erholung:0,disziplin:0};let N;try{N=need()}catch(e){N={p:0}}
+for(const w of S.workouts){X.kraft+=40;let v=0;for(const e of w.ex)for(const x of e.sets)if(x.t!=='warmup')v+=(+x.w||0)*(+x.r||0);X.kraft+=Math.min(30,Math.round(v/1000))}
+X.kraft+=gPRs()*25;
+for(const x of S.sport||[])X.ausdauer+=30+Math.round((+x.km||0)*3+(+x.min||0)*0.3);
+for(const [n,s] of Object.entries(S.skills||{}))X.cali+=(s.lvl||0)*60+((s.log||[]).length)*5;
+for(const D of Object.values(S.days)){const T=tot((D.food||[]).filter(e=>!e.plan));if(T.kcal>=800){X.essen+=10;if(N.p&&T.p>=N.p)X.essen+=5}
+if(num(D.sleep)!==''&&num(D.sleep)>=7)X.erholung+=5;if((D.rec||[]).length)X.erholung+=8;if((D.mob||[]).length)X.erholung+=8;if(S.settings.water&&D.water>=S.settings.water)X.erholung+=3;if(+D.mo>0)X.disziplin+=2;if(num(D.steps)!==''&&num(D.steps)>=(+S.settings.stepGoal||8000))X.ausdauer+=5}
+{const c={};for(const w of S.workouts){const k=dk(new Date(w.start)),m=shift(k,-((kd(k).getDay()+6)%7));c[m]=(c[m]||0)+1}X.disziplin+=Object.values(c).filter(v=>v>=2).length*30}
+for(const [id,[b]] of Object.entries(GACH))if(S.ach&&S.ach[id])X[b]+=60;return X}
+function gLvl(xp,base,step){let L=1,need=base;while(xp>=need){xp-=need;L++;need=base+step*(L-1)}return {L,cur:xp,need}}
+const gBrL=xp=>gLvl(xp,100,40),gTotL=xp=>gLvl(xp,250,90);
+function gTitles(X){const T=[];for(const [k,ic,l,,ts] of GBR){const L=gBrL(X[k]).L;GTL.forEach((t,i)=>{if(L>=t)T.push([k+'|'+i,ic,ts[i],l,t])})}return T}
+function gTitle(X){const T=gTitles(X),ch=S.game&&S.game.title&&T.find(t=>t[0]===S.game.title);if(ch)return ch;let best=null;for(const t of T)if(!best||t[4]>best[4])best=t;return best}
+function gState(){const X=gameXP(),tot=Object.values(X).reduce((a,b)=>a+b,0);return {X,tot,P:gTotL(tot),T:gTitle(X)}}
+/* Level-Up melden */
+{const ac=achCheck;achCheck=function(){ac.apply(this,arguments);try{if(!S.onb)return;const G=gState(),g=S.game||(S.game={});const first=!g.seen;g.seen=g.seen||{};const ups=[];for(const [k,ic,l,,ts] of GBR){const L=gBrL(G.X[k]).L,o=g.seen[k]||0;if(!first&&L>o){const ti=GTL.filter(t=>t<=L&&t>o).length?ts[GTL.filter(t=>t<=L).length-1]:'';ups.push(`${ic} ${l} Level ${L}${ti?' · neuer Titel: '+ti:''}`)}g.seen[k]=L}if(!first&&G.P.L>(g.tot||0))ups.unshift(`🏆 Level ${G.P.L} erreicht!`);g.tot=G.P.L;if(first||ups.length)save();if(ups.length)setTimeout(()=>toast(ups.slice(0,2).join(' · ')),1400)}catch(e){}}}
+/* Seite */
+let gBr='kraft';
+function gBar(p,col){return `<div class="bar" style="margin:6px 0 0;height:8px"><i style="width:${Math.max(3,Math.min(100,p*100))}%;background:${col||'var(--acc)'}"></i></div>`}
+function gameChipHTML(){try{const G=gState();return `<button data-gopfad="1" style="display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:10px 14px;border-radius:14px;margin:0 0 10px;min-height:0"><span style="font-size:24px">🏆</span><span style="flex:1;min-width:0"><strong>Level ${G.P.L}</strong> <span class="mute" style="font-size:14px">· ${esc(G.T?G.T[2]:'Neuling')}</span>${gBar(G.P.cur/G.P.need)}</span><span class="mute">›</span></button>`}catch(e){return ''}}
+function gameHTML(){const G=gState(),B=GBR.find(b=>b[0]===gBr)||GBR[0],[bk,bic,bl,bc,bts]=B,BL=gBrL(G.X[bk]);
+const head=`<div class="card" style="text-align:center;padding:18px 16px"><div style="font-size:44px;line-height:1">${G.T?G.T[1]:'🏆'}</div><div class="mute" style="font-size:13px;margin-top:6px">Level</div><div style="font-size:44px;font-weight:800;line-height:1">${G.P.L}</div><div style="font-size:18px;font-weight:700;margin-top:6px">${esc(G.T?G.T[2]:'Neuling')}</div>${gBar(G.P.cur/G.P.need)}<div class="mute" style="font-size:12px;margin-top:4px">${fmtN(G.P.cur)} von ${fmtN(G.P.need)} XP bis Level ${G.P.L+1} · total ${fmtN(G.tot)} XP</div><button data-gtitles="1" style="margin-top:10px;min-height:36px">Titel wählen</button></div>`;
+const tiles=`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">${GBR.map(([k,ic,l,c])=>{const Lv=gBrL(G.X[k]);return `<button data-gbr="${k}" style="padding:10px 6px;border-radius:14px;min-height:0;${k===bk?'border:1.5px solid '+c:''}"><div style="font-size:24px">${ic}</div><div style="font-size:13px;font-weight:600">${l}</div><div class="mute" style="font-size:12px">Lvl ${Lv.L}</div>${gBar(Lv.cur/Lv.need,c)}</button>`}).join('')}</div>`;
+const titles=gTitles(G.X),tsel=gTitleOpen?`<div class="card"><h2 style="margin:0 0 4px">Titel wählen</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Dieser Titel steht auf der Übersicht neben deinem Level.</p><div class="row" style="gap:6px">${titles.map(t=>`<button class="chip ${G.T&&G.T[0]===t[0]?'on':''}" data-gtitle="${t[0]}">${t[1]} ${esc(t[2])}</button>`).join('')}</div>${GBR.some(b=>gBrL(G.X[b[0]]).L<GTL[1])?'<p class="mute" style="font-size:12px;margin:8px 0 0">Neue Titel gibt es auf Level 3, 5, 8, 12, 17, 23 und 30 jedes Bereichs.</p>':''}</div>`:'';
+const nodes=[];GTL.forEach((t,i)=>nodes.push({pos:t,ic:bic,t:'Titel: '+bts[i],sub:'Level '+t,done:BL.L>=t,title:1}));
+for(const a of ACH){const m=GACH[a[0]];if(!m||m[0]!==bk)continue;if(a[4]&&!achVis().includes(a))continue;const d=S.ach&&S.ach[a[0]];nodes.push({pos:GTL[Math.min(7,m[1]-1)]+.5,ic:a[1],t:a[2],sub:d?'geschafft am '+fmtD(kd(d)):(typeof a[3]==='function'?a[3]():a[3]),done:!!d})}
+nodes.sort((a,b)=>a.pos-b.pos);const nx=nodes.findIndex(n=>!n.done);
+const tree=`<div class="card"><div class="row sb" style="flex-wrap:nowrap;margin:0 0 4px"><h2 style="margin:0">${bic} ${bl}</h2><span class="mute">Level ${BL.L}</span></div>${gBar(BL.cur/BL.need,bc)}<div class="mute" style="font-size:12px;margin:4px 0 10px">${fmtN(BL.cur)} von ${fmtN(BL.need)} XP bis Level ${BL.L+1}</div><div style="position:relative">${nodes.map((n,i)=>`<div style="display:flex;gap:12px;align-items:center;position:relative;padding:6px 0">${i<nodes.length-1?`<span style="position:absolute;left:23px;top:50%;height:100%;width:3px;background:${n.done&&nodes[i+1].done?bc:'var(--line)'}"></span>`:''}<span style="position:relative;z-index:1;flex:none;width:48px;height:48px;border-radius:${n.title?'14px':'50%'};display:flex;align-items:center;justify-content:center;font-size:22px;background:${n.done?bc:'var(--bg)'};border:${i===nx?'2.5px solid '+bc:'1.5px solid var(--line)'};${n.done||i===nx?'':'filter:grayscale(1);opacity:.5'}">${n.ic}</span><span style="flex:1;min-width:0;${n.done||i===nx?'':'opacity:.55'}"><strong style="font-size:15px">${esc(n.t)}</strong>${i===nx?` <span style="color:${bc};font-size:12px;font-weight:700">ALS NÄCHSTES</span>`:''}<br><span class="mute" style="font-size:13px">${esc(n.sub||'')}</span></span></div>`).join('')}</div></div>`;
+const how=`<details class="card"><summary style="font-weight:600">Wie bekomme ich XP?</summary><div class="mute" style="font-size:14px;margin-top:8px;line-height:1.5">💪 Kraft: 40 pro Training, mehr bei viel Volumen, 25 pro Rekord<br>🏃 Ausdauer: 30 pro Einheit plus Kilometer und Minuten, 5 pro Tag mit Schrittziel<br>🤸 Calisthenics: 60 pro Skill-Level, 5 pro Übungstag<br>🥗 Ernährung: 10 pro geloggtem Tag, 5 extra mit Protein-Ziel<br>🌿 Erholung: Schlaf ab 7 Std., Erholung, Dehnen, Trinkziel<br>🔥 Disziplin: 30 pro Woche mit 2 Trainings, Check-ins<br>Jeder Erfolg gibt 60 XP in seinem Bereich.</div></details>`;
+return `<button data-hcat="" class="bk">‹ Verlauf</button><h1 style="margin:8px 0 10px">Spielstand</h1>${head}${tsel}${tiles}${tree}${how}`}
+let gTitleOpen=false;
+setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('[data-gbr],[data-gtitle],[data-gtitles],[data-gopfad]');if(!b)return;e.stopPropagation();const d=b.dataset;
+if(d.gopfad){go('fortschritt');hCat='pfad';render();scrollTo(0,0);return}
+if(d.gbr){gBr=d.gbr;render();return}if(d.gtitles){gTitleOpen=!gTitleOpen;render();return}
+if(d.gtitle){S.game=S.game||{};S.game.title=d.gtitle;gTitleOpen=false;save();render();toast('Titel gewählt')}},true),0);
+{const vl=vLayout;vLayout=function(str,ins){if(hCat==='pfad')return gameHTML();return vl.apply(this,arguments)}}
+{const vm=vMenuHTML;vMenuHTML=function(){return gameChipHTML()+vm.apply(this,arguments)}}
+{const vt=vTag;vTag=function(){const r=vt.apply(this,arguments);return sel===today()?r.replace('<!--HSEG-->','<!--HSEG-->'+gameChipHTML()):r}}
 tTabsHTML=function(){const t=ttab();return `<button class="bk" data-ttab-home="1" style="margin-bottom:6px">‹ Fitness</button><h1 style="margin:0 0 10px">${{kraft:'Kraft und Plan',skills:'Calisthenics',dehnen:'Dehnen und Kurse',sport:'Sport'}[t]||'Fitness'}</h1>`};
 
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v==='training'){tTab=null;spAddOn=false;spPg=null}},true);
