@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='245';
+const APPV='246';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -5114,13 +5114,13 @@ snap();let n=0;for(const x of L){const k=x.w.id+'|'+x.n;if(!dbSel||!dbSel.has(k)
 
 /* Ausgewogen essen: Gemüse und Früchte, Wert 1 bis 10, Lebensmittelgruppen pro Woche */
 const BX_NO=/saft|juice|drink|eistee|ice tea|rivella|joghurt|jogurt|yog|glace|chips|riegel|\bbar\b|keks|cookie|kuchen|torte|pudding|schoggi|schokolade|chocolat|gummi|sirup|konfi|marmelade|aroma|cola|focuswater|red ?bull|energy|insaporitore|wasser|limonade|smoothie bowl mix|protein/i;
-const BX_VEG=/salat|gemüse|broccoli|brokkoli|rüebli|karotte|möhre|tomate|gurke|peperoni|paprika|zucchetti|zucchini|spinat|kohl|lauch|zwiebel|pilz|champignon|aubergine|spargel|grüne bohnen|erbsen|mais|kürbis|rande|fenchel|sellerie|rucola|nüsslisalat|eisberg|kefen|radies|artischocke|avocado|ratatouille|minestrone|gazpacho|blattsalat|kopfsalat|vegetable|veggie|ruccola|mangold|pak choi|bok choy|edamame|stangensellerie|bohnensalat/i;
+const BX_VEG=/salat|gemüse|broccoli|brokkoli|rüebli|rübli|ruebli|rüben|karotte|carrot|carotte|möhre|möhrli|wirz|chicorée|chicoree|krautstiel|cicorino|endivie|kresse|kohlrabi|pastinake|topinambur|rettich|zuckerschote|okra|schwarzwurzel|tomato|cucumber|spinach|onion|mushroom|cabbage|kale|lettuce|zucchine|légume|legume|crudit|tomate|gurke|peperoni|paprika|zucchetti|zucchini|spinat|kohl|lauch|zwiebel|pilz|champignon|aubergine|spargel|grüne bohnen|erbsen|mais|kürbis|rande|fenchel|sellerie|rucola|nüsslisalat|eisberg|kefen|radies|artischocke|avocado|ratatouille|minestrone|gazpacho|blattsalat|kopfsalat|vegetable|veggie|ruccola|mangold|pak choi|bok choy|edamame|stangensellerie|bohnensalat/i;
 const BX_FRU=/apfel|äpfel|banane|birne|orange|mandarine|clementine|beere|erdbeer|himbeer|heidelbeer|blaubeer|traube|kiwi|ananas|mango|melone|pfirsich|nektarine|aprikose|pflaume|zwetschge|kirsche|grapefruit|granatapfel|feige|dattel|papaya|maracuja|früchte|obst|fruchtsalat|apple|banana|berry|berries/i;
 const BX_GRP=[['fisch','🐟','Fisch',1,/lachs|salmon|thun|tuna|fisch|pangasius|forelle|dorsch|kabeljau|crevette|garnele|shrimp|scampi|sardine|makrele|hering|zander|egli|seelachs|poke/i],['huelse','🫘','Hülsenfrüchte',2,/linse|kichererb|bohne|hummus|falafel|edamame|tofu|tempeh|lentil|chickpea|bean/i],['nuss','🥜','Nüsse und Samen',4,/(?<!nüssli)(nuss|nüsse)|mandel|cashew|pistazie|samen|kerne|chia|leinsamen|erdnussbutter|peanut|almond|walnut/i],['korn','🌾','Vollkorn',5,/vollkorn|haferflocken|hafer|oat|quinoa|dinkel|ruchbrot|whole|naturreis|buchweizen|müesli|muesli|bulgur|knäckebrot/i],['milch','🥛','Milchprodukte',6,/milch|milk|joghurt|jogurt|yog|quark|käse|skyr|mozzarella|feta|parmesan|gruy|emmentaler|kefir|cottage|frischkäse|ricotta|mascarpone/i]];
 const BXG=()=>Object.assign({veg:3,fru:2},S.settings.bx);
 function bxItems(e){if(/^Rezept: /.test(e.n)){const r=(S.recipes||[]).find(x=>'Rezept: '+x.n===e.n);if(r&&(r.ing||[]).length){const tg=r.ing.reduce((a,i)=>a+i.g,0)||1,f=(e.g||tg/(r.serv||1))/tg;return r.ing.map(i=>({n:i.n,g:i.g*f,pure:1}))}}return [{n:e.n,g:+e.g||0,pure:0}]}
-function bxDay(k){const D=peek(k),fd=(D.food||[]).filter(e=>!e.plan&&e.m!=='Getränke'&&!e.ml);let veg=0,fru=0;const grp={},hit={veg:[],fru:[]};
-for(const e of fd)for(const it of bxItems(e)){const n=it.n||'';for(const [k2,,,,rx] of BX_GRP)if(rx.test(n)&&!(k2==='nuss'&&/nüsslisalat/i.test(n)))grp[k2]=1;if(BX_NO.test(n))continue;
+function bxDay(k){const D=peek(k),fd=(D.food||[]).filter(e=>!e.plan&&!e.ml);let veg=0,fru=0;const grp={},hit={veg:[],fru:[]};
+for(const e of fd)for(const it of bxItems(e)){const n=(it.n||'').normalize('NFC');for(const [k2,,,,rx] of BX_GRP)if(rx.test(n)&&!(k2==='nuss'&&/nüsslisalat/i.test(n)))grp[k2]=1;if(BX_NO.test(n))continue;
 const g=it.g,mixed=!it.pure&&/ mit | und |bowl|pasta|pizza|sandwich|wrap|burger|curry|suppe|ragout|eintopf|lasagne|risotto|auflauf|gratin|kuchen/i.test(n),por=x=>mixed?(g>=150?1:g>0?.5:.5):g>0?Math.min(3,Math.round(g/120*2)/2||.5):1;
 if(BX_VEG.test(n)){const p=por();veg+=p;hit.veg.push([n,p])}else if(BX_FRU.test(n)){const p=por();fru+=p;hit.fru.push([n,p])}}
 veg+=+(D.vegM||0);fru+=+(D.fruM||0);return {veg,fru,grp,hit,n:fd.length}}
