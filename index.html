@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='248';
+const APPV='249';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4555,7 +4555,7 @@ runFreeRow=function(){return ''};
 /* Sportart wählen */
 function recChHTML(){const q=recChQ.trim().toLowerCase(),top=recTop().slice(0,5),m=x=>!q||x.toLowerCase().includes(q);
 const row=x=>`<button data-recpick="${x}" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:12px 4px;min-height:52px;font:inherit;color:inherit;font-size:17px"><span style="font-size:24px;width:32px;text-align:center">${SPI[x]||'✨'}</span>${x}${recCh==='add'&&spTabs().includes(x)?'<span class="mute" style="margin-left:auto">✓</span>':''}</button>`;
-const nd=(()=>{try{return nextDay()}catch(e){return null}})(),R=[...ORDER,...(S.extraR||[]).filter(t=>!ORDER.includes(t))],kr=recCh==='start'&&!S.active?R.filter(m):[];return `${kr.length?`<div style="font-weight:700;margin:14px 0 2px">🏋️ Krafttraining</div>${kr.sort((a,b)=>(b===nd)-(a===nd)).map(r=>`<button data-recw="${esc(r)}" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:12px 4px;min-height:52px;font:inherit;color:inherit;font-size:17px"><span style="font-size:24px;width:32px;text-align:center">🏋️</span>${esc(r)}${r===nd?'<span class="chip on" style="margin-left:auto;min-height:28px;font-size:12px">dran</span>':''}</button>`).join('')}`:''}${q?'':`<div style="font-weight:700;margin:14px 0 8px">${recCh==='start'?'🏃 Sport aufzeichnen':'Deine Sportarten'}</div><div style="display:flex;gap:14px;overflow-x:auto;padding-bottom:6px">${top.map(x=>`<button data-recpick="${x}" style="flex:none;width:72px;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:inherit"><span style="width:64px;height:64px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:28px">${SPI[x]||'✨'}</span><span style="font-size:13px">${x}</span></button>`).join('')}</div>`}
+const nd=(()=>{try{return nextDay()}catch(e){return null}})(),R=[...ORDER,...(S.extraR||[]).filter(t=>!ORDER.includes(t))],kr=recCh==='start'&&!S.active?R.filter(m):[];return `${kr.length?`<div style="font-weight:700;margin:14px 0 2px">🏋️ Krafttraining</div>${kr.sort((a,b)=>(b===nd)-(a===nd)).map(r=>`<button data-recw="${esc(r)}" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:12px 4px;min-height:52px;font:inherit;color:inherit;font-size:17px"><span style="font-size:24px;width:32px;text-align:center">🏋️</span>${esc(r)}${r===nd?'<span class="mute" style="margin-left:auto;font-size:13px">als Nächstes</span>':''}</button>`).join('')}`:''}${q?'':`<div style="font-weight:700;margin:14px 0 8px">${recCh==='start'?'🏃 Sport aufzeichnen':'Deine Sportarten'}</div><div style="display:flex;gap:14px;overflow-x:auto;padding-bottom:6px">${top.map(x=>`<button data-recpick="${x}" style="flex:none;width:72px;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:inherit"><span style="width:64px;height:64px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:28px">${SPI[x]||'✨'}</span><span style="font-size:13px">${x}</span></button>`).join('')}</div>`}
 ${SPGRP.map(([g,L])=>{const f=L.filter(m);return f.length?`<div style="font-weight:700;margin:16px 0 2px">${g}</div>${f.map(row).join('')}`:''}).join('')||'<p class="mute">Nichts gefunden.</p>'}`}
 function recChOpen(mode){recCh=mode;recChQ='';let el=document.getElementById('recch');if(!el){el=document.createElement('div');el.id='recch';document.body.appendChild(el)}el.innerHTML=`<div data-recchx="1" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60"></div><div style="position:fixed;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;z-index:61;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));border-top:1px solid var(--line)"><div style="width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px"></div><div class="row sb" style="flex-wrap:nowrap"><h2 style="margin:0">${mode==='add'?'Sportart hinzufügen':mode==='start'?'Was willst du starten?':'Sportart wählen'}</h2><button data-recchx="1" aria-label="Schliessen" style="width:40px;height:40px;min-height:40px;border-radius:50%;padding:0;font-size:18px">✕</button></div><input id="recchq" placeholder="Suchen" autocomplete="off" style="margin-top:12px;border-radius:14px"><div id="recchl">${recChHTML()}</div></div>`}
 function recChClose(){recCh=null;document.getElementById('recch')?.remove()}
@@ -5390,6 +5390,105 @@ function skLibHTML(){const cats=[...new Set(Object.values(SKX).map(v=>v.c))];ret
 {const so=skOverHTML;skOverHTML=function(){let r=so.apply(this,arguments);r=r.replace(/<h2 style="margin:22px 0 0">(Als Nächstes möglich|Später)<\/h2>[\s\S]*$/,'');return r+skLibHTML()}}
 document.addEventListener('input',e=>{if(e.target.id==='skq'){skQ=e.target.value;const el=document.getElementById('sklib');if(el)el.innerHTML=skLibRows()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sklv],[data-skcat]');if(!b)return;e.stopPropagation();if(b.dataset.sklv!=null)skLv=+b.dataset.sklv;else skCat=b.dataset.skcat;render()},true);
+
+/* Zusammenhänge zwischen allen Daten */
+function zusDayData(){const out={},W={};for(const w of S.workouts){const k=dk(new Date(w.start));let v=0;for(const e of w.ex)for(const x of e.sets)if(x.t!=='warmup')v+=(+x.w||0)*(+x.r||0);W[k]=W[k]||{v:0,late:false,n:0};W[k].v+=v;W[k].n++;if(new Date(w.start).getHours()>=19)W[k].late=true}
+const SP={};for(const x of S.sport||[])SP[x.d]=(SP[x.d]||0)+(+x.min||0);let C=null;try{C=cycData()}catch(e){}let N={};try{N=need()}catch(e){}
+for(const k of Object.keys(S.days).sort()){const D=S.days[k],T=tot((D.food||[]).filter(e=>!e.plan)),z=num(D.sleep),c=C?(()=>{try{return cycAt(k,C)}catch(e){return null}})():null;
+out[k]={sl:z===''?null:z,slq:+D.sl||null,en:+D.en||null,mo:+D.mo||null,rhr:num(D.rhr)===''?null:num(D.rhr),hrv:num(D.hrv)===''?null:num(D.hrv),st:num(D.steps)===''?null:num(D.steps),wa:+D.water||0,kc:T.kcal>=800?T.kcal:null,p:T.kcal>=800?T.p:null,zu:T.kcal>=800?(D.food||[]).reduce((a,e)=>a+(nutVal(e,'zu')||0),0):null,vol:W[k]?W[k].v:null,tr:!!W[k]||!!SP[k],late:W[k]?W[k].late:false,sp:SP[k]||0,sauna:!!(D.sauna>0||(D.rec||[]).includes('sauna')),rec:(D.rec||[]).length>0,mob:(D.mob||[]).length>0||!!D.str,alc:(D.tags||[]).includes('Alkohol')||(D.drinks||[]).some(x=>/bier|wein|prosecco|aperol|cocktail|schnaps|gin|rum|vodka|whisky/i.test(x.n||'')),kopf:(D.tags||[]).includes('Kopfschmerzen'),ill:(D.tags||[]).includes('Krank'),ph:c&&!c.late?phaseOf(c.cd,c.len,c.plen):'',pg:N.p||0,wg:+S.settings.water||2500,sg:+S.settings.stepGoal||8000}}return out}
+const ZUS=[
+['Nach mindestens 7 Std. Schlaf','unter 7 Std.',d=>d.sl==null?null:d.sl>=7,d=>d.vol||null,'Trainingsvolumen','%',0],
+['Nach mindestens 7 Std. Schlaf','unter 7 Std.',d=>d.sl==null?null:d.sl>=7,d=>d.en,'Energie','',0],
+['Nach mindestens 7 Std. Schlaf','unter 7 Std.',d=>d.sl==null?null:d.sl>=7,d=>d.mo,'Stimmung','',0],
+['Nach mindestens 7 Std. Schlaf','unter 7 Std.',d=>d.sl==null?null:d.sl>=7,d=>d.kc,'gegessene Kalorien','%',0],
+['An Trainingstagen','an Ruhetagen',d=>d.tr,d=>d.mo,'Stimmung','',0],
+['Am Tag nach einem Training','nach Ruhetagen',d=>d.tr,d=>d.en,'Energie','',1],
+['Nach einem Saunatag','ohne Sauna',d=>d.sauna,d=>d.sl,'Schlaf','h',1],
+['Nach einem Saunatag','ohne Sauna',d=>d.sauna,d=>d.slq,'Schlafqualität','',1],
+['Nach Alkohol','ohne Alkohol',d=>d.alc,d=>d.sl,'Schlaf','h',1],
+['Nach Alkohol','ohne Alkohol',d=>d.alc,d=>d.rhr,'Ruhepuls','bpm',1],
+['Nach Alkohol','ohne Alkohol',d=>d.alc,d=>d.hrv,'HRV','ms',1],
+['Nach Training ab 19 Uhr','nach früherem Training',d=>d.tr?d.late:null,d=>d.sl,'Schlaf','h',1],
+['An Tagen mit Schrittziel','ohne Schrittziel',d=>d.st==null?null:d.st>=d.sg,d=>d.sl,'Schlaf in der Nacht danach','h',1],
+['An Tagen mit Trinkziel','ohne Trinkziel',d=>d.wa>=d.wg,d=>d.en,'Energie','',0],
+['An Tagen mit Trinkziel','ohne Trinkziel',d=>d.wa>=d.wg,d=>d.kopf?1:0,'Kopfschmerz-Tage','pct',0],
+['An Tagen mit Protein-Ziel','ohne Protein-Ziel',d=>d.p==null||!d.pg?null:d.p>=d.pg,d=>d.en,'Energie am Tag danach','',1],
+['Nach viel Zucker (über 50 g)','mit wenig Zucker',d=>d.zu==null?null:d.zu>50,d=>d.en,'Energie am Tag danach','',1],
+['Nach Dehnen oder Erholung','ohne',d=>d.mob||d.rec,d=>d.slq,'Schlafqualität','',1],
+['Nach einem harten Training','nach Ruhetagen',d=>d.vol==null?false:d.vol>=8000,d=>d.rhr,'Ruhepuls','bpm',1],
+['In der Follikelphase','in der Lutealphase',d=>d.ph==='Follikelphase'?true:d.ph==='Lutealphase'?false:null,d=>d.vol||null,'Trainingsvolumen','%',0],
+['In der Follikelphase','in der Lutealphase',d=>d.ph==='Follikelphase'?true:d.ph==='Lutealphase'?false:null,d=>d.en,'Energie','',0],
+['In der Lutealphase','in der Follikelphase',d=>d.ph==='Lutealphase'?true:d.ph==='Follikelphase'?false:null,d=>d.kc,'gegessene Kalorien','%',0]];
+function zusList(){return gMemo?gMemo('zus',zusCalc):zusCalc()}
+function zusCalc(){const DD=zusDayData(),ks=Object.keys(DD).sort(),res=[];
+for(const [a,b,cond,met,lbl,unit,lag] of ZUS){const A=[],B=[];for(const k of ks){const c=cond(DD[k]);if(c==null)continue;const t=lag?DD[shift(k,1)]:DD[k];if(!t)continue;const v=met(t);if(v==null||v===''||isNaN(v))continue;(c?A:B).push(+v)}
+if(A.length<4||B.length<4)continue;const m=x=>x.reduce((s,y)=>s+y,0)/x.length,ma=m(A),mb=m(B);if(!mb&&unit!=='pct')continue;
+let eff,txt;if(unit==='%'){eff=(ma-mb)/mb;if(Math.abs(eff)<.08)continue;txt=`${lbl} ${eff>0?'+':''}${Math.round(eff*100)} %`}
+else if(unit==='pct'){eff=ma-mb;if(Math.abs(eff)<.1)continue;txt=`${lbl}: ${Math.round(ma*100)} % statt ${Math.round(mb*100)} %`}
+else if(unit==='h'){eff=(ma-mb)/Math.max(1,mb);if(Math.abs(ma-mb)<.25)continue;const d=Math.round((ma-mb)*60);txt=`${lbl} ${d>0?'+':''}${d} Min.`}
+else if(unit==='bpm'||unit==='ms'){eff=(ma-mb)/mb;if(Math.abs(ma-mb)<2)continue;txt=`${lbl} ${ma-mb>0?'+':''}${fmtW(Math.round((ma-mb)*10)/10)} ${unit}`}
+else{eff=(ma-mb)/5;if(Math.abs(ma-mb)<.3)continue;txt=`${lbl} ${fmtW(Math.round(ma*10)/10)} statt ${fmtW(Math.round(mb*10)/10)} von 5`}
+res.push({a,b,txt,eff:Math.abs(eff)*Math.min(1,Math.min(A.length,B.length)/10),nA:A.length,nB:B.length,good:(unit==='bpm'||lbl.startsWith('Kopf'))?eff<0:eff>0})}
+return res.sort((x,y)=>y.eff-x.eff)}
+function zusHTML(){const L=zusList();return `<div class="card"><h2>Deine Muster</h2>${L.length?L.slice(0,10).map((x,i)=>`<div style="padding:10px 0;${i?'border-top:1px solid var(--line)':''}"><div style="font-size:15px"><strong>${esc(x.a)}:</strong> ${esc(x.txt)}</div><div class="mute" style="font-size:12px">verglichen mit ${esc(x.b)} · ${x.nA} und ${x.nB} Tage</div></div>`).join(''):'<p class="mute keep" style="margin:0">Noch zu wenig Daten. Je mehr du einträgst (Schlaf, Energie, Stimmung, Essen, Training), desto mehr Muster findet die App.</p>'}<p class="mute keep" style="font-size:12px;margin:10px 0 0">Die App vergleicht ${ZUS.length} mögliche Zusammenhänge und zeigt nur deutliche. Es sind Muster, keine Beweise. Frag den Coach, was du daraus machen kannst.</p></div>`}
+/* in die Zusammenhänge-Seite und in den Coach */
+{const vl=vLayout;vLayout=function(str){const r=vl.apply(this,arguments);if(hCat!=='zus')return r;const i=r.indexOf('<div class="card"><h2>Was dir auffällt</h2>');return i<0?r+zusHTML():r.slice(0,i)+zusHTML()+r.slice(i)}}
+{const ac=aiCtx;aiCtx=function(){let r=ac.apply(this,arguments);try{const L=zusList().slice(0,6);if(L.length)r+='\nMuster aus den Daten der Person (Zusammenhänge, keine Ursachen; nutze sie, wenn sie zur Frage passen): '+L.map(x=>x.a+': '+x.txt+' (verglichen mit '+x.b+')').join('; ')}catch(e){}
+try{const where={heute:'Übersicht',training:'Fitness'+(tTab?' › '+tTab:''),erholung:'Erholung',essen:'Essen'+(eSub?' › '+eSub:'')+(eMeal?' › '+eMeal:''),fortschritt:'Verlauf'+(hCat?' › '+hCat:''),daten:'Einstellungen'}[view];if(where)r+='\nDie Person hat den Coach geöffnet auf: '+where+'. Wenn sie etwas einträgt ohne Mahlzeit zu nennen und sie auf einer Mahlzeit ist, nimm diese.'}catch(e){}return r}}
+
+/* Coach kann alles eintragen */
+{const hp=aiHelp;aiHelp=function(){return hp.apply(this,arguments)+`
+Weitere Einträge, die die App direkt übernehmen kann (gleiches Format, Datum JJJJ-MM-TT am Ende nur wenn nicht heute):
+EINTRAG: stimmung | 1-5
+EINTRAG: energie | 1-5
+EINTRAG: schritte | 8500
+EINTRAG: krank | Halsschmerzen, Husten   (Symptome; oder EINTRAG: gesund)
+EINTRAG: supplement | Name   (als heute genommen abhaken)
+EINTRAG: dehnen | 15   (Minuten)
+EINTRAG: erholung | Sauna   (oder Kälte, Faszienrolle, Spaziergang, Powernap, Atemübung, Yoga)
+EINTRAG: skill | Handstand | 3   (Stufe, die die Person jetzt geschafft hat)
+EINTRAG: skillmax | Liegestütz | 12   (wie viel am Stück auf der aktuellen Stufe)
+EINTRAG: masse | taille | 70   (taille, bauch, huefte, brust, arm, bein in cm)
+EINTRAG: kraftziel | Bench Press (Barbell) | 60
+EINTRAG: training | Push | 60   (Krafttraining ohne Sätze nachtragen, Minuten)
+EINTRAG: notiz | Text für den Tag
+EINTRAG: verschieben | Name | Mahlzeit   (Essenseintrag von heute in Frühstück, Mittag, Abend, Snack oder Getränke verschieben)
+Wenn die Person etwas erzählt, das in die App gehört (z. B. „war heute in der Sauna“, „hab 3 Klimmzüge geschafft“, „mir ist schlecht“), schlag den passenden Eintrag vor.`}}
+const AIEXT=['stimmung','energie','schritte','krank','gesund','supplement','dehnen','erholung','skill','skillmax','masse','kraftziel','training','notiz','verschieben'];
+{const ap=aiParse;aiParse=function(t){const r=ap.apply(this,arguments);for(const line of String(t||'').split('\n')){const m=line.match(/^\s*\**EINTRAG:\**\s*(.+?)\s*$/i);if(!m)continue;const p=m[1].split('|').map(x=>x.trim()),k=(p[0]||'').toLowerCase();if(!AIEXT.includes(k))continue;const dt0=p.find(x=>/^\d{4}-\d\d-\d\d$/.test(x))||'',dt=dt0&&isDate(dt0)&&dt0<=today()&&dt0>=shift(today(),-365)?dt0:'';const q=p.filter(x=>x!==dt0),nu=v=>+String(v||'').replace(',','.').replace(/[^0-9.]/g,''),dl=dt?' · '+fmtD(kd(dt)):'';let x=null;
+if((k==='stimmung'||k==='energie')&&nu(q[1])>=1&&nu(q[1])<=5)x={k,v:Math.round(nu(q[1])),l:(k==='stimmung'?'🙂 Stimmung ':'⚡ Energie ')+Math.round(nu(q[1]))+' von 5'};
+else if(k==='schritte'&&nu(q[1])>0&&nu(q[1])<100000)x={k,v:Math.round(nu(q[1])),l:'👣 '+fmtN(Math.round(nu(q[1])))+' Schritte'};
+else if(k==='krank'){const sy=(q[1]||'').split(',').map(s=>s.trim()).map(s=>SYM.find(y=>y.toLowerCase()===s.toLowerCase())).filter(Boolean);if(sy.length)x={k,sy,l:'🤒 Krank: '+sy.join(', ')}}
+else if(k==='gesund')x={k,l:'💪 Wieder gesund'};
+else if(k==='supplement'&&q[1]){const sp=(S.supps||[]).find(s=>(s.n||'').toLowerCase().includes(q[1].toLowerCase())||q[1].toLowerCase().includes((s.n||'').toLowerCase()));if(sp)x={k,id:sp.id,l:'💊 '+sp.n+' genommen'}}
+else if(k==='dehnen'&&nu(q[1])>0&&nu(q[1])<=180)x={k,min:Math.round(nu(q[1])),l:'🧘 '+Math.round(nu(q[1]))+' Min. gedehnt'};
+else if(k==='erholung'&&q[1]){let A={};try{A=recAll()}catch(e){}const w=q[1].toLowerCase(),map={sauna:'sauna',kälte:'kalt',kalt:'kalt',eisbad:'kalt',faszienrolle:'rolle',rolle:'rolle',spaziergang:'spazier',powernap:'nap',nap:'nap',atemübung:'atmen',atmen:'atmen',yoga:'yoga',massage:'pistole',bad:'bad',dampfbad:'dampf',wechseldusche:'wechsel'};let key=Object.keys(map).find(z=>w.includes(z));key=key?map[key]:Object.keys(A).find(z=>((A[z].n||'')+'').toLowerCase().includes(w));if(key)x={k,key,l:'🌿 '+q[1]}}
+else if(k==='skill'&&q[1]&&nu(q[2])>=0){const n=Object.keys(SK2).find(z=>z.toLowerCase()===q[1].toLowerCase());if(n&&nu(q[2])<=SK2[n].length)x={k,n,v:Math.round(nu(q[2])),l:'🤸 '+n+' Stufe '+Math.round(nu(q[2]))+(SK2[n][Math.round(nu(q[2]))-1]?' ('+SK2[n][Math.round(nu(q[2]))-1][0]+')':'')}}
+else if(k==='skillmax'&&q[1]&&nu(q[2])>0){const n=Object.keys(SK2).find(z=>z.toLowerCase()===q[1].toLowerCase());if(n)x={k,n,v:Math.round(nu(q[2])),l:'🤸 '+n+': '+Math.round(nu(q[2]))+' am Stück'}}
+else if(k==='masse'&&q[1]&&nu(q[2])>10&&nu(q[2])<250){const mk=MEAS.find(([z,l])=>z===q[1].toLowerCase()||l.toLowerCase().startsWith(q[1].toLowerCase()));if(mk)x={k,mk:mk[0],v:nu(q[2]),l:'📏 '+mk[1]+' '+fmtW(nu(q[2]))+' cm'}}
+else if(k==='kraftziel'&&q[1]&&nu(q[2])>0)x={k,n:q[1].slice(0,60),kg:nu(q[2]),l:'🎯 Kraftziel '+deN(q[1])+' '+fmtW(nu(q[2]))+' kg'};
+else if(k==='training'&&q[1]&&nu(q[2])>0&&nu(q[2])<=300)x={k,t:q[1].slice(0,30),min:Math.round(nu(q[2])),l:'🏋️ '+q[1]+' '+Math.round(nu(q[2]))+' Min. nachgetragen'};
+else if(k==='notiz'&&q[1])x={k,t:q.slice(1).join(' | ').slice(0,300),l:'📝 Notiz: '+q.slice(1).join(' ').slice(0,60)};
+else if(k==='verschieben'&&q[1]&&MEALS.includes(q[2]))x={k,n:q[1],m:q[2],l:'↪️ '+q[1]+' nach '+q[2]};
+if(x){x.d=dt;x.l+=dl;r.ein.push(x)}}return r}}
+function aiEinApply(x){const k=x.d||today(),D=day(k);switch(x.k){
+case 'sport':addSport({d:k,type:x.t,min:x.min,km:x.km||0,src:'Coach',rpe:x.rpe||2,...(x.note?{note:x.note}:{})});return 1;
+case 'gewicht':S.weights=S.weights.filter(w=>w.d!==k);S.weights.push({d:k,kg:x.kg});S.weights.sort((a,b)=>a.d.localeCompare(b.d));return 1;
+case 'schlaf':D.sleep=x.h;return 1;case 'wasser':D.water=(D.water||0)+x.ml;return 1;
+case 'stimmung':D.mo=x.v;return 1;case 'energie':D.en=x.v;return 1;case 'schritte':D.steps=x.v;return 1;
+case 'krank':if(S.ill){S.ill.sym=[...new Set([...S.ill.sym,...x.sy])]}else S.ill={from:k,sym:x.sy};illSync();return 1;
+case 'gesund':if(!S.ill)return 0;{const days=Math.round((kd(today())-kd(S.ill.from))/864e5)+1,fev=!!S.ill.fev;S.illLog=(S.illLog||[]).concat({from:S.ill.from,to:today(),sym:S.ill.sym,fev});S.ill=null;S.comeback={from:today(),n:cbSteps(days,fev),back:0}}return 1;
+case 'supplement':if(x.id==='crea')D.crea=true;else{D.sup=D.sup||{};D.sup[x.id]=true}return 1;
+case 'dehnen':D.str=true;D.strMin=(D.strMin||0)+x.min;return 1;
+case 'erholung':D.rec=[...new Set([...(D.rec||[]),x.key])];if(x.key==='sauna')D.sauna=Math.max(1,+D.sauna||0);return 1;
+case 'skill':sk(x.n).lvl=x.v;return 1;
+case 'skillmax':sk(x.n).max={v:x.v,d:k};return 1;
+case 'masse':{S.meas=S.meas||[];const o=S.meas.find(m=>m.d===k);if(o)o[x.mk]=x.v;else S.meas.push({d:k,[x.mk]:x.v});return 1}
+case 'kraftziel':S.kgoals=(S.kgoals||[]).concat({n:x.n,kg:x.kg,d:today()});return 1;
+case 'training':{const t0=new Date(k+'T18:00').getTime();S.workouts.push({id:'c'+Date.now(),title:x.t,start:t0,end:t0+x.min*6e4,ex:[],src:'Coach'});S.workouts.sort((a,b)=>a.start-b.start);return 1}
+case 'notiz':D.note=(D.note?D.note+'\n':'')+x.t;return 1;
+case 'verschieben':{const e=[...(D.food||[])].reverse().find(f=>(f.n||'').toLowerCase().includes(x.n.toLowerCase()));if(!e)return 0;e.m=x.m;if(x.m!=='Getränke'&&e.ml){delete e.ml;const di=(D.drinks||[]).findIndex(z=>z.id===e.id);if(di>=0){D.water=Math.max(0,(+D.water||0)-(+D.drinks[di].ml||0));D.drinks.splice(di,1)}}return 1}}return 0}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-aiein]');if(!b||!aiO)return;e.stopPropagation();e.preventDefault();const M=S.chat[+b.dataset.aiein];if(!M)return;const E=aiParse(M.t).ein;let n=0;for(const x of E){try{n+=aiEinApply(x)}catch(err){}}M.einDone=1;save();toast(n+(n===1?' Eintrag':' Einträge')+' gespeichert');aiDraw();try{render()}catch(err){}},true);
 
 /* Ruhigeres, minimalistisches Design */
 document.head.insertAdjacentHTML('beforeend',`<style id="mini">
