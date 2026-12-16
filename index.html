@@ -1867,7 +1867,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='250';
+const APPV='252';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -5007,7 +5007,7 @@ const hist=Array.from({length:Math.min(n,7)},(_,i)=>shift(t,-Math.min(n,7)+1+i))
 const body=`<div style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,${col} 14%,var(--bg))"><span style="font-size:22px">${St.ic}</span><span style="flex:1;min-width:0"><strong>${St.t}</strong><br><span style="font-size:14px">${St.why}</span>${St.when?`<br><span class="mute" style="font-size:13px">⏳ ${esc(St.when)}</span>`:''}</span></div>
 <div style="margin-top:12px"><div class="mute" style="font-size:13px;margin-bottom:4px">Check für heute</div><div class="row" style="gap:6px">${ILLFEEL.map(([k,l])=>`<button class="chip ${d.feel===k?'on':''}" data-illfeel="${k}" style="min-height:34px">${l}</button>`).join('')}</div></div>
 ${n>1?`<div style="display:flex;gap:2px;margin-top:10px">${hist}</div>`:''}
-<div style="margin-top:12px;font-size:13px;font-weight:600">Beschwerden heute</div>${symChips(new Set(I.sym),'illtog')}
+<details style="margin-top:12px"><summary style="font-size:14px;cursor:pointer"><strong>Beschwerden</strong> <span class="mute">${esc(I.sym.join(', ')||'keine')} · ändern</span></summary>${symChips(new Set(I.sym),'illtog')}</details>
 <button class="${St.c==='g'?'pri':''}" data-illcb="1" style="width:100%;margin-top:12px">${St.c==='g'?'💪 Wieder gesund, Comeback starten':'Wieder gesund ✓'}</button>
 <p class="mute keep" style="font-size:12px;margin:8px 0 0">Bei hohem Fieber, Atemnot, Brustschmerzen oder wenn es nach ein paar Tagen nicht besser wird, lass es ärztlich abklären.</p>`;
 return `<details class="card" ${fold?'':'open'} data-illfold="1" style="margin-top:8px;border:1.5px solid ${col}"><summary style="list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer"><strong style="font-size:17px;flex:1">🤒 Krank · Tag ${n}</strong><span style="font-size:13px;font-weight:700;color:${col}">${St.ic} ${St.t}</span></summary>${body}</details>`};
@@ -5210,7 +5210,7 @@ return `<div class="card" style="margin-top:8px;border:1.5px solid var(--acc)"><
 <p class="mute keep" style="font-size:12px;margin:8px 0 0">Bei hohem Fieber, Atemnot oder wenn es nach ein paar Tagen nicht besser wird, lass es ärztlich abklären.</p></div>`}
 function illBackHTML(){const L=S.illLog||[],last=L.at(-1);if(S.ill||!last||!last.to)return '';const d=Math.round((kd(today())-kd(last.to))/864e5);if(d>4)return '';return `<div class="card" style="margin-top:8px;border:1.5px solid #e8a33d"><strong>💪 Wieder gesund seit ${d?d+' '+(d===1?'Tag':'Tagen'):'heute'}</strong><p class="mute keep" style="margin:4px 0 0;font-size:14px">Starte die ersten 2 bis 3 Trainings etwas leichter, etwa 70 % der Gewichte und ein Satz weniger. So holst du dir keinen Rückfall.</p></div>`}
 function illInline(){if(S.ill)return '';if(!illOpen)return `<button data-illopen="1" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-top:10px;font:inherit;color:inherit"><span style="font-size:20px">🤒</span><span style="flex:1">Krank oder angeschlagen?</span><span class="mute">›</span></button>`;return illHTML(false).replace('<div class="card" style="margin-top:8px">','<div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px">')}
-{const vt=vTag;vTag=function(){let r=vt.apply(this,arguments);if(sel!==today())return r;illSync();const mk='<label class="mute" style="display:block;margin-top:10px;font-size:14px">✨ Was war heute gut?';if(r.includes(mk))r=r.replace(mk,illInline()+mk);return r.replace('<!--HSEG-->',(S.ill?illHTML(true).replace('margin-top:8px;','margin:0 0 12px;'):'')+illBackHTML().replace('margin-top:8px;','margin:0 0 12px;')+'<!--HSEG-->')}}
+{const vt=vTag;vTag=function(){let r=vt.apply(this,arguments);if(sel!==today())return r;illSync();const mk='<label class="mute" style="display:block;margin-top:10px;font-size:14px">✨ Was war heute gut?';if(r.includes(mk))r=r.replace(mk,illInline()+mk);return r.replace('<!--HSEG-->','<!--HSEG-->'+(S.ill?illHTML(true).replace('margin-top:8px;','margin:0 0 12px;'):'')+illBackHTML().replace('margin-top:8px;','margin:0 0 12px;'))}}
 {const ve=vErholung;vErholung=function(){const r=ve.apply(this,arguments);illSync();const i=r.indexOf('<div class="card"');const top=(S.ill?illHTML(true):'')+illBackHTML();return i<0?r+top:r.slice(0,i)+top+r.slice(i)}}
 {const bh=bHomeHTML;bHomeHTML=function(){const r=bh.apply(this,arguments);return S.ill?r.replace('<h1>Fitness</h1>','<h1>Fitness</h1>'+illHTML(true)):r.replace('<h1>Fitness</h1>','<h1>Fitness</h1>'+illBackHTML())}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-illopen],[data-illx],[data-illsym],[data-illgo],[data-illtog],[data-illok]');if(!b)return;e.stopPropagation();const d=b.dataset;
@@ -5489,6 +5489,21 @@ case 'training':{const t0=new Date(k+'T18:00').getTime();S.workouts.push({id:'c'
 case 'notiz':D.note=(D.note?D.note+'\n':'')+x.t;return 1;
 case 'verschieben':{const e=[...(D.food||[])].reverse().find(f=>(f.n||'').toLowerCase().includes(x.n.toLowerCase()));if(!e)return 0;e.m=x.m;if(x.m!=='Getränke'&&e.ml){delete e.ml;const di=(D.drinks||[]).findIndex(z=>z.id===e.id);if(di>=0){D.water=Math.max(0,(+D.water||0)-(+D.drinks[di].ml||0));D.drinks.splice(di,1)}}return 1}}return 0}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aiein]');if(!b||!aiO)return;e.stopPropagation();e.preventDefault();const M=S.chat[+b.dataset.aiein];if(!M)return;const E=aiParse(M.t).ein;let n=0;for(const x of E){try{n+=aiEinApply(x)}catch(err){}}M.einDone=1;save();toast(n+(n===1?' Eintrag':' Einträge')+' gespeichert');aiDraw();try{render()}catch(err){}},true);
+
+/* Wochenplan kompakt: pro Tag das Wichtigste, Rest beim Antippen */
+let wkOpen=null;
+const WKIC={'c-skill':'🤸','c-sauna':'🧖','c-weigh':'⚖️'};
+function wkCompact(html){const t=document.createElement('template');t.innerHTML=html;const F=t.content;
+const mon0=shift(shift(today(),-((kd(today()).getDay()+6)%7)),7*hWkOff);F.querySelectorAll('.wk').forEach((row,i)=>{const box=row.children[1];if(!box||i>6)return;const d=shift(mon0,i);row.dataset.wkday=d;row.style.cursor='pointer';const open=wkOpen===d;
+const tags=[...box.querySelectorAll('.tag')],main=tags.filter(x=>/c-train|c-sport|c-rest/.test(x.className)),rest=tags.filter(x=>!main.includes(x));
+if(open)return;box.querySelectorAll('button').forEach(b=>b.remove());rest.forEach(x=>x.remove());main.forEach(x=>x.querySelectorAll('.mute').forEach(m=>m.remove()));
+const ic={};for(const x of rest){const c=(x.className.match(/c-[a-z]+/)||[''])[0];ic[c]=(ic[c]||0)+1}const s=Object.entries(ic).map(([c,n])=>(WKIC[c]||'•')+(n>1?'<span class="mute" style="font-size:11px">'+n+'</span>':'')).join(' ');
+if(!main.length)box.insertAdjacentHTML('afterbegin','<span class="mute" style="font-size:14px">frei</span>');if(s)box.insertAdjacentHTML('beforeend',`<span style="margin-left:6px;font-size:14px;opacity:.75">${s}</span>`)});
+const sw=[...F.querySelectorAll('.card')].find(c=>/Sport-Woche/.test(c.textContent)&&/Keine festen Tage/.test(c.textContent));if(sw)sw.remove();
+const div=document.createElement('div');div.appendChild(F.cloneNode(true));return div.innerHTML}
+{const vh=vHeute;vHeute=function(){const r=vh.apply(this,arguments);return hMode==='woche'?wkCompact(r):r}}
+setTimeout(()=>app.addEventListener('click',e=>{const row=e.target.closest('[data-wkday]');if(!row||e.target.closest('button,a,input'))return;wkOpen=wkOpen===row.dataset.wkday?null:row.dataset.wkday;render()}),0);
+document.head.insertAdjacentHTML('beforeend','<style>.wk[data-wkday]{align-items:center}.wk .tag{margin:2px 4px 2px 0}</style>');
 
 /* Ruhigeres, minimalistisches Design */
 document.head.insertAdjacentHTML('beforeend',`<style id="mini">
