@@ -16,8 +16,10 @@ with sync_playwright() as p:
   ev("window.__o=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('quota')}");c('[data-v="heute"]');c('[data-dq="Wasser|250"]');pg.wait_for_timeout(150)
   ok('1 Speicherfehler wird angezeigt',pg.locator('#saveerr').count()==1)
   ev("Storage.prototype.setItem=window.__o");c('[data-dq="Wasser|250"]');ok('1 Banner verschwindet nach Erfolg',pg.locator('#saveerr').count()==0)
+  def secopen(k):
+    pg.evaluate("k=>{document.getElementById('app').insertAdjacentHTML('afterbegin','<button id=__gs data-setnav=\"s:'+k+'\">x</button>');document.getElementById('__gs').click()}",k);pg.wait_for_timeout(300)
   # 2 backup ohne Fotos
-  c('[data-v="daten"]')
+  c('[data-v="daten"]');secopen('backup')
   with pg.expect_download() as d: pg.locator('[data-bkn="0"]').first.dispatch_event('click')
   d.value.save_as('/tmp/b1.json');j=json.load(open('/tmp/b1.json'));ok('2 Backup ohne Fotos',j['v']==1 and 'fotos' not in j and j['active'] is None)
   # 3 backup mit kaputtem Foto
@@ -36,20 +38,20 @@ with sync_playwright() as p:
   r=ev("""const a=mergeArr([{n:'x'},{n:'y'}],[{n:'x'},{n:'z'},{n:'w'}]);const o=mergeObj({am:[],pm:['a'],tags:[]},{am:['r'],pm:['b']});return [a.length,o.am.length,o.pm.length]""")
   ok('6 Merge ohne ID und verschachtelt',r==[4,1,2],str(r))
   # 8 undo after import, then reload
-  c('[data-v="daten"]');pg.locator('#undoimp').first.dispatch_event('click');pg.wait_for_timeout(800)
+  c('[data-v="daten"]');secopen('backup');pg.locator('#undoimp').first.dispatch_event('click');pg.wait_for_timeout(800)
   st=pg.evaluate("()=>JSON.parse(localStorage.getItem('satz.v1'))");ok('8 Rückgängig setzt Stand komplett zurück (nach Reload)',len(st['workouts'])==1 and '2026-12-02' not in st['days'])
   # 5 replace restore with missing keys
   full=dict(base);full['recipes']=[{"id":"r1","n":"Rezept","text":"","serv":1,"ing":[]}];load(full)
   small={"v":1,"workouts":[],"days":{"2026-11-01":{"food":[],"water":500,"tags":[],"hab":{}}},"weights":[]}
-  open('/tmp/small.json','w').write(json.dumps(small));c('[data-v="daten"]');pg.set_input_files('#bkfr','/tmp/small.json');pg.wait_for_timeout(1600)
+  open('/tmp/small.json','w').write(json.dumps(small));c('[data-v="daten"]');secopen('backup');pg.set_input_files('#bkfr','/tmp/small.json');pg.wait_for_timeout(1600)
   st=pg.evaluate("()=>JSON.parse(localStorage.getItem('satz.v1'))");ok('5 Komplett-Wiederherstellung ersetzt alles',not st.get('recipes') and list(st['days'].keys())==['2026-11-01'] and st['workouts']==[],str(st.get('recipes'))+str(list(st['days'].keys())))
   ok('5 App läuft nach Ersetzen',pg.locator('nav').count()>0 and not errs,str(errs))
   # 7 two photo ids
   ids=pg.evaluate("()=>[Date.now()*1000+Math.floor(Math.random()*1000),Date.now()*1000+Math.floor(Math.random()*1000)]");ok('7 Foto-IDs (Stichprobe) unterschiedlich',ids[0]!=ids[1])
   # 9 trend same day
-  st=dict(base);st['weights']=[{"d":"2026-12-01","kg":60},{"d":"2026-12-01","kg":58},{"d":"2026-12-02","kg":58},{"d":"2026-12-03","kg":58}];load(st);c('[data-v="daten"]');pg.evaluate("document.querySelectorAll('details.sgrp').forEach(d=>d.open=true);document.querySelector('[data-sec=ziele]').open=true;document.querySelectorAll('details.minfo').forEach(d=>d.open=true)");t=pg.inner_text('body');i=t.find('Trendgewicht');ok('9 Trendgewicht: doppelter Tag zählt einmal (Trend 58,x statt verzerrt)','Trendgewicht 58' in t,t[i:i+25])
+  st=dict(base);st['weights']=[{"d":"2026-12-01","kg":60},{"d":"2026-12-01","kg":58},{"d":"2026-12-02","kg":58},{"d":"2026-12-03","kg":58}];load(st);c('[data-v="daten"]');secopen('ziele');pg.evaluate("1;document.querySelectorAll('details.minfo').forEach(d=>d.open=true)");t=pg.inner_text('body');i=t.find('Trendgewicht');ok('9 Trendgewicht: doppelter Tag zählt einmal (Trend 58,x statt verzerrt)','Trendgewicht 58' in t,t[i:i+25])
   # 10 kcal incomplete days
-  import datetime;st=json.loads(json.dumps(base));st['days']={(datetime.date.today()-datetime.timedelta(days=i)).isoformat():{"food":[{"id":i,"n":"x","g":1,"kcal":900 if i%2 else 2000,"p":1,"c":1,"f":1,"m":"Mittag"}],"water":0,"tags":[],"hab":{}} for i in range(1,29)};st['weights']=[{"d":(datetime.date.today()-datetime.timedelta(days=i)).isoformat(),"kg":57} for i in range(1,28,3)];load(st);c('[data-v="daten"]');pg.evaluate("document.querySelectorAll('details.sgrp').forEach(d=>d.open=true);document.querySelector('[data-sec=ziele]').open=true;document.querySelectorAll('details').forEach(d=>d.open=true)");t=pg.inner_text('body');r=t[t.find('Erhaltungsbedarf'):][:300]
+  import datetime;st=json.loads(json.dumps(base));st['days']={(datetime.date.today()-datetime.timedelta(days=i)).isoformat():{"food":[{"id":i,"n":"x","g":1,"kcal":900 if i%2 else 2000,"p":1,"c":1,"f":1,"m":"Mittag"}],"water":0,"tags":[],"hab":{}} for i in range(1,29)};st['weights']=[{"d":(datetime.date.today()-datetime.timedelta(days=i)).isoformat(),"kg":57} for i in range(1,28,3)];load(st);c('[data-v="daten"]');secopen('ziele');pg.evaluate("1;document.querySelectorAll('details').forEach(d=>d.open=true)");t=pg.inner_text('body');r=t[t.find('Erhaltungsbedarf'):][:300]
   ok('10 Unvollständige Tage nicht als Grundlage',('vollständig' in r) or ('Formel' in r),r[:80])
   # 12 cycle lengths
   r=ev("var phaseOf=(cd,len=28)=>{if(!cd)return '';const ov=Math.max(10,(len||28)-14);return cd<=5?'Periode':cd<ov-1?'Follikelphase':cd<=ov+1?'Eisprung':'Lutealphase'};"+"return [phaseOf(9,21),phaseOf(14,28),phaseOf(21,35),phaseOf(14,35)]");ok('12 Zyklusphasen je nach Länge',r==['Eisprung','Eisprung','Eisprung','Follikelphase'],str(r))
