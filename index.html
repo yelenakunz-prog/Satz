@@ -705,6 +705,8 @@ const en=ks.map(k=>peek(k).en).filter(Boolean);if(en.length>=3){const a=en.reduc
 return L.filter(Boolean)}
 function storyHTML(mon,title){const L=weekStory(mon);if(!L.length)return '';return `<details class="card" data-xdet="story" ${xOpen.story?'open':''}><summary><strong>📖 ${title}</strong><br><span class="mute" style="font-size:14px">${esc(L[0])}</span></summary><p style="margin:8px 0 0;line-height:1.55">${L.slice(1).map(esc).join(' ')}</p></details>`}
 const RADAR=[
+['30 Min. Tageslicht','Schlaf in der Nacht danach','sleep',k=>num(peek(k).daylight)!==''&&num(peek(k).daylight)>=30,1,' Std.',1],
+['Achtsamkeit','HRV am nächsten Morgen','hrv',k=>num(peek(k).mind)!==''&&num(peek(k).mind)>0,1,' ms',0],
 ['Sauna','Schlaf in der Nacht danach','sleep',k=>(peek(k).sauna||0)>0,1,' Std.',1],
 ['Alkohol','Schlaf in der Nacht danach','sleep',k=>drinkCA(peek(k)).std>0,1,' Std.',1],
 ['Kaffee nach 15 Uhr','Schlaf in der Nacht danach','sleep',k=>drinkCA(peek(k)).late,1,' Std.',1],
@@ -865,6 +867,12 @@ const sl=num(d.sleep),g=sleepGoal();if(sl!==''){const c=sl>=g-.5?'g':sl>=g-1.5?'
 let nb=99,hb=0,hn=0;for(const [f,lab,u,bad] of [['rhr','Ruhepuls','',(v,B)=>v>B.hi],['hrv','HRV',' ms',(v,B)=>v<B.lo]]){const v=num(d[f]);if(v==='')continue;const B=heartBase(heartSeries(f));if(!B){nb=Math.min(nb,heartSeries(f).length);continue}nb=Math.min(nb,B.n);hn++;if(bad(+v,B))hb++;why.push([lab,fmtN(v)+u,'normal '+Math.round(B.lo)+' bis '+Math.round(B.hi)])}
 L.push(hn?{n:'Herz',c:hb===0?'g':hb===1?'y':'r',t:hb===0?'im Normalbereich':hb===1?'ein Wert ausserhalb':'beide Werte ausserhalb'}:{n:'Herz',c:'n',t:(num(d.hrv)!==''||num(d.rhr)!=='')?'lernt noch deinen Normalbereich':'keine Daten'});
 L.push(T.includes('Krank')?{n:'Körper',c:'r',t:'krank eingetragen'}:T.includes('Müde')||T.includes('Muskelkater')?{n:'Körper',c:'y',t:T.filter(x=>x==='Müde'||x==='Muskelkater').join(', ')}:{n:'Körper',c:'g',t:'nichts eingetragen'});
+{const sig=[],bt=num(d.btemp),wt=num(d.wtemp),sp=num(d.spo2),rs=num(d.resp);let red=false;
+if(bt!==''&&bt>=38){sig.push('Fieber '+fmtW(bt)+' °C');red=true}
+if(wt!==''&&wt>=.5)sig.push('Handgelenk-Temperatur +'+fmtW(Math.round(wt*10)/10)+' °C');
+if(sp!==''&&sp<94)sig.push('Blutsauerstoff '+fmtN(sp)+' %');
+if(rs!==''){const B=heartBase(heartSeries('resp'));if(B&&rs>B.m+Math.max(1,(B.hi-B.m)))sig.push('Atemfrequenz höher als sonst')}
+if(sig.length){const K=L.find(x=>x.n==='Körper');if(K.c!=='r'){K.c=red?'r':'y';K.t=(K.c==='y'&&K.t!=='nichts eingetragen'?K.t+', ':'')+sig.join(', ')}why.push(['Frühwarnung',sig.join(', '),'kann auf Krankheit hindeuten'])}}
 const known=L.filter(x=>x.c!=='n');if(!known.some(x=>x.n!=='Körper'))return null;const w=known.some(x=>x.c==='r')?'r':known.some(x=>x.c==='y')?'y':'g';
 const lv=w==='g'?['Bereit','Nichts spricht gegen dein normales Training.',C.g]:w==='y'?['Angeschlagen','Normal trainieren geht. Hör auf deinen Körper und lass Rekordversuche weg, wenn es sich schwer anfühlt.',C.y]:['Schonen','Heute lieber leicht trainieren oder Ruhetag. Die App ändert dein Training nicht von selbst.',C.r];
 return {k,lv,why,lights:L.map(x=>({...x,col:C[x.c]})),w,few:nb<7,nb}}
@@ -1873,7 +1881,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='283';
+const APPV='284';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -2123,7 +2131,7 @@ setTimeout(()=>{app.addEventListener('click',e=>{const b=e.target.closest('butto
 const CAF={'Kaffee schwarz':40,'Espresso':210,'Tee':15,'Cappuccino':30,'Milchkaffee':30,'Cola':10,'Cola Zero':12,'Eistee':5,'Energy Drink':32};
 const ALC={'Bier':3.9,'Wein':9.9,'Prosecco':8.7,'Radler':2,'Schnaps':31.6,'Cocktail':9.5};
 function drinkCA(D){let caf=0,alc=0,late=false;for(const x of (D&&D.drinks)||[]){const c=(CAF[x.n]||0)*x.ml/100;caf+=c;alc+=(ALC[x.n]||0)*x.ml/100;if(c>0&&new Date(x.id).getHours()>=15)late=true}return {caf:Math.round(caf),alc:Math.round(alc*10)/10,std:Math.round(alc/10*10)/10,late}}
-function cafAlcHTML(D){const z=drinkCA(D),o=[];if(z.caf)o.push(`☕ ${z.caf} mg Koffein${z.caf>400?' · <span style="color:var(--acc)">mehr als 400 mg, das empfohlene Maximum</span>':z.late?' · nach 15 Uhr, kann den Schlaf stören':''}`);if(z.alc){let ws=0,free=0;const k0=D&&D.__k||sel;for(let i=0;i<7;i++){const a=drinkCA(peek(shift(k0,-i))).std;ws+=a;if(!a)free++}o.push(`🍷 ${fmtW(z.std)} ${z.std===1?'Standardglas':'Standardgläser'} Alkohol · bremst Erholung und Muskelaufbau<br><span class="mute" style="font-size:13px">Letzte 7 Tage: ${fmtW(Math.round(ws*10)/10)} Gläser, ${free} alkoholfreie Tage. Laut Bund (EKSN 2026) gibt es keine risikofreie Menge: weniger ist besser, alkoholfreie Tage helfen.</span>`)}return o.length?`<div style="margin-top:8px;font-size:14px">${o.join('<br>')}</div>`:''}
+function cafAlcHTML(D){const z=drinkCA(D),o=[];if(z.caf)o.push(`☕ ${z.caf} mg Koffein${z.caf>400?' · <span style="color:var(--acc)">mehr als 400 mg, die Grenze der EFSA</span>':z.late?' · nach 15 Uhr, kann den Schlaf stören':''}`);if(z.alc){let ws=0,free=0;const k0=D&&D.__k||sel;for(let i=0;i<7;i++){const a=drinkCA(peek(shift(k0,-i))).std;ws+=a;if(!a)free++}o.push(`🍷 ${fmtW(z.std)} ${z.std===1?'Standardglas':'Standardgläser'} Alkohol · bremst Erholung und Muskelaufbau<br><span class="mute" style="font-size:13px">Letzte 7 Tage: ${fmtW(Math.round(ws*10)/10)} Gläser, ${free} alkoholfreie Tage. Laut Bund (EKSN 2026) gibt es keine risikofreie Menge: weniger ist besser, alkoholfreie Tage helfen.</span>`)}return o.length?`<div style="margin-top:8px;font-size:14px">${o.join('<br>')}</div>`:''}
 /* Wochenrückblick auf der Startseite */
 const wkTarget=()=>{try{const r=rhy();return Math.round(r.filter(x=>x!=='Ruhetag').length/r.length*7)}catch(e){return 3}};
 function weekRevHTML(){if(sel!==today())return '';const t=today(),dw=kd(t).getDay();if(dw!==0&&dw!==1)return '';const mon0=shift(t,-((dw+6)%7)),mon=dw===1?shift(mon0,-7):mon0;if(S.settings.revSeen===mon)return '';
@@ -2272,7 +2280,15 @@ const VO2L=[['tief','#e5484d'],['unter dem Schnitt','#e8a33d'],['durchschnittlic
 const vo2Cls=v=>{const a=+S.nut.age;if(!(a>0)||!['m','w'].includes(S.nut.sex))return null;return VO2L[vo2T(a,S.nut.sex==='m').filter(x=>v>=x).length]};
 /* Lärm nach Suva: ab 85 dB(A) gehörgefährdend */
 const dbCls=v=>v>=85?['gehörgefährdend','var(--acc)']:v>=80?['laut','#e8a33d']:['unbedenklich','var(--ok)'];
-const HCLS={bps:v=>bpCls(v.s,v.d),bmi:bmiCls,vo2:vo2Cls,noise:dbCls,hphone:dbCls};
+/* Ohne Schweizer Werte: internationale Grundlagen */
+const rhrCls=v=>v>100?['erhöht','var(--acc)']:v>=60?['normal','var(--ok)']:v>=40?['tief, bei Trainierten normal','var(--ok)']:['sehr tief','#e8a33d'];
+const spo2Cls=v=>v<90?['tief, ärztlich abklären','var(--acc)']:v<94?['eher tief','#e8a33d']:['normal','var(--ok)'];
+const slRange=()=>(+S.nut.age||30)>=65?[7,8]:[7,9];
+const sleepCls=v=>{const [a,b]=slRange();return v<6?['zu kurz','var(--acc)']:v<a?['knapp','#e8a33d']:v<=b?['empfohlen','var(--ok)']:['mehr als empfohlen','#e8a33d']};
+const stepCls=v=>v>=7000?['gut','var(--ok)']:v>=4000?['mittel','#d6c94a']:['wenig','#e8a33d'];
+const cafCls=v=>v>400?['über 400 mg','var(--acc)']:['im Rahmen','var(--ok)'];
+const gluCls=v=>v>=11.1?['sehr hoch, ärztlich abklären','var(--acc)']:null;
+const HCLS={bps:v=>bpCls(v.s,v.d),bmi:bmiCls,vo2:vo2Cls,noise:dbCls,hphone:dbCls,rhr:rhrCls,spo2:spo2Cls,sleep:sleepCls,steps:stepCls,hcaf:cafCls,glu:gluCls,btemp:v=>typeof tmpCat==='function'?tmpCat(v):null};
 const hClsTag=(m,v)=>{const f=HCLS[m[0]],c=f&&v!=null?f(v):null;return c?` <span style="font-size:13px;font-weight:700;color:${c[1]}">${c[0]}</span>`:''};
 function labsHTML(){const L=S.labs||[],bp=(S.bp||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)),lb=bp.at(-1);
 return `<div class="card"><h2>🩸 Blutwerte und Blutdruck</h2><div class="lst">${lb?`<div><span><strong>Blutdruck</strong> <span class="mute">${fmtD(kd(lb.d))}</span></span><span class="num">${lb.s}/${lb.di} <span style="color:${bpCls(lb.s,lb.di)[1]}">${bpCls(lb.s,lb.di)[0]}</span></span>${bp.length>1?`<div style="grid-column:1/-1">${spark(bp.slice(-12).map(x=>x.s))}</div>`:''}</div>`:''}${LABS.map(([k,l,u,cl])=>{const v=L.filter(x=>x.k===k).sort((a,b)=>a.d.localeCompare(b.d));if(!v.length)return '';const x=v.at(-1),c=cl(x.v);return `<div><span><strong>${l}</strong> <span class="mute">${fmtD(kd(x.d))}</span></span><span class="num">${fmtW(x.v)} ${u} <span style="color:${c[1]}">${c[0]}</span></span>${v.length>1?`<div style="grid-column:1/-1">${spark(v.map(y=>y.v))}</div>`:''}</div>`}).join('')}</div>
@@ -3685,8 +3701,9 @@ wMini.onclick=()=>{wMin=false;go('training')};
 setInterval(wMiniUpd,1000);
 setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('button[data-wmin]');if(!b)return;wMin=true;render();scrollTo(0,0)}),0);
 /* Weitere Apple-Health-Werte */
-const HKX=[['bps','Blutdruck oben',' mmHg',v=>v>=140?'Höher als üblich. Bei mehreren Messungen ärztlich abklären.':''],['bpd','Blutdruck unten',' mmHg',v=>v>=90?'Höher als üblich. Bei mehreren Messungen ärztlich abklären.':''],['glu','Blutzucker',' mmol/l',null],['btemp','Körpertemperatur',' °C',v=>v>=38?'Erhöht. Heute eher Erholung statt hartem Training.':''],['hrr','Puls-Erholung nach 1 Min.',' bpm',null],['wspd','Gehtempo',' km/h',null],['steady','Gehstabilität',' %',v=>v&&v<50?'Eher tief. Gleichgewichtsübungen können helfen.':''],['mind','Achtsamkeit',' Min.',null],['noise','Umgebungslärm',' dB',v=>v>=80?'Laut. Längere Zeit über 80 dB kann dem Gehör schaden.':''],['hphone','Kopfhörer-Lautstärke',' dB',v=>v>=80?'Laut. Leiser stellen schont das Gehör.':''],['floors','Stockwerke',''],['walkm','Gehen und Laufen',' km',null],['hwater','Wasser (Health)',' ml',null],['hcaf','Koffein (Health)',' mg',v=>v>400?'Mehr als 400 mg, das empfohlene Maximum.':'']];
-function hkCtx(){const ks=Object.keys(S.days).sort().slice(-14),o=[];for(const [k,l,u] of HKX){const a=ks.map(x=>num(S.days[x][k])).filter(v=>v!=='');if(a.length)o.push(l+' '+(k==='walkm'?Math.round(a.reduce((x,y)=>x+y,0)/a.length/100)/10:Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10)+u.trim())}return o.length?'\nWeitere Health-Werte (Schnitt 14 Tage): '+o.join(', ')+'. Keine Diagnosen stellen.':''}
+const HKX=[['bps','Blutdruck oben',' mmHg',v=>v>=140?'Höher als üblich. Bei mehreren Messungen ärztlich abklären.':''],['bpd','Blutdruck unten',' mmHg',v=>v>=90?'Höher als üblich. Bei mehreren Messungen ärztlich abklären.':''],['glu','Blutzucker',' mmol/l',null],['btemp','Körpertemperatur',' °C',v=>v>=38?'Erhöht. Heute eher Erholung statt hartem Training.':''],['hrr','Puls-Erholung nach 1 Min.',' bpm',null],['wspd','Gehtempo',' km/h',null],['steady','Gehstabilität',' %',v=>v&&v<50?'Eher tief. Gleichgewichtsübungen können helfen.':''],['mind','Achtsamkeit',' Min.',null],['noise','Umgebungslärm',' dB',v=>v>=85?'Laut. Laut Suva schadet längere Zeit über 85 dB dem Gehör.':''],['hphone','Kopfhörer-Lautstärke',' dB',v=>v>=85?'Laut. Leiser stellen schont das Gehör.':''],['floors','Stockwerke',''],['walkm','Gehen und Laufen',' km',null],['hwater','Wasser (Health)',' ml',null],['hcaf','Koffein (Health)',' mg',v=>v>400?'Mehr als 400 mg, die Grenze der EFSA.':'']];
+function hkCtx(){const ks=Object.keys(S.days).sort().slice(-14),o=[];for(const [k,l,u] of HKX){const a=ks.map(x=>num(S.days[x][k])).filter(v=>v!=='');if(a.length)o.push(l+' '+(k==='walkm'?Math.round(a.reduce((x,y)=>x+y,0)/a.length/100)/10:Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10)+u.trim())}for(const [k,l,u] of [['resp','Atemfrequenz Schlaf','/Min.'],['spo2','Blutsauerstoff','%'],['wtemp','Handgelenk-Temp. Abweichung','°C'],['daylight','Tageslicht','Min.'],['hrr','Puls-Erholung','bpm'],['whr','Gehpuls','bpm']]){const a=ks.map(x=>num(S.days[x][k])).filter(v=>v!=='');if(a.length)o.push(l+' '+Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10+u)}
+return o.length?'\nWeitere Health-Werte (Schnitt 14 Tage): '+o.join(', ')+'. Keine Diagnosen stellen.':''}
 /* Einkaufsliste nach Abteilung und Export */
 const AISLE=[['🧴 Drogerie',/zahn|shampoo|duschgel|seife|deo|toilettenpapier|wc-|waschmittel|spülmittel|abwasch|creme|sonnencreme|tampon|binden|rasier|watte/i],['🥦 Gemüse und Obst',/salat|tomat|gurke|zwiebel|knoblauch|karott|rüebli|paprika|peperoni|zucchini|brokkoli|spinat|kartoffel|süsskart|avocado|apfel|banane|beere|zitron|limett|orange|birne|trauben|kiwi|mango|ananas|pilz|champignon|lauch|sellerie|ingwer|kräuter|petersil|basilik|koriander|kohl|aubergine|kürbis|fenchel|rucola|randen|frucht|obst|gemüse/i],['🧀 Milchprodukte und Eier',/milch|joghurt|jogurt|quark|skyr|käse|mozzarella|feta|rahm|butter|frischkäse|parmesan|ricotta|hüttenkäse|cottage|\bei\b|eier|haferdrink|sojadrink/i],['🥩 Fleisch und Fisch',/poulet|huhn|hähnchen|rind|hack|schwein|schinken|speck|trute|lachs|thun|fisch|crevett|garnel|wurst|salami|steak|lamm|tofu|tempeh/i],['🍞 Brot und Getreide',/brot|zopf|toast|knäcke|wrap|tortilla|haferflocken|müesli|granola|reis|\bpasta|nudel|spaghetti|couscous|bulgur|quinoa|mehl|gipfeli/i],['🥫 Vorrat',/dose|bohnen|linsen|kichererbs|mais|tomatenpassata|passata|öl|essig|salz|pfeffer|gewürz|honig|zucker|nüsse|nuss|mandel|samen|chia|leinsamen|erdnussbutter|sauce|sosse|senf|ketchup|bouillon|brühe|kokos|schokolade|proteinpulver|whey|riegel/i],['🧊 Tiefkühl',/tiefkühl|tk |gefroren|glace|eis\b/i],['🥤 Getränke',/wasser|saft|kaffee|tee|cola|bier|wein|drink/i]];
 function shopAisle(n){for(const [g,re] of AISLE)if(re.test(n))return g;return '🧺 Anderes'}
@@ -3728,29 +3745,29 @@ function stLabHTML(){const L=labNow();return `${stChk('data-sthide="lab"',stShow
 const HCAT={herz:['❤️','Herz','#ff375f'],atem:['🫁','Atmung','#40c8e0'],koerper:['🧍','Körper','#bf5af2'],akt:['🔥','Aktivität','#ff9f0a'],schlaf:['🛏️','Schlaf','#5e5ce6'],mehr:['🧩','Weitere','#30d158']};
 // [key, Name, Einheit, Kategorie, Quelle, Dezimalen, Summe statt Schnitt, Erklärung]
 const HM=[
-['rhr','Ruhepuls','bpm','herz','d:rhr',0,0,'Tiefer ist meist ein Zeichen guter Ausdauer. Steigt er ein paar Tage, kann Krankheit oder Stress dahinter stecken.'],
+['rhr','Ruhepuls','bpm','herz','d:rhr',0,0,'Laut Schweizerischer Herzstiftung schlägt ein gesundes Herz 60 bis 100 Mal pro Minute, bei Trainierten oft tiefer. Steigt er ein paar Tage über deinen Normalbereich, kann Krankheit oder Stress dahinter stecken.'],
 ['hrv','Herzfrequenzvariabilität','ms','herz','d:hrv',0,0,'Höher bedeutet meist gut erholt. Vergleiche nur mit deinen eigenen Werten.'],
 ['whr','Gehpuls','bpm','herz','d:whr',0,0,'Durchschnittlicher Puls beim Gehen. Sinkt mit besserer Fitness.'],
 ['hrr','Puls-Erholung','bpm','herz','d:hrr',0,0,'Wie stark der Puls 1 Minute nach dem Training fällt. Mehr ist besser.'],
 ['vo2','VO2max','ml/kg/min','herz','vo2',1,0,'Cardio-Fitness: wie viel Sauerstoff dein Körper nutzen kann. Eingeordnet nach Schweizer Referenzwerten (COmPLETE-Studie, Uni Basel).'],
 ['bps','Blutdruck','mmHg','herz','bp',0,0,'Einteilung der Schweizerischen Gesellschaft für Hypertonie: unter 120/80 optimal, bis 129/84 normal, bis 139/89 hoch normal, ab 140/90 hoch. Eine einzelne Messung ist keine Diagnose.'],
-['resp','Atemfrequenz im Schlaf','/Min.','atem','d:resp',1,0,'Atemzüge pro Minute im Schlaf. Stabil ist normal, ein Anstieg kann auf Krankheit hindeuten.'],
-['spo2','Blutsauerstoff','%','atem','d:spo2',0,0,'Meist 95 bis 100 %.'],
+['resp','Atemfrequenz im Schlaf','/Min.','atem','d:resp',1,0,'Atemzüge pro Minute im Schlaf. Stabil ist normal. Liegt sie deutlich über deinem Normalbereich, zeigt Satz in der Erholung einen Hinweis.'],
+['spo2','Blutsauerstoff','%','atem','d:spo2',0,0,'Nach WHO gilt ab 94 % als normal, unter 90 % als zu tief. Uhren messen nachts ungenauer, einzelne tiefe Werte sind oft Messfehler.'],
 ['kg','Gewicht','kg','koerper','w:kg',1,0,'Tägliche Schwankungen von 1 kg sind normal, der Trend zählt.'],
 ['fat','Körperfett','%','koerper','w:fat',1,0,'Anteil Fett am Körpergewicht.'],
 ['bmi','BMI','','koerper','bmi',1,0,'Einteilung nach BAG: unter 18,5 Untergewicht, 18,5 bis 24,9 Normalgewicht, 25 bis 29,9 Übergewicht, ab 30 Adipositas. Sagt nichts über Muskeln aus.'],
 ['mus','Fettfreie Masse','kg','koerper','w:mus',1,0,'Alles ausser Fett: Muskeln, Knochen, Wasser.'],
-['steps','Schritte','','akt','d:steps',0,1,''],
+['steps','Schritte','','akt','d:steps',0,1,'Ab etwa 7000 Schritten pro Tag sinkt das Risiko für viele Krankheiten deutlich, danach flacht der Nutzen ab (Lancet Public Health 2025). Schon 4000 statt 2000 Schritte helfen.'],
 ['walkm','Gehen und Laufen','km','akt','d:walkm',1,1,''],
 ['akcal','Aktivenergie','kcal','akt','d:akcal',0,1,''],
 ['exmin','Trainingsminuten','Min.','akt','d:exmin',0,1,''],
 ['floors','Stockwerke','','akt','d:floors',0,1,''],
-['daylight','Zeit im Tageslicht','Min.','akt','d:daylight',0,1,'Tageslicht hilft dem Schlaf-Rhythmus und der Stimmung.'],
-['sleep','Schlaf','Std.','schlaf','d:sleep',1,0,''],
+['daylight','Zeit im Tageslicht','Min.','akt','d:daylight',0,1,'Tageslicht hilft dem Schlaf-Rhythmus und der Stimmung. Unter Zusammenhänge siehst du, ob du nach hellen Tagen besser schläfst.'],
+['sleep','Schlaf','Std.','schlaf','d:sleep',1,0,'Empfehlung der National Sleep Foundation: 7 bis 9 Stunden, ab 65 Jahren 7 bis 8 Stunden.'],
 ['deep','Tiefschlaf','Std.','schlaf','d:deep',1,0,''],
 ['rem','REM-Schlaf','Std.','schlaf','d:rem',1,0,''],
-['wtemp','Handgelenk-Temperatur','°C','schlaf','d:wtemp',2,0,'Abweichung von deinem Normalwert in der Nacht.'],
-['wspd','Gehtempo','km/h','mehr','d:wspd',1,0,''],['steady','Gehstabilität','%','mehr','d:steady',0,0,''],['glu','Blutzucker','mmol/l','mehr','d:glu',1,0,''],['btemp','Körpertemperatur','°C','mehr','d:btemp',1,0,''],['mind','Achtsamkeit','Min.','mehr','d:mind',0,1,''],['noise','Umgebungslärm','dB','mehr','d:noise',0,0,'Laut Suva schadet Lärm ab 85 dB über längere Zeit dem Gehör.'],['hphone','Kopfhörer-Lautstärke','dB','mehr','d:hphone',0,0,'Laut Suva schadet Lärm ab 85 dB über längere Zeit dem Gehör.'],['hwater','Wasser','ml','mehr','d:hwater',0,1,''],['hcaf','Koffein','mg','mehr','d:hcaf',0,1,'Mehr als 400 mg pro Tag wird nicht empfohlen.']];
+['wtemp','Handgelenk-Temperatur','°C','schlaf','d:wtemp',2,0,'Abweichung von deinem Normalwert in der Nacht. Ab +0,5 °C zeigt Satz in der Erholung einen Hinweis, das kann ein frühes Zeichen für Krankheit sein.'],
+['wspd','Gehtempo','km/h','mehr','d:wspd',1,0,''],['steady','Gehstabilität','%','mehr','d:steady',0,0,''],['glu','Blutzucker','mmol/l','mehr','d:glu',1,0,'Grenzwerte gelten je nach Messzeitpunkt (nüchtern oder nach dem Essen). Satz warnt nur bei Werten ab 11,1 mmol/l, die nach WHO zu jeder Tageszeit zu hoch sind.'],['btemp','Körpertemperatur','°C','mehr','d:btemp',1,0,'Ab 38 °C gilt nach Swiss Olympic: kein Training.'],['mind','Achtsamkeit','Min.','mehr','d:mind',0,1,''],['noise','Umgebungslärm','dB','mehr','d:noise',0,0,'Laut Suva schadet Lärm ab 85 dB über längere Zeit dem Gehör.'],['hphone','Kopfhörer-Lautstärke','dB','mehr','d:hphone',0,0,'Laut Suva schadet Lärm ab 85 dB über längere Zeit dem Gehör.'],['hwater','Wasser','ml','mehr','d:hwater',0,1,''],['hcaf','Koffein','mg','mehr','d:hcaf',0,1,'Nach EFSA sind bis 400 mg pro Tag für gesunde Erwachsene unbedenklich, auf einmal höchstens 200 mg.']];
 function hSeries(m){const src=m[4],o={};if(src.startsWith('d:')){const f=src.slice(2);for(const [k,D] of Object.entries(S.days||{})){const v=num(D[f]);if(v!==''&&isFinite(v))o[k]=f==='walkm'?v/1000:v}if(f==='hrv'||f==='rhr'){}}
 else if(src.startsWith('w:')){const f=src.slice(2);for(const w of S.weights||[])if(+w[f]>0)o[w.d]=+w[f];if(f!=='kg')for(const [k,D] of Object.entries(S.days||{})){const v=num(D[f==='mus'?'lean':f]);if(v!==''&&!(k in o))o[k]=v}}
 else if(src.startsWith('m:')){const f=src.slice(2);for(const x of S.meas||[])if(+x[f]>0)o[x.d]=+x[f]}
