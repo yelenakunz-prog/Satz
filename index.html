@@ -1618,15 +1618,15 @@ let aiO=false,aiBusy=false,aiImg=null,aiErr='';
 const GEM_MODELS=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-3.6-flash','gemini-3.5-flash','gemini-flash-latest','gemini-2.5-flash-lite','gemini-2.5-flash'];
 let aiLive='';
 /* Gemini: schnelle Modelle zuerst, wenig Nachdenken, Antwort erscheint laufend, bei Überlastung nächstes Modell */
-async function gemCall(body,onText){const list=[...new Set([S.settings.gemModel2,...GEM_MODELS].filter(Boolean))],t0=Date.now();let last=null,tries=0;
-const cfg=m=>({maxOutputTokens:1500,temperature:.6,...(/^gemini-2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:/^gemini-(3|flash)/.test(m)?{thinkingConfig:{thinkingLevel:'low'}}:{})});
+async function gemCall(body,onText,noMore){const list=[...new Set([S.settings.gemModel2,...GEM_MODELS].filter(Boolean))],t0=Date.now();let last=null,tries=0;
+const cfg=m=>({maxOutputTokens:8192,temperature:.6,...(/^gemini-2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:/^gemini-(3|flash)/.test(m)?{thinkingConfig:{thinkingLevel:'low'}}:{})});
 for(const m of list){if(Date.now()-t0>55000)break;let noThink=false;
 for(let pass=0;pass<2;pass++){tries++;const ac=new AbortController();let to=setTimeout(()=>ac.abort(),20000),res,txt='';
-const b={...body,generationConfig:noThink?{maxOutputTokens:1500,temperature:.6}:cfg(m)};
+const b={...body,generationConfig:noThink?{maxOutputTokens:8192,temperature:.6}:cfg(m)};let fr='';
 try{res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':streamGenerateContent?alt=sse',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':S.settings.gemKey},body:JSON.stringify(b)});
-if(res.ok&&res.body){const rd=res.body.getReader(),dec=new TextDecoder();let buf='',block='';for(;;){const {done,value}=await rd.read();if(done)break;clearTimeout(to);to=setTimeout(()=>ac.abort(),20000);buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;try{const j=JSON.parse(line.slice(5));const part=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');if(part){txt+=part;onText&&onText(txt)}if(!txt&&j.promptFeedback&&j.promptFeedback.blockReason)block=j.promptFeedback.blockReason}catch(e){}}}
-clearTimeout(to);if(txt){if(S.settings.gemModel2!==m){S.settings.gemModel2=m;save()}return txt}if(block)throw {code:'blocked',msg:block};last={code:'empty'};break}}
-catch(e){clearTimeout(to);if(e&&e.code)throw e;if(txt){return txt}last={code:ac.signal.aborted?'timeout':'net'};if(!navigator.onLine)throw {code:'net'};break}
+if(res.ok&&res.body){const rd=res.body.getReader(),dec=new TextDecoder();let buf='',block='';for(;;){const {done,value}=await rd.read();if(done)break;clearTimeout(to);to=setTimeout(()=>ac.abort(),20000);buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;try{const j=JSON.parse(line.slice(5));const part=((j.candidates||[])[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');const f0=(j.candidates||[])[0]?.finishReason;if(f0)fr=f0;if(part){txt+=part;onText&&onText(txt)}if(!txt&&j.promptFeedback&&j.promptFeedback.blockReason)block=j.promptFeedback.blockReason}catch(e){}}}
+clearTimeout(to);if(txt){if(S.settings.gemModel2!==m){S.settings.gemModel2=m;save()}if(fr==='MAX_TOKENS'||(!fr&&!/[.!?)…:\]]\s*$/.test(txt)))return noMore?txt+'\n\n(Antwort abgeschnitten, schreib „weiter“)':await gemMore(body,txt,onText);return txt}if(block)throw {code:'blocked',msg:block};last={code:'empty'};break}}
+catch(e){clearTimeout(to);if(e&&e.code)throw e;if(txt){return noMore?txt+'\n\n(Antwort abgeschnitten, schreib „weiter“)':await gemMore(body,txt,onText)}last={code:ac.signal.aborted?'timeout':'net'};if(!navigator.onLine)throw {code:'net'};break}
 clearTimeout(to);let j={};try{j=await res.json()}catch(e){}const msg=(j.error&&j.error.message)||'';
 if(res.status===400&&/thinking/i.test(msg)&&!noThink){noThink=true;continue}
 if((res.status===400||res.status===403)&&/api.?key|API_KEY_INVALID|permission|denied/i.test(msg)&&!/model/i.test(msg))throw {code:'key',msg};
@@ -1634,6 +1634,8 @@ last={code:res.status===429?'rate_limited':res.status>=500?'busy':'model',msg:'H
 if(res.status===400&&!/model|not found|not supported/i.test(msg))throw last;
 break}}
 throw last||{code:'net'}}
+/* abgeschnittene Antwort einmal fortsetzen */
+async function gemMore(body,txt,onText){if(!body.contents)return txt+'\n\n(Antwort abgeschnitten, schreib „weiter“)';try{const more=await gemCall({...body,contents:[...body.contents,{role:'model',parts:[{text:txt}]},{role:'user',parts:[{text:'Deine Antwort wurde abgeschnitten. Mach genau an der Stelle weiter, ohne etwas zu wiederholen und ohne Einleitung.'}]}]},t=>onText&&onText(txt+t),1);return txt+more}catch(e){return txt+'\n\n(Antwort abgeschnitten, schreib „weiter“)'}}
 const aiMode=()=>sampleFn?'claude':S.settings.gemKey?'gemini':null;
 /* Coach-Kontext: nur was die Frage braucht. Sensible Daten nur, wenn für diese Nachricht eingeschaltet. */
 let aiInc=new Set();const AI_INC=[['labs','🩸 Blutwerte'],['cycle','🌸 Zyklus'],['mood','😊 Stimmung'],['fast','⏱ Fasten'],['ft','🏅 Fitness-Test']];
@@ -1869,7 +1871,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='272';
+const APPV='273';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -5837,6 +5839,9 @@ try{const out=aiMode()==='claude'?((await sampleFn(q,{modelTier:'default'})).tex
 for(const l of String(out).split('\n')){const p=l.replace(/^[\s\-*•]+/,'').split('|').map(x=>x.trim());if(p.length<5)continue;const pl=p[0].toLowerCase(),nm=un.find(u=>u.toLowerCase()===pl)||un.find(u=>pl.includes(u.toLowerCase())||u.toLowerCase().includes(pl));if(!nm)continue;const v=p.slice(1,5).map(x=>+String(x).replace(',','.').replace(/[^0-9.]/g,''));if(!(v[0]>=0&&v[0]<=950)||v.some(x=>!isFinite(x)))continue;const ug=+String(p[6]||'').replace(/[^0-9.]/g,'')||100;
 S.foods=[[nm,Math.round(v[0]),v[1],v[2],v[3],(p[5]||'Portion').slice(0,20),Math.min(1000,ug),0,{est:1}],...S.foods.filter(x=>x[0]!==nm)];n++}
 save();const pv=document.getElementById('rprev');if(pv)pv.innerHTML=recPrev();const m2=document.getElementById('recgmsg');if(m2)m2.textContent=n?n+' geschätzt und gespeichert. Du findest sie auch beim Eintragen.':'Hat nicht geklappt, versuch es nochmals.'}catch(x){if(msg)msg.textContent='Coach nicht erreichbar.';b.disabled=false}},true);
+
+/* Coach kennt gespeicherte Rezepte */
+{const acR=aiCtx;aiCtx=function(q,img){let r=acR.apply(this,arguments);try{const s=(q||'').toLowerCase();if(/rezept|gericht|kochen|essen|frühstück|mittag|abend|snack|idee|mahlzeit/.test(s)&&(S.recipes||[]).length)r+='\nGespeicherte Rezepte der Person (wenn neue gewünscht sind, keine davon und nichts sehr Ähnliches vorschlagen): '+S.recipes.slice(0,80).map(x=>x.n).filter(Boolean).join('; ')}catch(e){}return r}}
 
 /* Ruhigeres, minimalistisches Design */
 document.head.insertAdjacentHTML('beforeend',`<style id="mini">
