@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='323';
+const APPV='324';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -7104,6 +7104,41 @@ function trNextLbl(nd){const u=rpUnitToday();const a=nd&&nd!=='Ruhetag'?nd:'';co
 let sp='';try{sp=sportPageHTML().replace(/<button class="bk" data-ttab-home="1"[^>]*>[^<]*<\/button><h1[^>]*>Sport<\/h1>/,'')}catch(e){sp=''}
 const mk='<h2 style="margin:22px 0 8px">Mehr</h2>',blk=`<h2 style="margin:22px 0 8px">Sport</h2><div id="trsport">${sp}</div>`;return r.includes(mk)?r.replace(mk,blk+mk):r+blk}}
 {const o=kursHTML;kursHTML=function(){try{return o.apply(this,arguments)}catch(e){console.error(e);return `<div class="card"><strong>Das konnte nicht geladen werden.</strong><p class="mute keep" style="margin:6px 0 0;font-size:13px">Fehler: ${esc(String(e&&e.message||e))}. Bitte Screenshot an Claude.</p></div>`+(()=>{try{return dehnHTML()}catch(x){return ''}})()}}}
+
+/* Ziele allgemein: Kraft (1RM) plus Strecke (z. B. 10 km laufen) und Zeit (z. B. 10 km unter 60 Min.) aus den Sport-Einheiten */
+let sgTy='kraft';
+const sgT=m=>{const s=Math.round(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${mm}:${String(ss).padStart(2,'0')}`};
+const sgParse=v=>{v=String(v||'').trim().replace(',','.');if(!v)return 0;const p=v.split(':').map(Number);if(p.some(isNaN))return 0;return p.length===3?p[0]*60+p[1]+p[2]/60:p.length===2?p[0]+p[1]/60:p[0]};
+const sgDistSp=()=>spTabs().filter(t=>spDist(t));
+function sgUnits(sp){return (S.sport||[]).filter(x=>x.type===sp&&+x.km>0).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')))}
+function sgRow(g,i){const U=sgUnits(g.sp),last=U.at(-1),dd=x=>fmtD(kd(x.d)),km=x=>(g.sp==='Schwimmen'?fmtN(Math.round(x.km*1000))+' m':fmtW(Math.round(x.km*100)/100)+' km'),gl=g.sp==='Schwimmen'?fmtN(g.km*1000)+' m':fmtW(g.km)+' km';
+let p=0,done=false,info='',title='';
+if(g.ty==='dist'){title=`${gl} ${g.sp==='Laufen'?'laufen':esc(g.sp)}`;const best=U.reduce((a,x)=>+x.km>(a?+a.km:0)?x:a,null);p=best?Math.min(1,best.km/g.km):0;done=!!best&&best.km>=g.km;
+const wk=best&&!done?Math.max(1,Math.ceil(Math.log(g.km/best.km)/Math.log(1.1))):null;
+if(!best)info='Noch keine Einheit mit Strecke eingetragen';else{info=`Längste Einheit ${km(best)} am ${dd(best)} in ${sgT(+best.min||0)}`;if(last&&last!==best)info+=` · zuletzt ${km(last)} am ${dd(last)} in ${sgT(+last.min||0)}`;if(!done){const r=Math.max(0,g.km-best.km);info+=` · noch ${g.sp==='Schwimmen'?fmtN(Math.round(r*1000))+' m':fmtW(Math.round(r*10)/10)+' km'}, machbar in ca. ${wk} ${wk===1?'Woche':'Wochen'} (längste Einheit pro Woche höchstens 10 % länger)`}}}
+else{title=`${gl} unter ${sgT(g.min)}`;const hit=U.filter(x=>+x.km>=g.km*0.98&&+x.min>0).sort((a,b)=>a.min/a.km-b.min/b.km)[0],ok=hit&&hit.min*(g.km/hit.km)<=g.min+1e-9;done=!!ok;
+const C=U.filter(x=>+x.min>0&&+x.km>=Math.min(3,g.km/2)&&kd(x.d)>=Date.now()-120*864e5).map(x=>({x,e:x.min*Math.pow(g.km/x.km,1.06)})).sort((a,b)=>a.e-b.e)[0];
+p=C?Math.min(1,g.min/C.e):0;if(done)p=1;
+if(!C&&!hit)info='Noch keine passende Einheit. Ab 3 km rechnet die App deine Zeit hoch.';else{info=C?`Prognose aktuell ${sgT(C.e)} (aus ${km(C.x)} in ${sgT(+C.x.min)} am ${dd(C.x)})`:'';if(hit)info+=`${info?' · ':''}bestes Mal über die Strecke ${sgT(hit.min*(g.km/hit.km))} am ${dd(hit)}`;if(!done&&C)info+=` · noch ${sgT(Math.max(0,C.e-g.min))} schneller`}}
+return `<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row sb" style="flex-wrap:nowrap"><strong>${done?'🏆':SPI[g.sp]||'🎯'} ${title}</strong><button data-sgdel="${i}" aria-label="Ziel löschen" style="min-height:32px;padding:0 8px;border:0;background:none">×</button></div><div class="bar" style="height:10px;margin:6px 0"><i style="width:${p*100}%;${done?'background:var(--ok)':''}"></i></div><div class="mute" style="font-size:13px">${info}${done?' · geschafft 🎉':''}</div></div>`}
+{const kz=kzHTML;kzHTML=function(){const SG=S.sgoals||[],KG=S.kgoals||[];
+if(!KG.length&&!SG.length&&!kzAdd)return `<div class="card"><div class="row sb" style="flex-wrap:nowrap;gap:10px"><span><strong>🎯 Ziele</strong><br><span class="mute" style="font-size:13px">z. B. 100 kg Bankdrücken oder 10 km laufen, mit Prognose</span></span><button data-kzadd="1" style="min-height:36px;flex:none">+ Ziel</button></div></div>`;
+if(!KG.length&&!kzAdd)return `<div class="card"><div class="row sb" style="flex-wrap:nowrap"><h2 style="margin:0">🎯 Ziele</h2><button data-kzadd="1" style="min-height:36px">+ Ziel</button></div>${SG.map(sgRow).join('')}</div>`;
+let h=kz.apply(this,arguments).replace('🏆 Kraft-Ziele','🎯 Ziele');
+if(kzAdd){const sp=sgDistSp(),tys=[['kraft','Kraft'],...(sp.length?[['dist','Strecke'],['zeit','Zeit']]:[])];if(!tys.some(t=>t[0]===sgTy))sgTy='kraft';
+const chips=`<div class="row" style="gap:6px;margin-top:10px">${tys.map(([k,l])=>`<button class="chip ${sgTy===k?'on':''}" data-sgty="${k}">${l}</button>`).join('')}</div>`;
+const start=h.indexOf('<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px">');
+if(start>=0){if(sgTy==='kraft')h=h.slice(0,start)+chips+h.slice(start);else{const end=h.indexOf('Ziel speichern</button></div>',start)+'Ziel speichern</button></div>'.length;
+const f=`<div style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px"><label class="mute" style="display:block;font-size:13px">Sportart<select id="sgsp" style="display:block;width:100%;margin-top:4px">${sp.map(t=>`<option value="${esc(t)}">${SPI[t]||''} ${esc(t)}</option>`).join('')}</select></label><label class="mute" style="display:block;font-size:13px;margin-top:8px">Strecke in km<input id="sgkm" inputmode="decimal" placeholder="z. B. 10"></label>${sgTy==='zeit'?'<label class="mute" style="display:block;font-size:13px;margin-top:8px">Zielzeit (Minuten oder h:mm:ss)<input id="sgmin" inputmode="text" placeholder="z. B. 55 oder 1:05:00"></label>':''}<button class="pri" data-sgsave="1" style="width:100%;margin-top:10px">Ziel speichern</button></div>`;
+h=h.slice(0,start)+chips+f+h.slice(end)}}}
+if(SG.length){const rows=SG.map(sgRow).join('');const k=h.lastIndexOf('</div>');h=KG.length?h.slice(0,k)+rows+h.slice(k):h.replace(/<p class="mute keep" style="font-size:14px;margin:8px 0 0">Setz dir ein Ziel[\s\S]*?<\/div>$/,rows+'</div>')}
+return h}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sgty],[data-sgsave],[data-sgdel]');if(!b)return;e.stopPropagation();const d=b.dataset;
+if(d.sgty){sgTy=d.sgty;render();return}
+if(d.sgdel!=null){S.sgoals=(S.sgoals||[]).filter((_,i)=>i!==+d.sgdel);save();render();return}
+const sp=(document.getElementById('sgsp')||{}).value,km=num((document.getElementById('sgkm')||{}).value);let g={ty:sgTy,sp,km:sp==='Schwimmen'&&km>=50?km/1000:km,d:today()};
+if(!sp||!(km>0)){toast('Sportart und Strecke angeben');return}if(sgTy==='zeit'){g.min=sgParse((document.getElementById('sgmin')||{}).value);if(!(g.min>0)){toast('Zielzeit angeben, z. B. 55 oder 1:05:00');return}}
+S.sgoals=(S.sgoals||[]).concat(g);kzAdd=false;save();render();toast('Ziel gesetzt 🎯')},true);
 
 render();
 }
