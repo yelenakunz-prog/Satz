@@ -1884,7 +1884,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='317';
+const APPV='318';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -6831,6 +6831,17 @@ if(d.evsave){const n=(document.getElementById('evn')||{}).value||'',dt=(document
 const g=evGuess(n);if(g&&(!evTy||evTy==='allg')&&!(S.events||[]).some(q=>q.id===evEd&&q.ty&&q.ty!=='allg'))evTy=g.ty;const ty=evTy,X={...evX},gk=g&&g.km;
 setTimeout(()=>{const ev=(S.events||[]).find(q=>q.n===n.trim()&&q.d===dt);if(!ev)return;if(ev.ty==='lauf'){ev.km=X.km||gk||ev.km||null;ev.sp=ev.sp||'Laufen'}if(ev.ty==='hyrox'){ev.sp='Hyrox';ev.hy={div:X.div,g:X.g};const o=hyO();o.div=X.div;o.g=X.g}evX=null;save();render()},0)}},true);
 
+
+/* Hyrox-Übungen aus TikTok-Workout (5 Runden Zirkel) */
+{const X={"Burpee Box Jump Over":["Burpee über die Box",["Quadrizeps","Po","Brust"],"Burpee vor der Box, dann mit beiden Füssen auf oder über die Box springen. Weich landen, oben die Hüfte strecken."],
+"Elevated Reverse Lunge (Dumbbell)":["Ausfallschritt rückwärts erhöht (Kurzhantel)",["Quadrizeps","Po"],"Auf einer tiefen Box oder Hantelscheibe stehen, ein Bein nach hinten absenken, bis das Knie fast den Boden berührt. Pro Bein zählen."],
+"Elevated Reverse Lunge":["Ausfallschritt rückwärts erhöht",["Quadrizeps","Po"],"Wie oben, nur mit Körpergewicht. Oberkörper aufrecht, vorderes Knie über dem Fuss."],
+"Thruster (Dumbbell)":["Thruster (Kurzhantel)",["Quadrizeps","Po","Schultern"],"Kurzhanteln auf den Schultern, tiefe Kniebeuge, aus dem Schwung direkt über den Kopf drücken. Ein fliessender Ablauf."],
+"Rowing (Machine)":["Rudergerät (Meter)",["Rücken","Beinbeuger","Quadrizeps"],"Zuerst Beine, dann Rumpf, dann Arme. Zurück in umgekehrter Reihenfolge. Kräftig ziehen, ruhig zurück."],
+"SkiErg":["SkiErg (Meter)",["Rücken","Trizeps","Bauch"],"Arme hoch, mit Rumpf und Hüfte nach unten ziehen, Arme nah am Körper. Leicht in die Knie gehen."],
+"Run (Meter)":["Laufen (Meter)",["Quadrizeps","Waden"],"Im Wettkampftempo, gleichmässig. Wiederholungen zählen als Meter."],
+"Kettlebell Swing":["Kettlebell Swing",["Po","Beinbeuger"],"Aus der Hüfte schwingen, nicht aus den Armen. Rücken gerade, oben den Po fest anspannen, Kettlebell bis Brusthöhe."]};
+for(const [k,[de,mu,tp]] of Object.entries(X)){if(!EXDE[k])EXDE[k]=de;if(!MUS[k])MUS[k]=mu;if(!TIPS[k])TIPS[k]=tp}}
 /* Trainingsprofil, Wettkampf-Plan und Ordner für Kraftpläne */
 const TP0={exp:{k:1,h:0,l:0},wk:{k:3,h:0,l:0},kf:'muskeln',bf:2,dur:60,eq:'gym',rz:'weiter',lr:5,vol:'mehr',t5:0,note:''};
 function TP(){const t=S.tp=S.tp||JSON.parse(JSON.stringify(TP0));for(const k in TP0)if(t[k]==null)t[k]=JSON.parse(JSON.stringify(TP0[k]));return t}
