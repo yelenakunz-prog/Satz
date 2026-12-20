@@ -533,7 +533,7 @@ if(k==='gesund'){const st=num((peek(t)||{}).steps),g=+S.settings.stepGoal||8000;
 if(k==='schlaf'){const L=Array.from({length:7},(_,i)=>num((peek(shift(t,-i-0))||{}).sleep)).filter(x=>x!==''&&x>0),g=+S.settings.sleepH||8;if(!L.length)return ['Schlaf','noch keine Daten'];const a=L.reduce((x,y)=>x+y,0)/L.length;return ['Schlaf im Schnitt',fmtW(Math.round(a*10)/10)+' von '+fmtW(g)+' Std.',a/g]}
 if(k==='stress'){const n=wk.reduce((a,x)=>a+(((peek(x)||{}).rec)||[]).length,0);return ['Erholung diese Woche',n+'×',n/4]}}catch(e){}return ['','']}
 function goalsCardHTML(){const G=(S.goals||[]).filter(g=>g.home!==false&&GOALX.some(x=>x[0]===g.k));if(!G.length)return '';return `<div class="card"><div class="row sb" style="flex-wrap:nowrap"><h2 style="margin:0">🎯 Persönliche Ziele</h2><button data-goset="meineziele" style="border:0;background:none;color:var(--acc);min-height:30px;padding:0">Ändern ›</button></div>${G.map(g=>{const X=GOALX.find(x=>x[0]===g.k),[l,v,r]=goalVal(g.k);return `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row sb" style="flex-wrap:nowrap"><span><strong>${X[1]} ${X[2]}</strong><br><span class="mute" style="font-size:13px">${esc(l)}</span></span><span class="num" style="text-align:right">${esc(v)}</span></div>${r!=null?`<div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,Math.max(0,r*100))}%;background:${r>=1?'var(--ok)':'var(--acc)'}"></i></div>`:''}</div>`}).join('')}</div>`}
-function goalsSetHTML(){const G=S.goals||[];return `<div class="mute" style="font-size:14px">Was willst du erreichen? Tippe, um ein Ziel zu wählen. 🏠 zeigt es auf der Startseite.</div>${GOALX.map(([k,ic,l])=>{const g=G.find(x=>x.k===k);return `<div class="row sb" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding:6px 0;gap:6px"><button class="chip ${g?'on':''}" data-gl="${k}" style="flex:1;text-align:left">${ic} ${l}</button>${g?`<button class="chip ${g.home!==false?'on':''}" data-glh="${k}">${g.home!==false?'🏠 Startseite':'ausgeblendet'}</button>`:''}</div>`}).join('')}<h3 style="margin:16px 0 4px">📅 Termine</h3>`}
+function goalsSetHTML(){const G=S.goals||[];return `<div class="mute" style="font-size:14px">Was willst du erreichen? Tippe, um ein Ziel zu wählen. 🏠 zeigt es auf der Startseite.</div>${GOALX.map(([k,ic,l])=>{const g=G.find(x=>x.k===k);return `<div class="row sb" style="flex-wrap:nowrap;border-top:1px solid var(--line);padding:6px 0;gap:6px"><button class="chip ${g?'on':''}" data-gl="${k}" style="flex:1;text-align:left">${ic} ${l}</button>${g?`<button class="chip ${g.home!==false?'on':''}" data-glh="${k}">${g.home!==false?'🏠 Startseite':'Nicht auf Startseite'}</button>`:''}</div>`}).join('')}<h3 style="margin:16px 0 4px">📅 Termine</h3>`}
 setTimeout(()=>app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S.onb)return;const d=b.dataset;
 if(d.gl){S.goals=S.goals||[];const i=S.goals.findIndex(x=>x.k===d.gl);i>=0?S.goals.splice(i,1):S.goals.push({k:d.gl,home:true});save();render();return}
 if(d.glh){const g=(S.goals||[]).find(x=>x.k===d.glh);if(g){g.home=g.home===false;save();render()}return}}),0);
@@ -1884,7 +1884,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='306';
+const APPV='307';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -6801,6 +6801,19 @@ details[open]>summary::after{transform:rotate(90deg)}
 function iosTidy(root){(root||document).querySelectorAll('button:not([data-ios])').forEach(b=>{b.dataset.ios='1';if(b.closest('.iosrow,.stv,#recui'))return;const t=b.firstChild;if(!t||t.nodeType!==3)return;const m=/^\s*(\p{Extended_Pictographic}|[▶⚙↻✎])\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*\s*/u.exec(t.data);if(!m||m[0].length>=t.data.length)return;const n=emiName(m[1]);if(!n)return;t.data=t.data.slice(m[0].length);const s=document.createElement('span');s.className='iosbi';s.innerHTML=icoSvg(n,17,2.1);b.insertBefore(s,t)})}
 {let q=false;new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;iosTidy()})}).observe(document.body,{childList:true,subtree:true})}
 
+/* Persönliche Ziele wirken auf Ernährung und Training (und umgekehrt) */
+function goalHas(k){return (S.goals||[]).some(x=>x.k===k)}
+function goalApply(k,on){const msg=[],ab=goalHas('abnehmen'),mu=goalHas('muskeln'),kr=goalHas('kraft');
+if(['abnehmen','muskeln','kraft'].includes(k)){const g=ab&&(mu||kr)?'recomp':ab?'cut':mu?'bulk':'keep';if(S.nut&&S.nut.goal!==g){S.nut.goal=g;msg.push('Ernährung: '+GOALS[g][0])}}
+if(on&&(k==='muskeln'||k==='kraft')){const v=k==='kraft'?'kraft':'muskeln';if(TP().kf!==v){TP().kf=v;msg.push('Kraftziel: '+TPKF.find(x=>x[0]===v)[1])}}
+if(!on&&(k==='muskeln'||k==='kraft')){const o=k==='kraft'?'muskeln':'kraft';if(goalHas(o))TP().kf=o}
+if(on&&k==='ausdauer'){if(!modOn('sport')){areaSet('sport',true);msg.push('Sport eingeschaltet')}if(!TP().wk.l&&!TP().wk.h){TP().wk.l=1;msg.push('1 Ausdauer-Einheit pro Woche')}}
+if(on&&k==='beweglich'&&!modOn('dehnen')){areaSet('dehnen',true);msg.push('Dehnroutinen eingeschaltet')}
+if(on&&k==='skill'&&!modOn('skills')){areaSet('skills',true);msg.push('Calisthenics eingeschaltet')}
+save();if(msg.length)toast(msg.join(' · '))}
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S.onb)return;const d=b.dataset;
+if(d.gl){const k=d.gl,was=goalHas(k);setTimeout(()=>{if(goalHas(k)!==was){goalApply(k,!was);render()}},0);return}
+if(d.goal&&GOALS[d.goal]){const g=d.goal;setTimeout(()=>{if(S.nut.goal!==g)return;let G=S.goals=S.goals||[];const add=k=>{if(!G.some(x=>x.k===k))G.push({k,home:true})},del=k=>{S.goals=G=G.filter(x=>x.k!==k)};if(g==='cut'){add('abnehmen');del('muskeln')}else if(g==='bulk'){add('muskeln');del('abnehmen')}else if(g==='recomp'){add('abnehmen');if(!goalHas('kraft'))add('muskeln')}else del('abnehmen');save();render()},0)}},true);
 /* Termine: Lauf-Distanz und Hyrox-Kategorie */
 Object.assign(EVT,{hyrox:['🔥 Hyrox','Hyrox: Laufen unter Ermüdung, Stationen üben, Griffkraft. In den letzten 1 bis 2 Wochen weniger Umfang.']});
 {const o=EVT,k=Object.keys(o),e=Object.entries(o).filter(([x])=>x!=='wk'&&x!=='hyrox');const wk=o.wk,hy=o.hyrox;for(const x of k)delete o[x];for(const [x,v] of e){o[x]=v;if(x==='lauf')o.hyrox=hy}if(!o.hyrox)o.hyrox=hy;if(wk)o.wk=wk}
