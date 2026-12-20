@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='325';
+const APPV='326';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -7141,11 +7141,11 @@ if(!sp||!(km>0)){toast('Sportart und Strecke angeben');return}if(sgTy==='zeit'){
 S.sgoals=(S.sgoals||[]).concat(g);kzAdd=false;save();render();toast('Ziel gesetzt 🎯')},true);
 
 /* Training aufgeräumt: Ziele, Rennplan und Routinen eingeklappt (Zustand gemerkt), Countdown der Rennen sichtbar, kein zweiter Laufplan neben dem Rennplan */
-document.head.insertAdjacentHTML('beforeend','<style>details.trfold{padding:0!important;overflow:hidden}details.trfold>summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 16px;min-height:56px}details.trfold>summary::-webkit-details-marker{display:none}html body details.trfold>summary::after{content:""!important;flex:none!important;width:9px!important;height:9px!important;font-size:0!important;margin:0 4px 0 auto!important;border-right:2px solid var(--mute)!important;border-bottom:2px solid var(--mute)!important;transform:rotate(-45deg)!important;transition:transform .2s}html body details.trfold[open]>summary::after{transform:rotate(45deg)!important}html body details.trfold>summary .trico{width:30px!important;height:30px!important;min-height:0!important;border-radius:8px;display:grid!important;place-items:center;flex:none;color:#fff}html body details.trfold>summary .trico svg{width:18px;height:18px}details.trfold>summary .trt{flex:1;min-width:0}details.trfold>summary .trs{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}.trin{padding:0 16px 14px}.trcd{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.trcd span{font-size:12px;padding:3px 9px;border-radius:12px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-weight:600}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>details.trfold{padding:0!important;overflow:hidden}details.trfold>summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 16px;min-height:56px}details.trfold>summary::-webkit-details-marker{display:none}html body details.trfold>summary::after{display:none!important;content:none!important}.trch{flex:none;color:var(--mute);display:grid;transition:transform .2s}details.trfold[open]>summary .trch{transform:rotate(90deg)}html body details.trfold>summary .trico{width:30px!important;height:30px!important;min-height:0!important;border-radius:8px;display:grid!important;place-items:center;flex:none;color:#fff}html body details.trfold>summary .trico svg{width:18px;height:18px}details.trfold>summary .trt{flex:1;min-width:0}details.trfold>summary .trs{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}.trin{padding:0 16px 14px}.trcd{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.trcd span{font-size:12px;padding:3px 9px;border-radius:12px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-weight:600}</style>');
 const trOpen=k=>!!((S.settings.fold||{})[k]);
-function trFold(k,ic,col,title,sub,inner,extra,force){return `<details class="card trfold" data-fold="${k}" ${force||trOpen(k)?'open':''}><summary><span class="trico" style="background:${col}">${icoSvg(ic,18,2.2)}</span><span class="trt"><strong>${title}</strong>${sub?`<span class="trs">${sub}</span>`:''}${extra||''}</span></summary><div class="trin">${inner}</div></details>`}
+function trFold(k,ic,col,title,sub,inner,extra,force){return `<details class="card trfold" data-fold="${k}" ${force||trOpen(k)?'open':''}><summary><span class="trico" style="background:${col}">${icoSvg(ic,18,2.2)}</span><span class="trt"><strong>${title}</strong>${sub?`<span class="trs">${sub}</span>`:''}${extra||''}</span><span class="trch">${icoSvg('chevron-right',18,2.4)}</span></summary><div class="trin">${inner}</div></details>`}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-fold]'))return;const f=S.settings.fold=S.settings.fold||{};if(d.open)f[d.dataset.fold]=1;else delete f[d.dataset.fold];save()},true);
-{const kz=kzHTML;kzHTML=function(){const h=kz.apply(this,arguments),KG=S.kgoals||[],SG=S.sgoals||[];if(!KG.length&&!SG.length&&!kzAdd)return h;
+{const kz=kzHTML;kzHTML=function(){const h=kz.apply(this,arguments),KG=S.kgoals||[],SG=S.sgoals||[];if(!KG.length&&!SG.length&&!kzAdd)return trFold('ziele','target','#e2683c','Ziele','z. B. 100 kg Bankdrücken oder 10 km laufen','<button data-kzadd="1" style="width:100%">+ Ziel setzen</button>');
 const t=[...KG.map(g=>fmtW(g.kg)+' kg '+deN(g.n)),...SG.map(g=>(g.sp==='Schwimmen'?fmtN(g.km*1000)+' m':fmtW(g.km)+' km')+(g.ty==='zeit'?' unter '+sgT(g.min):''))];
 let inner=h.replace(/^<div class="card">/,'').replace(/<\/div>\s*$/,'').replace('<h2 style="margin:0">🎯 Ziele</h2>','<span></span>');
 return trFold('ziele','target','#e2683c','Ziele',`${t.length} ${t.length===1?'Ziel':'Ziele'}${t.length?' · '+esc(t.join(' · ')):''}`,inner,'',kzAdd)}}
@@ -7154,14 +7154,19 @@ let rpWShow=false;
 function trRaceHTML(){const f=rfAct();if(!f||!f.plan)return '';const w=rpWeekIdx(f),R=rpRacesOf(f).filter(r=>r.d>=today()).sort((a,b)=>a.d.localeCompare(b.d));
 rpWShow=true;let inner='';try{inner=rpWeekHTML(f)}finally{rpWShow=false}inner=inner.replace(/^<div class="mute"[^>]*>[\s\S]*?<\/div>/,'');
 const cd=R.length?`<span class="trcd">${R.map(r=>{const d=Math.round((kd(r.d)-kd(today()))/864e5);return `<span>${esc(r.n.length>22?r.n.slice(0,21)+'…':r.n)} ${d>0?'in '+d+' Tagen':'heute'}</span>`}).join('')}</span>`:'';
-return trFold('rp','flag','var(--acc)','Rennplan',`Woche ${Math.min(w+1,f.wks)} von ${f.wks} · ${rpPhase(f,w)}`,inner,cd)}
-{const o=spRows;spRows=function(t){const R=o(t);try{const f=rfAct();if(f&&f.plan&&(t==='Laufen'||t==='Hyrox'))return R.filter(r=>r[0]!=='plan')}catch(e){}return R}}
+return trFold('rp','flag','var(--acc)','Wettkämpfe',`Woche ${Math.min(w+1,f.wks)} von ${f.wks} · ${rpPhase(f,w)}`,inner+'<button class="rflink" data-trcomp="1" style="margin-top:10px">Wettkämpfe verwalten ›</button>',cd)}
+{const o=spRows;spRows=function(t){const R=o(t);if(spPg==='comp'&&R.some(r=>r[0]==='comp'))return R;try{const f=rfAct();if(f&&f.plan)return R.filter(r=>r[0]!=='comp'&&!(r[0]==='plan'&&(t==='Laufen'||t==='Hyrox')))}catch(e){}return R}}
 {const vt=vTraining;vTraining=function(){const r=vt.apply(this,arguments),A=wMin?null:S.active;if(A||tSet||edT||typeof r!=='string'||ttab()!=='kraft'||spPg)return r;
 const mk='<div class="row sb" style="margin:18px 0 6px;flex-wrap:nowrap"><h2 style="margin:0">Routinen</h2>',i=r.indexOf(mk);if(i<0)return r;
 let j=r.indexOf('<h2 style="margin:22px 0 8px">Sport</h2>',i);if(j<0)j=r.indexOf('<h2 style="margin:22px 0 8px">Mehr</h2>',i);if(j<0)j=r.length;
 const sec=r.slice(i,j).replace('<h2 style="margin:0">Routinen</h2>','<span></span>').replace('margin:18px 0 6px;flex-wrap:nowrap','margin:0 0 6px;flex-wrap:nowrap');
 const fl=(()=>{try{rfInit();return S.rf.l.map(f=>f.n)}catch(e){return []}})(),sub=fl.length>1?fl.join(' · '):ORDER.join(' · ');
-return r.slice(0,i)+trRaceHTML()+trFold('rout','dumbbell','#e2683c','Routinen',esc(sub),sec)+r.slice(j)}}
+let rest=r.slice(j);const sm=rest.match(/<h2 style="margin:22px 0 8px">Sport<\/h2><div id="trsport">([\s\S]*?)<\/div>(?=<h2 style="margin:22px 0 8px">Mehr<\/h2>|$)/);
+if(sm){const mon=wkMon(),wk=(S.sport||[]).filter(x=>x.d>=mon),last=(S.sport||[]).slice().sort((a,b)=>(b.d+(b.t||'')).localeCompare(a.d+(a.t||'')))[0];
+const sub=`Diese Woche ${wk.length}× · ${wk.reduce((a,x)=>a+(+x.min||0),0)} Min.${last?' · zuletzt '+esc(last.type)+' '+fmtD(kd(last.d)):''}`;
+rest=rest.replace(sm[0],trFold('sport','footprints','#52a46b','Sport',sub,`<div id="trsport">${sm[1]}</div>`))}
+return r.slice(0,i)+trRaceHTML()+trFold('rout','dumbbell','#e2683c','Routinen',esc(sub),sec)+rest}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-trcomp]');if(!b)return;e.stopPropagation();spSel=spTabs().includes('Laufen')?'Laufen':spTabs()[0];spPg='comp';render();scrollTo(0,0)},true);
 
 render();
 }
