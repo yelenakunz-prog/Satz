@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='326';
+const APPV='327';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -7069,10 +7069,10 @@ w_oben:{n:'Vor Oberkörper-Training',i:'💪',w:1,f:1,l:[["Armkreisen",40],["Kat
 w_beine:{n:'Vor Beintraining',i:'🦵',w:1,f:1,l:[["Hüftkreisen",30],...LR("Beinpendel vorwärts",20),["Kniebeuge ohne Gewicht",40],["Ausfallschritt mit Drehung",40],["Hüftbrücke",40],["Tiefe Hocke",40],["Wadenheben",30]]},
 n_lauf:{n:'Nach dem Laufen',i:'🏃',l:[...LR("Wade an der Wand",30),...LR("Quadrizeps stehend",30),...LR("Ausfallschritt",35),["Beinrückseite sitzend",45],...LR("Taube",40),["Knie zur Brust",40]]},
 n_hyrox:{n:'Nach Hyrox und HIIT',i:'🫁',l:[["Kind",45],...LR("Ausfallschritt",35),...LR("Quadrizeps stehend",30),...LR("Wade an der Wand",30),...LR("Brust am Türrahmen",30),...LR("Drehung liegend",30),["Katze-Kuh",40]]}});
-const rReal=R=>R.l.reduce((a,x)=>a+x[1]+(R.f?3:20),0);
+const rReal=R=>(Array.isArray(R&&R.l)?R.l:[]).reduce((a,x)=>a+x[1]+(R.f?3:20),0);
 const rShortL=R=>{if(rReal(R)<=400)return null;const G=[];for(const x of R.l){const b=stBase(x[0]),g=G[G.length-1];if(g&&g.b===b&&/ (links|rechts)$/.test(x[0]))g.l.push(x);else G.push({b,l:[x]})}const sc=l=>l.map(([n,t])=>[n,Math.max(R.f?15:20,Math.round(t*.7/5)*5)]);let K=G.map(g=>({b:g.b,l:sc(g.l)}));const real=()=>rReal({f:R.f,l:K.flatMap(g=>g.l)});while(real()>330&&K.length>3)K.splice(K.length-2,1);return K.flatMap(g=>g.l)};
 for(const k of Object.keys(ROUT)){const R=ROUT[k];if(R.sp||R.ks||!Array.isArray(R.l)||k==='spagat')continue;const sl=rShortL(R);if(sl)ROUT[k+'_k']=Object.assign({},R,{n:R.n+' (kurz)',l:sl,ks:1,b:k})}
-const rMinR=k=>Math.max(1,Math.round(rReal(ROUT[k])/60));
+const rMinR=k=>{let L=[];try{L=rItems(k)||[]}catch(e){}return Math.max(1,Math.round(rReal({f:ROUT[k]&&ROUT[k].f,l:L})/60))};
 function rCard(k,sug,done){const L=rItems(k),names=[...new Set(L.map(x=>stBase(x[0])))],ks=ROUT[k+'_k'];
 return `<div class="card" style="${k===sug?'border-color:var(--acc)':''}"><div class="row sb" style="flex-wrap:nowrap;gap:8px"><div style="min-width:0"><h2 style="margin:0">${ROUT[k].i} ${esc(ROUT[k].n)}</h2><span class="mute">${rMinR(k)} Min. · ${L.length} Übungen${k===sug?' · <span style="color:var(--acc)">passt heute</span>':''}${done.includes(k)||done.includes(k+'_k')?' · heute ✓':''}</span></div><span class="row" style="flex-wrap:nowrap;gap:6px">${ks?`<button data-rt="${k}_k" style="white-space:nowrap;min-height:40px">${rMinR(k+'_k')} Min.</button>`:''}<button class="pri" data-rt="${k}" style="white-space:nowrap;min-height:40px">▶ ${ks?'Voll':'Start'}</button></span></div><div style="display:flex;gap:4px;overflow-x:auto;margin-top:10px">${names.map(n=>`<div style="text-align:center;flex:0 0 76px"><div style="display:flex;justify-content:center">${poseSVG(STP[stKey(n)]||'stand',56)}</div><div class="mute" style="font-size:11px;line-height:1.2">${esc(n)}</div></div>`).join('')}</div></div>`}
 function rpTodayTy(){try{const f=rfAct();if(!f||!f.plan)return null;const d=new Date().getDay(),x=f.plan[d];if(!x)return null;const L=rpWeekList(f).find(q=>q[0]===d);return /wall ?ball|station|sled|burpee|compromised|hyrox|sandbag|skierg|ruder/i.test(L?L[2]+' '+L[3]:'')||x==='h'?'h':'l'}catch(e){return null}}
