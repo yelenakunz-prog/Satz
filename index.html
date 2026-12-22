@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='329';
+const APPV='330';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -3830,7 +3830,7 @@ if(hRange==='W'||hRange==='M'){const n=hRange==='W'?7:30;for(let i=n-1;i>=0;i--)
 else if(hRange==='6'){for(let i=25;i>=0;i--){const a=shift(t,-i*7-6),z=shift(t,-i*7),X=L.filter(y=>y.d>=a&&y.d<=z).map(hVal);B.push({l:i%4===0?kd(z).toLocaleDateString('de-CH',{month:'short'}):'',v:X.length?X.reduce((p,q)=>p+q,0)/X.length:null})}r0=shift(t,-181);r1=t}
 else{for(let i=11;i>=0;i--){const d=new Date(kd(t));d.setDate(1);d.setMonth(d.getMonth()-i);const mo=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),X=L.filter(y=>y.d.startsWith(mo)).map(hVal);B.push({l:d.toLocaleDateString('de-CH',{month:'narrow'}),v:X.length?X.reduce((p,q)=>p+q,0)/X.length:null})}r0=shift(t,-364);r1=t}
 const V=B.map(b=>b.v).filter(v=>v!=null),avg=V.length?V.reduce((a,b)=>a+b,0)/V.length:null,mn=V.length?Math.min(...V):0,mx=V.length?Math.max(...V):1;
-const step=(()=>{const span=(sum?mx:mx-mn)||Math.max(1,Math.abs(mx)*.04),raw=span/3,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p})(),lo=sum?0:Math.floor((mn-step*.5)/step)*step,hi=Math.ceil((mx+step*.3)/step)*step||step;
+const step=(()=>{const span=sum?mx||1:Math.max(mx-mn,Math.abs(mx)*(m[5]===2?.01:.04))||1,raw=span/3,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p})(),lo=sum?0:Math.floor((mn-step*.5)/step)*step,hi=Math.ceil((mx+step*.3)/step)*step||step;
 const W=300,H=190,PR=36,bw=W/B.length,y=v=>H-(v-lo)/((hi-lo)||1)*H,ticks=[];for(let v=lo;v<=hi+1e-9;v+=step)ticks.push(v);
 const pts=B.map((b,i)=>b.v==null?null:[(i*bw+bw/2),y(b.v)]),seg=[pts.filter(Boolean)];
 const P=L.filter(x=>x.d>=shift(t,-90)&&x.d<shift(t,-6)).map(hVal),pm=P.length>=10?P.reduce((a,b)=>a+b,0)/P.length:null,sd=pm!=null?Math.sqrt(P.reduce((a,b)=>a+(b-pm)**2,0)/P.length):0;
@@ -3847,7 +3847,7 @@ ${avg!=null&&sum?`<line x1="0" x2="${W}" y1="${y(avg).toFixed(1)}" y2="${y(avg).
 ${V.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">${[['Tiefster',mn],['Ø',avg],['Höchster',mx]].map(([k,v])=>`<div class="card" style="margin:0;padding:8px;text-align:center"><div class="mute" style="font-size:12px">${k}</div><strong>${hFmt(m,v)}</strong></div>`).join('')}</div>`:'<p class="mute">Keine Daten in diesem Zeitraum.</p>'}
 ${pm!=null&&!sum?`<p style="margin:12px 0 0"><span style="display:inline-block;width:12px;height:12px;background:${col};opacity:.3;border-radius:3px;vertical-align:-1px"></span> Dein Normalbereich: <strong>${hFmt(m,pm-sd)} bis ${hFmt(m,pm+sd)} ${m[2]}</strong></p>`:''}
 ${hInsight(m,L)}
-<details style="margin-top:12px"><summary class="mute">Alle Messungen</summary><div class="lst" style="margin-top:6px">${L.slice(-30).reverse().map(x=>`<div><span>${fmtD(kd(x.d))}</span><span class="num">${hFmt(m,x.v)} ${m[2]}</span></div>`).join('')}</div></details>`}
+<details style="margin-top:12px" ${L.length<=12?'open':''}><summary class="mute">Alle Messungen</summary><div class="lst" style="margin-top:6px">${L.slice(-30).reverse().map(x=>`<div><span>${fmtD(kd(x.d))}</span><span class="num">${hFmt(m,x.v)} ${m[2]}</span></div>`).join('')}</div></details>`}
 
 /* Fitness: Einheiten mit Detail, Sport dazu; Körper in Gesundheit und Einstellungen */
 MEAS.forEach(([k,l])=>HM.push([k,l,'cm','koerper','m:'+k,1,0,'']));
@@ -6566,7 +6566,7 @@ async function brFill(){for(const f of document.querySelectorAll('[data-brph]'))
 {const wd0=wDetail;wDetail=function(id){wd0.apply(this,arguments);const w=S.workouts.find(x=>String(x.id)===String(id));if(!w||!w.ph||hEl.hidden||!MOM().some(m=>m.id===w.ph))return;const h=hEl.querySelector('h2'),dt=h&&h.nextElementSibling;if(dt){dt.insertAdjacentHTML('afterend',brFig(w.ph));brFill()}}}
 const brDL=d=>{const x=kd(d);return ['So','Mo','Di','Mi','Do','Fr','Sa'][x.getDay()]+' '+x.getDate()+'.'+(x.getMonth()+1)+'.'};
 function storiesHTML(){const L=MOM();if(!L.length)return '';setTimeout(brFill,0);return `<div class="card"><strong style="font-size:17px">📸 Satz-Momente</strong><div class="strow">${L.slice(0,30).map((m,i)=>`<button class="stb" data-st="${i}" aria-label="${esc((m.t||m.wn||'Satz-Moment')+', '+brDL(m.d))}"><span class="stc"><figure data-brph="${m.id}" style="margin:0"><img alt=""></figure></span><span class="stl">${esc(brDL(m.d))}</span></button>`).join('')}</div></div>`}
-{const f0=vFort;vFort=function(){const r=f0.apply(this,arguments),h=storiesHTML();if(!h)return r;const k=r.indexOf('</h1>');return k<0?h+r:r.slice(0,k+5)+h+r.slice(k+5)}}
+{const f0=vFort;vFort=function(){const r=f0.apply(this,arguments),h=storiesHTML();if(!h||hCat)return r;const k=r.indexOf('</h1>');return k<0?h+r:r.slice(0,k+5)+h+r.slice(k+5)}}
 function momShow(i){const L=MOM();if(i<0)i=0;if(i>=L.length){momClose();return}momI=i;const m=L[i];clearTimeout(momT);
 sheet.innerHTML=`<div class="stv"><div class="stbars">${L.map((_,j)=>`<i class="${j<i?'full':j===i?'run':''}"></i>`).join('')}</div><div class="sthd"><div><strong>${esc(m.t||m.wn||'Satz-Moment')}</strong><div style="font-size:13px;opacity:.8">${esc([m.t&&m.wn?m.wn:'',brDL(m.d)].filter(Boolean).join(' · '))}</div></div><button data-stx="1" aria-label="Schliessen">×</button></div><figure data-brph="${m.id}" style="margin:0;flex:1;display:flex;align-items:center;justify-content:center;min-height:0"><img alt="${esc(m.t||'Satz-Moment')}" style="max-width:100%;max-height:100%;object-fit:contain"></figure><div class="stnav"><button data-stp="1" aria-label="Zurück"></button><button data-stn="1" aria-label="Weiter"></button></div><button data-stdel="1" class="stdel">Löschen</button></div>`;
 sheet.hidden=false;sheet.dataset.st='1';document.body.style.overflow='hidden';brFill();momT=setTimeout(()=>momShow(momI+1),5000)}
@@ -7364,6 +7364,39 @@ if(S.setup&&!S.onb)S.setup.sl=Object.assign(S.setup.sl||{},R);else for(const [n,
 const T=S.settings.caliTest||{};S.settings.caliTest={d:today(),r:Object.assign({},T.r,R),v:Object.assign({},T.v,JSON.parse(JSON.stringify(cq.val)))};cqClose();save();render();toast('Stufen übernommen 🤸')}},true);
 ctEl.addEventListener('input',e=>{if(e.target.id!=='cqin'||!cq)return;const t=e.target.value.trim();cqSet(t===''?null:parseInt(t,10));document.getElementById('cqhint').innerHTML=cqHint()});
 {const o=ctCardHTML;ctCardHTML=function(){return o.apply(this,arguments).replace('In 3 Minuten herausfinden, wo du bei den wichtigsten Skills stehst.','Mit Stoppuhr und Zahlen herausfinden, wo du stehst.')}}
+
+/* v330: Suche im Verlauf (Werte, Bereiche, Übungen, Sportarten, Trainings) und Zeitraum mit Daten */
+const VSY={vo2:'v02 vo2max cardio fitness ausdauer kondition sauerstoffaufnahme lunge',rhr:'puls herzfrequenz herz ruhe',hrv:'hrv erholung stress variabilität',whr:'puls gehen herz',hrr:'puls erholung herz',bps:'blutdruck hypertonie systolisch diastolisch',resp:'atmung atem schlaf',spo2:'sauerstoff sättigung spo2 blut',kg:'waage abnehmen zunehmen kilo',fat:'kfa fettanteil körperfettanteil',bmi:'body mass index',mus:'muskelmasse muskeln magermasse',steps:'gehen laufen spazieren',walkm:'strecke distanz kilometer',akcal:'kalorien verbrauch kcal',exmin:'training bewegung minuten',floors:'treppen etagen',daylight:'sonne licht draussen',sleep:'schlafdauer nacht',deep:'schlafphasen nacht',rem:'schlafphasen traum',wtemp:'temperatur fieber',btemp:'temperatur fieber',glu:'zucker glukose',hwater:'trinken',hcaf:'kaffee',noise:'lautstärke gehör',hphone:'musik lautstärke gehör',mind:'meditation',einheiten:'trainings workouts liste',kraftx:'gym gewichte muskeln rekorde 1rm',ausdauer:'cardio laufen',erfolge:'abzeichen',herz:'puls',zyklus:'periode',labor:'blutwerte eisen vitamin arzt',well:'stimmung laune',essen:'kalorien protein ernährung',rueckblick:'woche monat jahr statistik kalender',test:'liegestütz test'};
+const vN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/₂/g,'2').replace(/ß/g,'ss');
+const vNear=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(a.length<b.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1};
+let vQ='';
+function vIndex(){const O=[],dt=d=>d===today()?'heute':fmtD(kd(d));
+for(const m of HM){const L=hSeries(m),x=L.at(-1);O.push({t:m[1],s:x?`${hFmt(m,x.v)} ${m[2]} · ${dt(x.d)}`:'Noch keine Werte',k:VSY[m[0]]||'',ic:HCAT[m[3]][0],go:'hm:'+m[0],r:x?0:5})}
+const seen=new Set();for(const z of vMenuHTML('').matchAll(/data-hcat="(\w+)"/g)){const c=z[1];if(seen.has(c))continue;seen.add(c);const X=VSEC[c]||HCAT[c]||HEXTRA[c];if(X)O.push({t:X[1],s:'Bereich',k:VSY[c]||'',ic:X[0],go:'cat:'+c,r:1})}
+const E={},W={};for(const w of S.workouts){const d=dk(new Date(w.start));if(w.title&&(!W[w.title]||W[w.title].start<w.start))W[w.title]=w;for(const e of w.ex||[]){const n=e.n||e.name;if(n&&(!E[n]||E[n]<d))E[n]=d}}
+for(const n in E)O.push({t:deN(n),s:'Übung · zuletzt '+dt(E[n]),k:n+' '+(musOf(n)||[]).join(' '),ic:'🏋️',go:'ex:'+n,r:2});
+for(const t in W)O.push({t,s:'Training · zuletzt '+dt(dk(new Date(W[t].start))),k:'gym krafttraining',ic:'🏋️',go:'wd:'+W[t].id,r:1});
+const P={};for(const x of S.sport||[])if(+x.min>0&&(!P[x.type]||P[x.type]<x.d))P[x.type]=x.d;for(const t in P)O.push({t,s:'Sport · zuletzt '+dt(P[t]),k:t==='Laufen'?'joggen running':t==='Velo'?'fahrrad rad':'',ic:SPI[t]||'🏃',go:'sp:'+t,r:1});
+return O}
+function vFind(q){const T=vN(q).split(/[^a-z0-9]+/).filter(w=>w&&!/^(mein|meine|meinen|wert|werte|verlauf|der|die|das)$/.test(w));if(!T.length)return [];
+return vIndex().map(o=>{const t=vN(o.t),h=(t+' '+vN(o.k)),c=h.replace(/[^a-z0-9]/g,''),ws=h.split(/[^a-z0-9]+/),tc=t.replace(/[^a-z0-9]/g,'');let sc=o.r;for(const w of T){if(tc.startsWith(w))continue;if(tc.includes(w)){sc+=1;continue}if(ws.some(x=>x.startsWith(w))||(w.length<3&&c.includes(w))||(w.length>3&&c.includes(w))){sc+=3;continue}if(w.length>3&&ws.some(x=>vNear(w,x)||vNear(w,x.slice(0,w.length)))){sc+=6;continue}return null}return [sc,o]}).filter(Boolean).sort((a,b)=>a[0]-b[0]).slice(0,14).map(x=>x[1])}
+function vResHTML(){const L=vFind(vQ);if(!L.length)return `<div class="card"><p class="mute keep" style="margin:0">Nichts gefunden zu „${esc(vQ.trim())}“. Versuch es mit einem Wert, einer Übung oder einer Sportart.</p></div>`;
+return `<div class="card" style="padding-top:2px;padding-bottom:2px">${L.map((o,i)=>`<button data-vgo="${esc(o.go)}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none!important;border:0;${i?'border-top:1px solid var(--line);':''}border-radius:0;padding:10px 2px;min-height:54px;font:inherit;color:var(--ink)"><span style="width:26px;text-align:center;flex:none;font-size:18px">${o.ic}</span><span style="flex:1;min-width:0"><strong>${esc(o.t)}</strong><br><span class="mute" style="font-size:14px">${esc(o.s)}</span></span><span class="mute">›</span></button>`).join('')}</div>`}
+function vShow(){const a=document.getElementById('vres'),b=document.getElementById('vrest');if(!a||!b)return;const on=!!vQ.trim();a.innerHTML=on?vResHTML():'';b.hidden=on}
+{const vf=vFort;vFort=function(){const r=vf.apply(this,arguments);if(hCat||typeof r!=='string')return r;const k='<h1>Verlauf</h1>',i=r.indexOf(k);if(i<0)return r;const on=!!vQ.trim();
+return r.slice(0,i+k.length)+`<input id="vq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Suchen, z. B. VO2max" aria-label="Im Verlauf suchen" value="${esc(vQ)}" style="display:block;width:100%;margin:8px 0 12px"><div id="vres" aria-live="polite">${on?vResHTML():''}</div><div id="vrest" ${on?'hidden':''}>${r.slice(i+k.length)}</div>`}}
+document.addEventListener('input',e=>{if(e.target.id!=='vq')return;vQ=e.target.value;vShow()});
+document.addEventListener('search',e=>{if(e.target.id!=='vq')return;vQ=e.target.value;vShow()},true);
+document.addEventListener('keydown',e=>{if(e.target.id==='vq'&&e.key==='Enter')e.target.blur()});
+document.getElementById('nav').addEventListener('click',()=>{vQ=''},true);
+/* kleinster Zeitraum, in dem es Werte gibt: seltene Werte wie VO2max öffnen nicht leer */
+function hFit(k){const m=HM.find(x=>x[0]===k),L=m?hSeries(m):[];if(!L.length)return 'W';const n=d=>L.filter(x=>x.d>=shift(today(),-d)).length;return n(6)>=2?'W':n(29)>=2?'M':n(181)?'6':'J'}
+function hmGo(k){const m=HM.find(x=>x[0]===k);if(!m)return;if(!hSeries(m).length){hOpen=null;hEl.hidden=false;hEl.innerHTML=`<button data-hx="1" class="bk">‹ Zurück</button><h1 style="margin:12px 0 6px">${esc(m[1])}</h1>${m[7]?`<p class="mute keep">${esc(m[7])}</p>`:''}<div class="card"><p style="margin:0 0 10px">Noch keine Werte. ${k==='vo2'?'Deine Apple Watch schätzt ihn bei Läufen und zügigem Gehen draussen. ':''}Der Wert kommt über den Import aus Apple Health.</p><button class="pri" data-vimp="1" style="width:100%">Zum Import ›</button></div>`;hEl.scrollTop=0;return}
+hOpen=k;hRange=hFit(k);hDraw();hEl.scrollTop=0}
+hEl.addEventListener('click',e=>{if(!e.target.closest('[data-vimp]'))return;hEl.hidden=true;goSet('import')});
+document.addEventListener('click',e=>{const h=e.target.closest('button[data-hm]');if(h&&app.contains(h)){e.stopPropagation();hmGo(h.dataset.hm);return}
+const b=e.target.closest('[data-vgo]');if(!b)return;e.stopPropagation();const i=b.dataset.vgo.indexOf(':'),k=b.dataset.vgo.slice(0,i),v=b.dataset.vgo.slice(i+1);
+if(k==='hm')hmGo(v);else if(k==='ex')openEx(v);else if(k==='sp')cdDetail(v);else if(k==='wd')wDetail(v);else{hCat=v;render();scrollTo(0,0)}},true);
 
 render();
 }
