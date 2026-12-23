@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='337';
+const APPV='338';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -4172,7 +4172,7 @@ setTimeout(()=>app.addEventListener('change',e=>{const t=e.target;if(t.dataset.s
 
 /* Übersicht › Tag: fehlende Werte ohne Uhr schnell eintragen */
 function manLogHTML(){const k=sel,t=today();if(k>t)return '';const D=peek(k)||{},isT=k===t,h=new Date().getHours(),rows=[],chip=(a,l,on)=>`<button class="chip ${on?'on':''}" data-ml="${a}" style="min-height:34px">${l}</button>`;
-if(num(D.sleep)===''&&!(S.settings.hide||[]).includes('sleep'))rows.push(`<div><strong>🛏️ ${isT?'Wie lange hast du geschlafen?':'Schlaf in dieser Nacht'}</strong><div class="row" style="gap:6px;margin-top:6px">${[5,6,6.5,7,7.5,8,9].map(v=>chip('sleep|'+v,fmtW(v)+' Std.')).join('')}<input data-mlin="sleep" inputmode="decimal" placeholder="andere" style="width:84px;min-height:34px"></div></div>`);
+if(num(D.sleep)===''&&!(S.settings.hide||[]).includes('sleep'))rows.push(slQuickHTML(k,isT));
 else if(num(D.sleep)!==''&&!(+D.sl>0)&&!(S.settings.hide||[]).includes('sleep'))rows.push(`<div><strong>😴 Wie erholt bist du aufgewacht?</strong><div class="row" style="gap:6px;margin-top:6px">${[['1','😫'],['2','🥱'],['3','😐'],['4','🙂'],['5','🤩']].map(([v,e])=>chip('sl|'+v,e+' '+v)).join('')}</div></div>`);
 if(num(D.steps)===''&&(!isT||h>=17))rows.push(`<div><strong>👟 Schritte${isT?' heute':''}, ungefähr</strong><div class="row" style="gap:6px;margin-top:6px">${[[2500,'unter 3’000'],[5000,'ca. 5’000'],[8000,'ca. 8’000'],[11000,'über 10’000']].map(([v,l])=>chip('steps|'+v,l)).join('')}<input data-mlin="steps" inputmode="numeric" placeholder="genau" style="width:84px;min-height:34px"></div></div>`);
 const moved=S.workouts.some(w=>dk(new Date(w.start))===k)||(S.sport||[]).some(x=>x.d===k);if(!moved&&!S.ill&&(!isT||h>=16))rows.push(`<div><strong>🚶 ${isT?'Heute':'An diesem Tag'} bewegt?</strong><div class="row" style="gap:6px;margin-top:6px">${chip('walk|20','Spaziergang 20 Min.')}${chip('walk|45','Spaziergang 45 Min.')}${chip('velo|20','Velo 20 Min.')}<button class="chip" data-ttgo="sport" style="min-height:34px">Andere ›</button></div></div>`);
@@ -6099,7 +6099,7 @@ function slNightEditHTML(k,compact,noT){const D=peek(k),L=slNightly(),au=SLAUTO.
 const chips=L.map(f=>`<button class="chip ${(D.slf||[]).includes(f)?'on':''}" data-slf="${k}|${esc(f)}" style="min-height:40px">${esc(slLab(f))}</button>`).join('');
 const times=`<div class="trio" style="margin-top:8px;grid-template-columns:1fr 1fr"><label>Ins Bett<input type="time" data-slt="sb|${k}" value="${slTimeV(D.sb)}"></label><label>Aufgestanden<input type="time" data-slt="sw|${k}" value="${slTimeV(D.sw)}"></label></div>`;
 return `${L.length?`<div class="row" style="gap:6px;margin-top:6px">${chips}</div>`:''}${au.length?`<p class="mute" style="font-size:13px;margin:6px 0 0">Automatisch erkannt: ${au.map(slLab).join(', ')}</p>`:''}${noT||(compact&&D.sb)?'':times}`}
-function slMornRow(){if(sel!==today()||(S.settings.hide||[]).includes('sleep'))return '';const D=peek(sel);if(D.slfOk)return '';if(!slNightly().length&&D.sb)return '';if(!slNightly().length&&!SL().dist.length&&!SL().goals.length)return '';
+function slMornRow(){if(sel!==today()||(S.settings.hide||[]).includes('sleep'))return '';const D=peek(sel);if(num(D.sleep)==='')return '';if(D.slfOk)return '';if(!slNightly().length&&D.sb)return '';if(!slNightly().length&&!SL().dist.length&&!SL().goals.length)return '';
 return `<strong>🌙 Was war gestern Abend?</strong> <span class="mute" style="font-size:13px">Antippen, was zutraf</span>${slNightEditHTML(sel,true)}<button data-slfok="${sel}" style="width:100%;margin-top:8px">${(D.slf||[]).length?'Fertig ✓':'Nichts davon ✓'}</button>`}
 /* Auswertung pro Faktor */
 function slFactorRes(){const t=today(),ks=Object.keys(S.days).filter(k=>k>=shift(t,-120)&&k<=t&&num(S.days[k].sleep)!=='').sort(),A=a=>a.reduce((x,y)=>x+y,0)/a.length,out=[];
@@ -7815,6 +7815,17 @@ const blk=`<div class="tkh" style="margin-top:10px">Jeden Tag</div>${L.map(x=>x[
 if(!r.includes('class="card todo"'))return `<div class="card todo" style="border:1.5px solid var(--acc)"><div class="row sb" style="flex-wrap:nowrap;margin:0"><strong style="font-size:17px">Zu erledigen</strong><button data-tkadd="1" aria-label="Aufgabe hinzufügen" class="tkplus">＋</button></div>${blk}</div>`;
 const k=r.lastIndexOf('</div>');return r.slice(0,k)+blk+r.slice(k)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tdsk]');if(!b)return;e.stopPropagation();const a=b.dataset.tdsk,D=day(sel),ids=((S.skin&&S.skin.products)||[]).filter(p=>p[a]).map(p=>p.id);D.skin=D.skin||{am:[],pm:[],tags:[]};D.skin[a]=ids.every(i=>(D.skin[a]||[]).includes(i))?[]:ids;save();render()},true);
+/* v338: Schlaf in einem Schritt. Übliche Zeiten sind vorausgefüllt, die Dauer rechnet Satz */
+function slUsual(k){const ks=Object.keys(S.days).filter(x=>x<k&&S.days[x].sb&&S.days[x].sw).sort().slice(-14),med=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)],mm=(ts,ev)=>{const d=new Date(+ts);let m=d.getHours()*60+d.getMinutes();if(ev&&m<720)m+=1440;return m},r5=x=>m2hm(Math.round(x/5)*5%1440);
+let b,w;if(ks.length>=3){b=med(ks.map(x=>mm(S.days[x].sb,1)));w=med(ks.map(x=>mm(S.days[x].sw)))}else{b=hm2m(bedT());if(b<720)b+=1440;let P=null;try{P=SL().prog}catch(e){}w=P&&P.wake?hm2m(P.wake):b+sleepGoal()*60}return [r5(b),r5(w)]}
+const slDurM=(b,w)=>/^\d\d:\d\d$/.test(b||'')&&/^\d\d:\d\d$/.test(w||'')?(hm2m(w)-hm2m(b)+1440)%1440:0,slDurT=m=>m?Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':''):'–';
+function slQuickHTML(k,isT){const D=peek(k)||{},U=slUsual(k),b=D.sb?slTimeV(D.sb):U[0],w=D.sw?slTimeV(D.sw):U[1],L=(()=>{try{return slNightly()}catch(e){return []}})(),inp=(id,l,v)=>`<label class="mute" style="font-size:13px;min-width:0">${l}<input type="time" id="${id}" value="${v}" style="display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:4px;min-height:48px;font-size:20px;font-weight:700;color:var(--ink)"></label>`;
+return `<div data-slq="${k}"><strong>🛏️ ${isT?'Wie hast du geschlafen?':'Schlaf in dieser Nacht'}</strong><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px">${inp('slqb','Ins Bett',b)}${inp('slqw','Aufgestanden',w)}</div>${L.length?`<div class="mute" style="font-size:13px;margin-top:10px">Was war am Abend?</div><div class="row" style="gap:6px;margin-top:6px">${L.map(f=>`<button class="chip ${(D.slf||[]).includes(f)?'on':''}" data-slf="${k}|${esc(f)}" style="min-height:44px">${esc(slLab(f))}</button>`).join('')}</div>`:''}<div class="row sb" style="flex-wrap:nowrap;gap:10px;margin-top:12px"><span><strong id="slqd" class="num" style="font-size:18px;display:block">${slDurT(slDurM(b,w))}</strong><span class="mute" style="font-size:13px">im Bett</span></span><button class="pri" data-slqok="${k}" style="min-height:48px;flex:none;padding:0 22px">Eintragen</button></div></div>`}
+const slqUpd=e=>{if(!e.target||!/^slq[bw]$/.test(e.target.id||''))return;const o=document.getElementById('slqd');if(o)o.textContent=slDurT(slDurM(document.getElementById('slqb').value,document.getElementById('slqw').value))};
+document.addEventListener('input',slqUpd,true);document.addEventListener('change',slqUpd,true);
+document.addEventListener('click',e=>{const x=e.target.closest('[data-slqok]');if(!x)return;e.stopPropagation();const k=x.dataset.slqok,b=(document.getElementById('slqb')||{}).value,w=(document.getElementById('slqw')||{}).value,m=slDurM(b,w);
+if(!m){toast('Bitte beide Zeiten eintragen.');return}if(m<60||m>960){toast('Das wären '+slDurT(m)+'. Stimmen die Zeiten?');return}
+const D=day(k);D.sb=slTs(k,b,'sb');D.sw=slTs(k,w,'sw');if(D.sw<=D.sb)D.sw+=864e5;D.sleep=String(Math.round(m/6)/10).replace('.',',');D.slf=D.slf||[];D.slfOk=1;save();render();toast('Schlaf eingetragen: '+slDurT(m))},true);
 render();
 }
 </script>
