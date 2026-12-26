@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='344';
+const APPV='345';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -1931,7 +1931,7 @@ if(d.wday!=null){const v=+d.wday,a=new Set(wDays());a.has(v)?a.delete(v):a.add(v
 if(d.rday!=null){const v=+d.rday,a=new Set(S.settings.runDays||[1,3,6]);a.has(v)?a.delete(v):a.add(v);S.settings.runDays=[...a];save();render();return}
 if(d.sday!=null){if(d.sday==='auto')S.settings.sauDays=null;else{const v=+d.sday,a=new Set(sauDays()||[]);a.has(v)?a.delete(v):a.add(v);S.settings.sauDays=[...a]}save();render();return}
 if(d.rungoal){const g=d.rungoal;if(S.run&&S.run.g===g)return;if(S.run&&S.run.g&&S.run.i>0&&!confirm('Neues Laufziel? Der Fortschritt im aktuellen Plan geht dabei verloren.'))return;S.run={g,i:0};if(!S.settings.runDays)S.settings.runDays=[1,3,6];save();render();return}if(d.runrestart){if(!confirm('Laufplan von vorne beginnen?'))return;S.run.i=0;save();render();return}if(d.runreset){if(S.run&&S.run.i>0&&!confirm('Laufplan beenden?'))return;S.run=null;save();render();return}if(d.runskip){S.run.i++;save();render();return}if(d.rungo){runGo();return}
-if(d.spgoal){const v=prompt('Aktive Minuten pro Woche (Kraft, Sport, Dehnen)',S.settings.spGoal||300);const n=Math.round(+v);if(n>=10&&n<=2000){S.settings.spGoal=n;save();render()}return}if(d.rate!=null){S.nut.rate=+d.rate||null;save();render();return}if(d.hevyplan){if(hevyApply(hevyPlan())){toast('Plan aus Hevy übernommen');render()}return}if(d.hevyno){const H=hevyPlan();if(H){S.settings.hevyNo=H.titles.join('|');save();render()}return}if(d.weekshare){weekShare();return}
+if(d.spgoal){const v=prompt('Ausdauer pro Woche in Minuten',S.settings.spGoal||150);const n=Math.round(+v);if(n>=10&&n<=2000){S.settings.spGoal=n;save();render()}return}if(d.rate!=null){S.nut.rate=+d.rate||null;save();render();return}if(d.hevyplan){if(hevyApply(hevyPlan())){toast('Plan aus Hevy übernommen');render()}return}if(d.hevyno){const H=hevyPlan();if(H){S.settings.hevyNo=H.titles.join('|');save();render()}return}if(d.weekshare){weekShare();return}
 if(d.chnew){const [t,w]=d.chnew.split('|'),t0=today(),p=w==='m'?t0.slice(0,7):shift(t0,-((kd(t0).getDay()+6)%7));S.chal=S.chal||[];const c={id:'c'+rnd(10),t,p,o:{}};S.chal.push(c);save();render();chShare(c);return}
 if(d.chshare){const c=(S.chal||[]).find(x=>x.id===d.chshare);if(c)chShare(c);return}
 if(d.chdel){if(!confirm('Challenge entfernen?'))return;S.chal=(S.chal||[]).filter(x=>x.id!==d.chdel);save();render();return}
@@ -7783,6 +7783,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#hpel [data-fsopen]'
 /* v337: weniger Ebenen. Fitness-Start, Verlauf und Übersicht zeigen das Wichtige direkt */
 document.head.insertAdjacentHTML('beforeend','<style>.fitm>summary{list-style:none;cursor:pointer}.fitm>summary::-webkit-details-marker{display:none}html body .fitm>summary::after{display:none!important;content:none!important}.fitm .fitch{transition:transform .2s}.fitm[open]>summary .fitch{transform:rotate(90deg)}.tdr{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;border-top:1px solid var(--line)}#app details.fold.tdf>summary.tdr{padding:6px 0!important;margin:0!important;background:none!important;border-radius:0!important}html body #app details.fold.tdf>summary::after{display:none!important;content:none!important}#app .tdf>.card{background:none!important;border:0!important;padding:4px 0 10px!important;margin:0!important;box-shadow:none!important}.tdf[open]>summary svg{transform:rotate(90deg)}</style>');
 function fitStartHTML(nd){const st='width:100%;margin-top:12px;min-height:58px;border-radius:29px;font-size:18px;font-weight:700',t=today();let at='data-recch="start"',l='Training starten',dir=false;
+if(S.ill&&(illStatus()||{}).c!=='g')return `<div class="card" style="margin-top:12px;text-align:center"><strong style="font-size:20px">Training pausiert</strong>${illStatus().c==='y'?'<button data-recpre="Spazieren" class="rflink" style="display:block;margin:4px auto 0;min-height:44px">Spaziergang aufzeichnen</button>':''}</div>`;
 try{const didK=S.workouts.some(w=>dk(new Date(w.start))===t),u=rpUnitToday(),didS=(S.sport||[]).some(x=>x.d===t&&/Laufen|Hyrox|HIIT/.test(x.type||''));
 if(nd&&nd!=='Ruhetag'&&!didK&&(P()[nd]||[]).length){at=`data-start="${esc(nd)}"`;l=esc(nd)+' starten';dir=true}
 else if(u&&u.n&&!u.race&&!didS){const L=rpWeekList(rfAct()).find(q=>q[0]===new Date().getDay()),ty=/wall ?ball|station|sled|burpee|compromised|hyrox|sandbag|skierg|ruder/i.test(L[2]+' '+L[3])?'Hyrox':u.x==='h'?'HIIT':'Laufen';at=`data-rpstart="${ty}"`;l=esc(u.n)+' starten';dir=true}
@@ -7954,6 +7955,23 @@ runT={free:true,rec:R,st:[[R.type,86400,'r']],i:0,end:Date.now()+864e5,paused:K.
 const l=ga&&ga.pts.at(-1);rtEl.className='rec';rtEl.hidden=false;rtEl.innerHTML=`${R.gps?'<div id="recmap" style="position:absolute;inset:0"></div>':`<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:120px;opacity:.35">${SPI[R.type]||'✨'}</div>`}<button data-recmin="1" aria-label="Minimieren" class="recfab" style="left:16px">⌄</button><div id="recui"></div>`;
 if(R.gps){recMapInit(l?[l[0],l[1]]:null);recGpsAgain(ga||{pts:[],dist:0,nextK:1000,kT:Date.now()})}recWake();runDraw();recKeep();toast(R.type+' läuft weiter')}catch(e){console.error(e);runT=null}}
 setTimeout(recRestore,0);
+/* v345: Wochenkarte auf Fitness mit Ringen, Details beim Antippen */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#app details.wkr{padding:0!important;margin-top:6px;overflow:hidden}
+#app details.wkr>summary{list-style:none;display:block;padding:16px!important;margin:0!important;cursor:pointer;background:none!important;border:0!important}
+#app details.wkr>summary::-webkit-details-marker{display:none}html body #app details.wkr>summary::after{display:none!important;content:none!important}
+.wkr-h{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700}.wkr-h svg{color:var(--mute);transition:transform .2s}.wkr[open] .wkr-h svg{transform:rotate(90deg)}
+.wkr-b{display:flex;align-items:center;gap:22px;margin-top:12px}.wkr-l{flex:1;min-width:0;display:grid;gap:14px}
+.wkr-n{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.wkr-n small{font-size:15px;font-weight:500;color:var(--mute)}
+.wkr-t{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--mute)}.wkr-t i{width:10px;height:10px;border-radius:50%;flex:none}
+.wkr{--ra:light-dark(#4b3fe0,#8b83ff);--rk:light-dark(#c2410c,#ff9a62)}
+@media (prefers-reduced-motion:reduce){.wkr-h svg{transition:none}}
+</style>`);
+function wkRingHTML(){const B=bagWeek(),g=+S.settings.spGoal||150,mon=wkMon(),km=(S.sport||[]).filter(x=>x.d>=mon).reduce((a,x)=>a+(x.type==='Schwimmen'?0:+x.km||0),0);
+const ring=(rd,v,c)=>{const C=2*Math.PI*rd,f=Math.max(0,Math.min(1,v));return `<circle cx="64" cy="64" r="${rd}" fill="none" stroke="${c}" stroke-opacity=".2" stroke-width="14"/>${f>0?`<circle cx="64" cy="64" r="${rd}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${(C+1).toFixed(1)}" transform="rotate(-90 64 64)"/>`:''}`};
+const leg=(l,v,z,u,c,x)=>`<div><div class="wkr-t"><i style="background:${c}"></i>${l}${v>=z?' ✓':''}</div><div class="wkr-n">${fmtN(v)} <small>von ${z} ${u}${x?' · '+x:''}</small></div></div>`;
+return `<details class="card wkr" data-fold="wkring" ${trOpen('wkring')?'open':''}><summary><div class="wkr-h"><span>Diese Woche</span>${icoSvg('chevron-right',18,2.4)}</div><div class="wkr-b"><svg viewBox="0 0 128 128" width="128" height="128" style="flex:none" aria-hidden="true">${ring(56,B.pts/g,'var(--ra)')}${ring(38,B.kraft/2,'var(--rk)')}</svg><div class="wkr-l">${leg('Ausdauer',B.pts,g,'Min.','var(--ra)')}${leg('Kraft',B.kraft,2,'Tagen','var(--rk)')}${km>0?`<div class="wkr-t">${fmtW(Math.round(km*10)/10)} km unterwegs</div>`:''}</div></div></summary><div style="padding:0 16px 14px"><p class="mute keep" style="font-size:13px;margin:0">Empfohlen sind pro Woche 150 bis 300 Min. mittlere oder 75 bis 150 Min. hohe Intensität, dazu mindestens 2× Kraft${(+S.nut.age||30)>=65?', ab 65 zusätzlich Gleichgewicht':''}. Intensive Minuten zählen doppelt.</p><button data-spgoal="1" class="nh-lk">Ausdauer-Ziel ändern ›</button></div></details>`}
+{const bh=bHomeHTML;bHomeHTML=function(){const h=bh.apply(this,arguments),T=document.createElement('template');T.innerHTML=h;const b=T.content.querySelector('[data-spgoal]'),c=b&&b.closest('.card');if(!c)return h;c.outerHTML=wkRingHTML();return T.innerHTML}}
 render();
 }
 </script>
