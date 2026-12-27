@@ -4,10 +4,10 @@ import json, re, html, time, datetime, urllib.request
 
 SHOPS = [("MORE", "https://morenutrition.ch"), ("Unisupps", "https://www.unisupps.com/de-ch"), ("Fitgrade", "https://fitgrade.ch")]
 UA = "SatzBot/1.0 (+https://github.com/yelenakunz-prog/Satz)"
-SKIP = re.compile(r"shirt|hoodie|legging|socke|cap\b|beanie|hose|jacke|shaker|flasche|becher|tasche|gutschein|gift|probe|sample|versand|sticker", re.I)
+SKIP = re.compile(r"shirt|hoodie|legging|socke|cap\b|beanie|hose|jacke|shaker|flasche|becher|tasche|gutschein|gift|probe|sample|versand|sticker|pants|shorts|sweat|\bbra\b|tank ?top|crop|nebbia|gürtel|handschuh|bandage|zughilfe|straps|leggings|oversize|jogger", re.I)
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "de-CH,de;q=0.9"})
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "de-CH,de;q=0.9", "Cookie": "localization=CH; cart_currency=CHF"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
@@ -22,7 +22,7 @@ def code(page):
     t = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S | re.I)
     t = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)))
     m = re.search(r"(\d{1,2})\s?%\s+(?:Rabatt\s+)?auf\s+alles", t, re.I)
-    c = re.search(r"code:?\s*[\"„«]?([A-Z][A-Z0-9]{3,14})\b", t)
+    c = re.search(r"(?i:code):?\s*[\"„«]?([A-Z][A-Z0-9]{3,14})\b", t)
     if not m or not c or c.group(1) in ("CODE", "AKTIV", "EINGEBEN", "EINFÜGEN"):
         return None
     return {"pct": int(m.group(1)), "code": c.group(1)}
@@ -38,7 +38,7 @@ def main():
     for name, base in SHOPS:
         host = re.match(r"https://[^/]+", base).group(0)
         try:
-            cur = json.loads(get(host + "/meta.json")).get("currency") if "/de-ch" not in base else "CHF"
+            cur = json.loads(get(base + "/cart.js")).get("currency")
         except Exception as e:
             cur = None
             log.append(f"{name} Währung {e}")
