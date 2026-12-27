@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='350';
+const APPV='351';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -8146,6 +8146,59 @@ stop();const v=prompt('Link deiner Playlist. In Spotify: Playlist öffnen, Teile
 {const q=rtStart;rtStart=function(){const r=q.apply(this,arguments);setTimeout(spPoll,300);return r}}
 {const q=vTraining;vTraining=function(){let h=q.apply(this,arguments);if(S.active&&!wMin&&typeof h==='string'&&h.includes('id="finish"')&&!h.includes('class="mu"')){const i=h.indexOf('</div>',h.indexOf('id="finish"'));if(i>0)h=muOn()?h.slice(0,i)+muHTML('k')+h.slice(i):h.slice(0,i+6)+muHTML('k')+h.slice(i+6);setTimeout(spPoll,200)}return h}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(spPoll,300)});
+/* v351: „Heute" mit kleinen Kacheln, Datum zum Antippen und aufgeräumtem „Zu erledigen" */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.nk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row dense;gap:8px}.nk.zw{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nk-t{position:relative;min-width:0;background:var(--card);border-radius:20px}.nk-t.on{box-shadow:inset 0 0 0 2px var(--acc)}
+html body #app .nk-t>button.nk-m{display:block;width:100%;min-height:112px;padding:10px 10px 10px 12px;border:0!important;border-radius:20px;background:none!important;color:var(--ink);text-align:left;font:inherit}
+.nk-m>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nk-i{height:32px;color:var(--acct)}.nk-l{font-size:13px;color:var(--mute)}.nk-v{font-size:19px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}.nk-v.of{font-weight:600;font-size:17px;color:var(--mute)}.nk-s{font-size:12px;color:var(--mute);min-height:15px}
+html body #app .nk-t>button.nk-a{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:44px;padding:0;border:0!important;background:none!important;color:var(--acct)!important;display:grid;place-items:center}.nk-a span{width:32px;height:32px;border-radius:50%;background:var(--nhs);display:grid;place-items:center}
+.nk-p{grid-column:1/-1;background:var(--card);border-radius:20px;padding:14px 16px}#app .nk-p .nh-p{padding:0}#app .nk-p>.card{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+.nd{position:relative;display:inline-flex;align-items:center;gap:4px;min-height:32px;color:var(--acct);font-weight:600}.nd svg{transform:rotate(90deg)}#app .nd input{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);min-height:0;margin:0;padding:0;opacity:0;border:0;cursor:pointer}
+.nz{background:var(--card);border-radius:24px;padding:6px 16px 8px}.nz-h{display:flex;align-items:center;gap:8px;min-height:48px}#app .nz-h h2{font-size:17px!important;flex:1}.nz-h .mute{font-size:15px}
+html body #app .nz-h button{flex:none;width:44px;height:44px;min-height:44px;margin-right:-8px;padding:0;border:0!important;background:none!important;color:var(--acct)!important;display:grid;place-items:center}
+.nz .tkrow,.nz .tdr{min-height:52px;padding:0!important;gap:4px;border-top:1px solid var(--line)}.nz .tdr>span:first-child>span:first-child,.nz .tktx>span:first-child{font-size:16px;font-weight:500!important}.nz .tkmv{border:0}
+html body #app .nz .tdr>button.ck{order:-1;width:44px!important;height:44px;min-height:44px;margin-left:-8px;padding:0;border:0!important;background:none!important;display:flex;align-items:center;justify-content:center;font-size:0;line-height:0}.nz .ck>*{display:none}.nz .tktx{justify-content:center}.nz .tktx>span:empty{display:none}.nz .ck::before{content:'';width:24px;height:24px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 40%,transparent);box-sizing:border-box;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff}.nz .ck.ok::before{content:'✓';background:#30d158;border-color:#30d158}
+.nz .tdr:not(:has(>.ck)){padding-left:40px!important}.nz .fold .tdr{padding-left:40px!important}
+html body #app .nz button.nz-f{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none!important;color:var(--mute);font-size:15px;text-align:left}.nz-f span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nz-f svg{flex:none;transition:transform .2s}.nz-f[aria-expanded=true] svg{transform:rotate(90deg)}
+#app .nz-x>.card,#app .nz-x>details.card{background:var(--bg)!important;border:0!important;box-shadow:none!important;margin:0 0 8px!important}
+@media (prefers-reduced-motion:reduce){.nz-f svg{transition:none}}
+</style>`);
+let nkX={},nkH=[],nkT=[];const nkF=new Set();
+{const q=tdTake;tdTake=function(k,html,op){if(nhCol&&['body','well','cycle','fast'].includes(k)){if(!String(html||'').trim())return false;nkX[k]=html;return true}return q.apply(this,arguments)}}
+{const q=todoStackHTML;todoStackHTML=function(imp){if(!nhCol)return q.apply(this,arguments);nkH=todoItems(imp);nkT=tdL.slice();tdL=[];return ''}}
+nhTodo=function(){nkX={};nkH=[];nkT=[];nhCol=true;try{vTag()}finally{nhCol=false;tdL=[]}
+const isT=sel===today(),t0=today(),all=isT?TK():[];if(isT)tkListHTML();
+const by=(a,b)=>((a.d||t0)+(a.tm||'99')).localeCompare((b.d||t0)+(b.tm||'99')),op=all.filter(t=>!t.doneAt).sort(by),now=op.filter(t=>(t.d||t0)<=t0),lat=op.filter(t=>(t.d||t0)>t0),dnT=all.filter(t=>t.doneAt&&t.doneAt>=t0);
+const tr=(t,g)=>{const h=tkRow(t,g);return g==='today'?h.replace(/<button data-tkmv[\s\S]*?<\/button>/,''):h};
+return {O:[...now.map(t=>tr(t,(t.d||t0)<t0?'over':'today')),...nkT.filter(x=>!x[0]).map(x=>x[1])],D:[...dnT.map(t=>tr(t,'done')),...nkT.filter(x=>x[0]).map(x=>x[1].replace(' style="opacity:.5"',''))],L:lat.map(t=>tr(t,'later')),H:isT?nkH:[]}};
+function nkTodo(t){const isT=sel===today(),n=t.O.length,mx=n>7&&!nkF.has('more')?6:n,fo=(k,l,inner)=>`<button class="nz-f" data-nkf="${k}" aria-expanded="${nkF.has(k)}"><span>${l}</span>${icoSvg('chevron-right',16,2.4)}</button>${nkF.has(k)?`<div class="nz-x">${inner}</div>`:''}`;
+if(!isT&&!n&&!t.D.length)return '';
+return `<section class="nz"><div class="nz-h"><h2>Zu erledigen</h2><span class="mute">${n?n+' offen':t.D.length?'Alles erledigt ✓':''}</span>${isT?`<button data-tkadd="1" aria-label="Aufgabe hinzufügen">${icoSvg('plus',22,2.4)}</button>`:''}</div>${t.O.slice(0,mx).join('')}${mx<n?`<button class="nz-f" data-nkf="more" aria-expanded="false"><span>${n-mx} weitere anzeigen</span>${icoSvg('chevron-right',16,2.4)}</button>`:''}${isT&&nkX.fast&&!S.fast?fo('fast','Fasten starten',nkX.fast):''}${t.L.length?fo('later','Später · '+t.L.length,t.L.join('')):''}${t.D.length?fo('done','Erledigt · '+t.D.length,t.D.join('')):''}${t.H.length?fo('hint','Hinweise · '+t.H.length,t.H.join('')):''}</section>`}
+nhHTML=function(){const D=day(sel),isT=sel===today(),hide=S.settings.hide||[],R=[],t=nhTodo(),n1=v=>fmtW(Math.round(v*10)/10);
+const tile=(k,ic,l,v,s,main,act,pan)=>{R.push(`<div class="nk-t ${nhO===k&&pan?'on':''}"><button class="nk-m" ${main||`data-nho="${k}" aria-expanded="${nhO===k}"`}><span class="nk-i">${icoSvg(ic,22,2)}</span><span class="nk-l">${l}</span><span class="nk-v ${v?'':'of'}">${v||'Offen'}</span><span class="nk-s">${s||''}</span></button>${act?`<button class="nk-a" ${act[0]} aria-label="${act[1]}"><span>${icoSvg('plus',18,2.6)}</span></button>`:''}</div>`+(nhO===k&&pan?`<div class="nk-p">${pan}</div>`:''))};
+if(!hide.includes('sleep')){const v=num(D.sleep);let q='';if(nhO==='sleep'){const U=slUsual(sel),b=D.sb?slTimeV(D.sb):U[0],w=D.sw?slTimeV(D.sw):U[1];let L=[];try{L=slNightly()}catch(e){}
+q=`<div class="nh-t"><label>Ins Bett<input type="time" id="slqb" value="${b}" class="slqt"></label><label>Aufgestanden<input type="time" id="slqw" value="${w}" class="slqt"></label></div>${L.length?`<div class="row" style="gap:6px;margin-top:10px">${L.map(f=>`<button class="chip ${(D.slf||[]).includes(f)?'on':''}" data-slf="${sel}|${esc(f)}" style="min-height:44px">${esc(slLab(f))}</button>`).join('')}</div>`:''}<button class="pri" data-slqok="${sel}" style="width:100%;margin-top:10px">Eintragen · <span id="slqd">${slDurT(slDurM(b,w))}</span></button>`}
+tile('sleep','moon','Schlaf',v===''?'':n1(v)+' Std.',v===''?'':'Ziel '+n1(sleepGoal()),'',null,q)}
+if(!hide.includes('drink'))tile('drink','droplet','Trinken',fmtW(Math.round((D.water||0)/10)/100)+' l','von '+fmtW(wGoal(sel)/1000)+' l','',['data-dq="Wasser|250"','250 ml Wasser'],`<div class="nh-b"><button data-dq="Wasser|500">500 ml</button><button data-dq="Kaffee schwarz|150">Kaffee</button><button id="dundo">Rückgängig</button></div>`);
+if(modOn('essen')){const T=tot((D.food||[]).filter(e=>!e.plan));tile('food','utensils','Essen',fmtN(T.kcal),needMiss().length?'kcal':'von '+fmtN(need().kcal)+' kcal','data-go="essen"',['data-nhfood="1"','Essen eintragen'],'')}
+if(nkX.body){const w=(S.weights.find(x=>x.d===sel)||{}).kg,rp=num(D.rhr),due=wDays().includes(kd(sel).getDay()),la=S.weights.filter(x=>x.d<=sel).sort((a,b)=>a.d.localeCompare(b.d)).at(-1);
+tile('body','scale','Gewicht',w?n1(w)+' kg':due||!la?'':n1(la.kg)+' kg',rp!==''?rp+' bpm':w||due||!la?'':'vom '+fmtD(kd(la.d)),'',null,`<div class="nh-t"><label>Gewicht kg<input id="bw" inputmode="decimal" value="${w??''}" style="width:100%;margin-top:4px"></label><label>Ruhepuls<input id="rhr" inputmode="numeric" value="${rp}" style="width:100%;margin-top:4px"></label></div>`)}
+if(nkX.cycle){const c=cycAt(sel),ask=isT&&S.settings.perOpen&&perAsk();tile('cycle','droplets','Zyklus',c?'Tag '+c.cd:'',ask?'Ist sie vorbei?':!c?'':c.inPer?'Periode':c.late?c.late+(c.late===1?' Tag':' Tage')+' später':(n=>n===0?'Periode heute':'noch '+n+(n===1?' Tag':' Tage'))(perDiff(sel,c.next)),'data-nkcy="1"',null,'')}
+if(nkX.well)tile('well','smile','Befinden',D.en||D.mo?(D.mo||D.en)+' von 5':'',D.mo?'Stimmung':D.en?'Energie':'','',null,nkX.well);
+if(nkX.fast&&S.fast)tile('fast','timer','Fasten',n1((Date.now()-S.fast.s)/36e5)+' Std.','von '+S.fast.g+' Std.','',null,nkX.fast);
+const ill=isT?((S.ill?illHTML(true):'')+illBackHTML()).replaceAll('margin-top:8px','margin:0'):'',dl=kd(sel).toLocaleDateString('de-CH',isT?{weekday:'long',day:'numeric',month:'long'}:{day:'numeric',month:'long'});
+return `<div class="nh"><header>${isT?'':`<button class="bk" data-nhday="${today()}">‹ Heute</button>`}<div><h1>${label(sel)}</h1></div><div class="nh-sub"><label class="nd">${dl} ${icoSvg('chevron-right',14,2.8)}<input type="date" id="nkd" value="${sel}" max="${today()}" aria-label="Anderen Tag wählen"></label></div></header>${safariHint()}${ill}${nhHero()}${R.length?`<section class="nk ${[1,2,4].includes(R.length)?'zw':''}" aria-label="Übersicht">${R.join('')}</section>`:''}${nkTodo(t)}</div>`};
+{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),set=e=>{const i=e.target;if(i.id!=='nkd'||!/^\d{4}-\d\d-\d\d$/.test(i.value)||i.value===sel||i.value>today())return;sel=i.value;nhO=null;nhPick=false;nkF.clear();render();scrollTo(0,0)};
+document.addEventListener('change',e=>{if(e.target.id==='nkd'){e.stopPropagation();if(!ios)set(e)}},true);document.addEventListener('blur',e=>{if(e.target&&e.target.id==='nkd'&&ios)setTimeout(()=>set(e),0)},true);
+document.addEventListener('click',e=>{if(e.target.id==='nkd'&&!ios){try{e.target.showPicker()}catch(x){}return}
+const b=e.target.closest('[data-nkf],[data-nkcy]');if(!b)return;e.stopPropagation();if(b.dataset.nkcy){cycFromHome=true;go('fortschritt');hCat='zyklus';render();scrollTo(0,0);return}const k=b.dataset.nkf;nkF.has(k)?nkF.delete(k):nkF.add(k);render()},true)}
+{const g=go;go=function(){nkF.clear();nkW=false;return g.apply(this,arguments)}}
+/* Wochenplan liegt jetzt auf Fitness */
+let nkW=false;
+{const q=fitRowsHTML;fitRowsHTML=function(){const h=q.apply(this,arguments),row=essRow('','🗓️','Wochenplan','#4b7bec','Tage planen und nachtragen',1,'data-nkw="1"'),i=h.indexOf('data-ttab="wettkampf"');if(i>0){const j=h.lastIndexOf('<button',i);if(j>=0)return h.slice(0,j)+row+h.slice(j)}return h+row}}
+{const q=vHeute;vHeute=function(){const r=q.apply(this,arguments);return nkW&&typeof r==='string'?r.replace('data-nhback="1">‹ Heute','data-nkwb="1">‹ Fitness'):r}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nkw],[data-nkwb]');if(!b)return;e.stopPropagation();if(b.dataset.nkwb){hMode='tag';go('training');return}go('heute');nkW=true;hMode='woche';hWkOff=0;wkOpen=null;render();scrollTo(0,0)},true);
 render();
 }
 </script>
