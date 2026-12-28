@@ -1,15 +1,23 @@
 """Liest einmal am Tag die Preise von Supplement-Shops, die in die Schweiz liefern, und schreibt supps.json.
 Welche Supplements jemand hat, weiss nur die App auf dem Handy. Hier landen nur öffentliche Shop-Preise."""
-import json, re, html, time, datetime, urllib.request
+import json, re, html, time, datetime, urllib.request, urllib.error
 
 SHOPS = [("MORE", "https://morenutrition.ch"), ("Unisupps", "https://www.unisupps.com/de-ch"), ("Fitgrade", "https://fitgrade.ch")]
 UA = "SatzBot/1.0 (+https://github.com/yelenakunz-prog/Satz)"
 SKIP = re.compile(r"shirt|hoodie|legging|socke|cap\b|beanie|hose|jacke|shaker|flasche|becher|tasche|gutschein|gift|probe|sample|versand|sticker|pants|shorts|sweat|\bbra\b|tank ?top|crop|nebbia|gürtel|handschuh|bandage|zughilfe|straps|leggings|oversize|jogger", re.I)
 
-def get(url):
+def get(url, again=False):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "de-CH,de;q=0.9", "Cookie": "localization=CH; cart_currency=CHF"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        # Bremst der Shop, einmal so lange warten, wie er verlangt, danach bis morgen aufhören
+        if e.code != 429 or again:
+            raise
+        w = e.headers.get("Retry-After", "")
+        time.sleep(min(180, int(w)) if w.isdigit() else 90)
+        return get(url, True)
 
 def num(v):
     try:
@@ -75,7 +83,7 @@ def main():
                     items.append(i)
                 if len(L) < 250:
                     break
-                time.sleep(1.5)
+                time.sleep(8)
         except Exception as e:
             log.append(f"{name} Fehler {e}")
         s = {"st": name, "url": base, "at": today, "items": items}
@@ -92,7 +100,7 @@ def main():
             keep = next((s for s in old.get("shops", []) if s["st"] == name), None)
             if keep:
                 out.append(keep)
-        time.sleep(1.5)
+        time.sleep(8)
     print("\n".join(log))
     json.dump({"at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "log": log, "shops": out}, open("supps.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
