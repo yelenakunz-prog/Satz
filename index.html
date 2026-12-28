@@ -1886,7 +1886,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='353';
+const APPV='354';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -7780,7 +7780,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#hpel [data-fsopen]'
 /* v337: weniger Ebenen. Fitness-Start, Verlauf und Übersicht zeigen das Wichtige direkt */
 document.head.insertAdjacentHTML('beforeend','<style>.fitm>summary{list-style:none;cursor:pointer}.fitm>summary::-webkit-details-marker{display:none}html body .fitm>summary::after{display:none!important;content:none!important}.fitm .fitch{transition:transform .2s}.fitm[open]>summary .fitch{transform:rotate(90deg)}.tdr{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;border-top:1px solid var(--line)}#app details.fold.tdf>summary.tdr{padding:6px 0!important;margin:0!important;background:none!important;border-radius:0!important}html body #app details.fold.tdf>summary::after{display:none!important;content:none!important}#app .tdf>.card{background:none!important;border:0!important;padding:4px 0 10px!important;margin:0!important;box-shadow:none!important}.tdf[open]>summary svg{transform:rotate(90deg)}</style>');
 function fitStartHTML(nd){const st='width:100%;margin-top:12px;min-height:58px;border-radius:29px;font-size:18px;font-weight:700',t=today();let at='data-recch="start"',l='Training starten',dir=false;
-if(S.ill&&(illStatus()||{}).c!=='g')return `<div class="card" style="margin-top:12px;text-align:center"><strong style="font-size:20px">Training pausiert</strong>${illStatus().c==='y'?'<button data-recpre="Spazieren" class="rflink" style="display:block;margin:4px auto 0;min-height:44px">Spaziergang aufzeichnen</button>':''}</div>`;
+const hd=rtsHold();if(hd||S.ill&&(illStatus()||{}).c!=='g')return `<div class="card" style="margin-top:12px;text-align:center"><strong style="font-size:20px">Training pausiert</strong>${(hd?hd!=='w':illStatus().c==='y')?'<button data-recpre="Spazieren" class="rflink" style="display:block;margin:4px auto 0;min-height:44px">Spaziergang aufzeichnen</button>':''}</div>`;
 try{const didK=S.workouts.some(w=>dk(new Date(w.start))===t),u=rpUnitToday(),didS=(S.sport||[]).some(x=>x.d===t&&/Laufen|Hyrox|HIIT/.test(x.type||''));
 if(nd&&nd!=='Ruhetag'&&!didK&&(P()[nd]||[]).length){at=`data-start="${esc(nd)}"`;l=esc(nd)+' starten';dir=true}
 else if(u&&u.n&&!u.race&&!didS){const L=rpWeekList(rfAct()).find(q=>q[0]===new Date().getDay()),ty=/wall ?ball|station|sled|burpee|compromised|hyrox|sandbag|skierg|ruder/i.test(L[2]+' '+L[3])?'Hyrox':u.x==='h'?'HIIT':'Laufen';at=`data-rpstart="${ty}"`;l=esc(u.n)+' starten';dir=true}
@@ -7892,9 +7892,10 @@ if(S.active)return `<section class="nh-hero"><h2>${esc(S.active.title)}</h2><p>L
 if(!isT){const sp=(S.sport||[]).filter(x=>x.d===sel).map(x=>x.name||x.type),L=[...ws.map(w=>w.title),...sp];return L.length?calm(L.map(esc).join(' und ')+' ✓','Erledigt'):calm('Kein Training','',nhPick?`<div class="row" style="gap:8px;margin-top:12px">${ORDER.map(x=>`<button data-start="${esc(x)}">${esc(x)}</button>`).join('')}<button data-spaddgo="1" class="nh-lk" style="padding:0 8px">Sport</button></div>`:lk('data-nhadd="1"','Training nachtragen'))}
 const f=rfAct(),rc=f&&f.plan?rpRacesOf(f).find(r=>r.d===today()):null;
 if(rc)return `<section class="nh-hero"><h2>${esc(rc.n)}</h2><p>Heute ist Renntag. Viel Erfolg!</p><button data-hp="renn" data-r="${rc.hy?'hy':esc(rc.id)}" class="nh-go">Dein Plan für heute</button></section>`;
+const hd=rtsHold();if(hd)return calm(ws.length?ws.map(w=>esc(w.title)).join(' und ')+' ✓':'Training pausiert','',hd==='w'?'':lk('data-recpre="Spazieren"','Spaziergang aufzeichnen'));
 if(S.ill&&(illStatus()||{}).c!=='g')return calm(ws.length?ws.map(w=>esc(w.title)).join(' und ')+' ✓':'Training pausiert','',illStatus().c==='y'?lk('data-recpre="Spazieren"','Spaziergang aufzeichnen'):'');
 const nd=nextDay(),m=fitStartHTML(nd).match(/^<button (data-(?:start|rpstart)="[^"]*")/);
-if(m){const k=m[1].startsWith('data-start'),u=k?null:rpUnitToday();let sub='';if(k){const g=tGroups(nd).slice(0,2),n=(P()[nd]||[]).length;sub=[g.join(' und '),n+(n===1?' Übung':' Übungen')].filter(Boolean).join(' · ')}else{const L=rpWeekList(rfAct()).find(q=>q[0]===new Date().getDay());sub=L&&L[3]?L[3]:''}
+if(m){const k=m[1].startsWith('data-start'),u=k?null:rpUnitToday();let sub='';if(k){const g=tGroups(nd).slice(0,2),n=(P()[nd]||[]).length;sub=[g.join(' und '),n+(n===1?' Übung':' Übungen')].filter(Boolean).join(' · ');const cb=S.rts&&!S.rts.fin&&cbNow();if(cb)sub='Nur leicht, etwa '+cb.pct+' % deiner Gewichte'}else{const L=rpWeekList(rfAct()).find(q=>q[0]===new Date().getDay());sub=L&&L[3]?L[3]:''}
 return `<section class="nh-hero"><h2>${esc(k?nd:u.n)}</h2>${sub?`<p>${esc(sub)}</p>`:''}<button ${m[1]} class="nh-go">Training starten</button>${alt}</section>`}
 const more=lk('data-recch="start"','Etwas anderes starten');
 if(ws.length)return calm(ws.map(w=>esc(w.title)).join(' und ')+' ✓','Erledigt',more);
@@ -8492,6 +8493,29 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-slqok]');i
 {const q=slTabHTML;slTabHTML=function(){const n=ausL('s').length;return q.apply(this,arguments)+`<div class="card" style="padding:2px 16px">${hpRow('data-auso="s"','moon','#6c5ce7','Ausprobieren',n?ausL('s').map(a=>esc(a.n)).join(', '):'Nasenstreifen, Ohrstöpsel und mehr testen')}</div>`}}
 {const hp=aiHelp;aiHelp=function(){return hp.apply(this,arguments)+`
 Hilfsmittel testen (Nasenstreifen, Ohrstöpsel, Schlafmaske, Zughilfen und mehr): Fitness › Mehr › Ausprobieren oder Verlauf › Schlaf › Ausprobieren. Die App vergleicht mit und ohne. Das kannst du nicht selbst eintragen, erklär den Weg. Sei ehrlich zur Wirkung. Rate nicht dazu, den Mund zuzukleben.`}}
+/* v354: Rückkehr nach Infekt als schmale Karte, Details erst beim Antippen */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#app .phc{padding:14px 16px}html body #app .phc button.phc-h{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0!important;background:none!important;color:var(--ink);text-align:left;font:inherit}.phc-h>span{flex:1;min-width:0}.phc-h strong{display:block;font-size:17px}.phc-h small{display:block;font-size:14px;color:var(--mute)}.phc-h svg{flex:none;color:var(--mute);transition:transform .2s}.phc-h[aria-expanded=true] svg{transform:rotate(90deg)}
+.phc-b{display:flex;gap:4px;margin-top:8px}.phc-b i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.phc-a{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}html body #app .phc-a button{min-height:44px;padding:0 8px;font-size:15px}#app .phc p{font-size:14px;margin:0;padding-top:10px}html body #app .phc button[data-rtsill]{margin-top:10px!important}
+#app .phc .chip{height:auto;padding-top:8px;padding-bottom:8px}@media (prefers-reduced-motion:reduce){.phc-h svg{transition:none}}
+</style>`);
+let phO=false;
+/* Phase 1 heisst kein Training, Warnsignale stoppen in jeder Phase: 'p' Pause mit Spaziergang, 'w' ganz ausruhen */
+function rtsHold(){const R=S.rts;if(!R||R.fin||S.ill)return '';const x=(R.log||{})[today()]||{};return (x.w||[]).length?'w':R.ph===1||rtsAuto().length?'p':''}
+rtsHTML=function(){const R=S.rts,p=RTS[R.ph],t=today(),dn=Math.round((kd(t)-kd(R.phFrom))/864e5)+1,x=(R.log||{})[t]||{},au=rtsAuto(),W=[...(x.w||[]),...au],can=R.ph<5&&x.ok&&!W.length&&dn>p.min,fe=R.ph<=3?(S.supps||[]).filter(s=>nuOf(s).fe>0||/eisen|\biron\b/i.test(s.n)).map(s=>s.n):[];
+const wd=WDN[kd(shift(R.phFrom,p.min)).getDay()];
+return `<div class="card phc"><button class="phc-h" data-phx="1" aria-expanded="${phO}"><span><strong>Zurück zum Sport</strong><small>Phase ${R.ph} von 5 · ${p.n}</small></span>${icoSvg('chevron-right',18,2.4)}</button><div class="phc-b" aria-hidden="true">${[1,2,3,4,5].map(i=>`<i style="${i<R.ph?'background:var(--ok)':i===R.ph?'background:#e8a33d':''}"></i>`).join('')}</div>
+${fe.length?`<p><strong>${esc(fe.join(' und '))}</strong> enthält Eisen. Eisen als Supplement erst ab Phase 4.</p>`:''}
+${W.length?`<div role="status" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#e0565b 14%,var(--bg))"><strong>Nicht in die nächste Phase</strong><br><span style="font-size:14px">${esc(W.join(', '))}. Bleib in Phase ${R.ph} und kontaktiere deine Ärztin oder deinen Arzt. Bei starker Atemnot oder Brustschmerzen sofort 144.</span></div><button data-rtsill="1" style="width:100%;min-height:44px;margin-top:8px">Wieder krank eintragen</button>`:''}
+${R.ph===5?'<button class="pri" data-rtsfin="1" style="width:100%;min-height:48px;margin-top:12px">Geschafft, wieder normal trainieren</button>':can?`<button class="pri" data-rtsnext="1" style="width:100%;min-height:48px;margin-top:12px">Weiter zu Phase ${R.ph+1}</button>`:W.length?'':x.ok?`<p class="mute">Heute geprüft ✓${dn<=p.min?' · weiter frühestens '+(dn===p.min?'morgen':wd):''}</p>`:`<div class="phc-a"><button data-rtsok="1">Keine Warnsignale</button><button data-phx="w">Ich spüre etwas</button></div>`}
+${phO?`<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><ul style="margin:0;padding-left:20px;font-size:15px">${p.rpe?`<li>${p.rpe}</li>`:''}${p.do.map(d=>`<li>${esc(d)}</li>`).join('')}${p.pct&&p.pct<100?`<li>Kraft: etwa ${p.pct} % deiner Gewichte, ist schon angepasst</li>`:''}${R.ph<=3&&!fe.length?'<li>Eisen als Supplement erst ab Phase 4</li>':''}${p.d[1]?`<li>Dauer: ${p.d[0]} bis ${p.d[1]} Tage, heute Tag ${dn}</li>`:''}${p.mess?`<li>Messen: ${p.mess}</li>`:''}</ul>
+${R.ph<5?`<div id="phw" style="font-weight:600;font-size:15px;margin:14px 0 8px">Warnsignale heute</div><div class="row" style="gap:8px">${RTSW.map(w=>`<button class="chip ${(x.w||[]).includes(w)?'on':''}" data-rtsw="${esc(w)}" style="min-height:44px;font-size:15px">${esc(w)}</button>`).join('')}</div>${tmpRow(x.tmp,'data-rtstmp="1"')}`:''}
+<p class="mute" style="font-size:13px">Stufenweise Rückkehr nach einem Infekt der Atemwege (Swiss Olympic). Ersetzt keine ärztliche Abklärung.</p></div>`:''}</div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-phx]');if(!b)return;e.stopPropagation();const w=b.dataset.phx==='w';phO=w||!phO;render();if(w){const x=document.getElementById('phw');if(x)x.scrollIntoView({block:'center'})}},true);
+{const g=go;go=function(){phO=false;return g.apply(this,arguments)}}
+/* Krank-Karte startet ebenfalls eingeklappt, ausser bei Rot */
+{const q=illHTML;illHTML=function(c){if(S.ill&&c&&S.illFold==null&&illStatus().c!=='r'){S.illFold=true;const r=q.apply(this,arguments);delete S.illFold;return r}return q.apply(this,arguments)}}
 render();
 }
 </script>
