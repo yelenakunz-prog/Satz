@@ -141,12 +141,14 @@ const label=k=>k===today()?'Heute':k===shift(today(),-1)?'Gestern':kd(k).toLocal
 const sorted=()=>S.workouts.slice().sort((a,b)=>b.start-a.start);
 const wOn=k=>S.workouts.filter(w=>dk(new Date(w.start))===k);
 /* v362: Hyrox-Geräte im Training. m = Meter statt Wiederholungen, kg = mit Gewicht, d = Ziel pro Satz. Im Satz: r = Meter, sec = Zeit, m = 1 */
-function hxU(n){n=String(n||'');for(const [re,k,m,kg,d] of [[/ski\s?erg/i,'SkiErg',1,0,[250,500]],[/^rowing \((machine|erg)|rudergerät|^row(ing)? ?erg|concept ?2 row/i,'Rowing',1,0,[250,500]],[/sled\s?push|schlitten schieben/i,'Sled Push',1,1,[15,25]],[/sled\s?pull|schlitten ziehen/i,'Sled Pull',1,1,[15,25]],[/farmer'?s? (carry|walk)/i,'Farmers Carry',1,1,[40,80]],[/burpee broad jump/i,'Burpee Broad Jumps',0,0,[8,12]],[/sandbag.*lunge|lunge.*sandbag/i,'Sandbag Lunges',0,1,[10,20]],[/^wall ?balls?\b/i,'Wall Balls',0,1,[15,25]]])if(re.test(n))return {k,m,kg,d};return null}
+function hxU(n){n=String(n||'');for(const [re,k,m,kg,d,q] of [[/ski\s?erg/i,'SkiErg',1,0,[250,500]],[/^rowing \((machine|erg)|rudergerät|^row(ing)? ?erg|concept ?2 row/i,'Rowing',1,0,[250,500]],[/sled\s?push|schlitten schieben/i,'Sled Push',1,1,[15,25]],[/sled\s?pull|schlitten ziehen/i,'Sled Pull',1,1,[15,25]],[/farmer'?s? (carry|walk)/i,'Farmers Carry',1,1,[40,80]],[/burpee broad jump/i,'Burpee Broad Jumps',1,0,[10,20],1],[/sandbag.*lunge|lunge.*sandbag/i,'Sandbag Lunges',1,1,[20,50],1],[/^wall ?balls?\b/i,'Wall Balls',0,1,[15,25]]])if(re.test(n))return {k,m,kg,d,q};return null}
+/* v368: Lunges und Burpee Broad Jumps (q) zählen in Metern. Gespeicherte Sätze ohne m sind dort noch Wiederholungen */
+function hxOld(n,s){const H=hxU(n);return !!(H&&H.q&&!s.m)}
 /* Ziel pro Satz: Planwert, bei SkiErg und Rudern nur wenn er als Strecke Sinn ergibt */
-function hxGoal(H,p){const a=p&&+p[2],b=p&&+p[3];return a>0&&b>=a&&(H.kg||!H.m||b>=100)?[a,b]:H.d}
+function hxGoal(H,p){const a=p&&+p[2],b=p&&+p[3];return a>0&&b>=a&&(H.q?a>=20:H.kg||!H.m||b>=100)?[a,b]:H.d}
 /* Zeit lesen: 1:05, 1.05, 105 oder 45 */
 function hxSec(v){const s=String(v??'').trim();let m=/^(\d{1,3})[:.,](\d{1,2})$/.exec(s);if(m)return +m[1]*60+Math.min(59,+m[2]);m=/^\d{1,5}$/.exec(s);if(!m)return 0;const n=+s;return s.length<3?n:Math.floor(n/100)*60+Math.min(59,n%100)}
-function hxTx(n,x){const H=hxU(n);if(!H||!(x.m||H.m||x.sec))return '';const sec=x.sec||hxSec(x.zt);return [(x.r||'–')+(H.m?' m':'×'),H.kg&&num(x.w)>0?fmtW(num(x.w))+' kg':'',hxLv(H.k)&&hxLvIn(x.lv)?'Stufe '+hxLvIn(x.lv):'',sec?mmss(sec):''].filter(Boolean).join(' · ')}
+function hxTx(n,x){const H=hxU(n),M=H&&(H.q?x.m:H.m);if(!H||!(M||x.sec))return '';const sec=x.sec||hxSec(x.zt);return [(x.r||'–')+(M?' m':'×'),H.kg&&num(x.w)>0?fmtW(num(x.w))+' kg':'',hxLv(H.k)&&hxLvIn(x.lv)?'Stufe '+hxLvIn(x.lv):'',sec?mmss(sec):''].filter(Boolean).join(' · ')}
 /* v363: Stufe 1 bis 10 am Hebel von SkiErg und Rudergerät. lv im Satz, S.settings.fsV merkt sich die letzte */
 function hxLv(k){return k==='SkiErg'||k==='Rowing'}
 function hxLvIn(v){const n=Math.round(num(v)||0);return n>0?Math.min(10,n):0}
@@ -154,8 +156,8 @@ function hxLv0(k){return hxLvIn((S.settings.fsV||{})[k])}
 function hxLvSet(k,v){const n=hxLvIn(v);if(n&&hxLv(k))S.settings.fsV=Object.assign({},S.settings.fsV,{[k]:n})}
 /* kg × Wdh., Meter zählen nicht als Volumen */
 function wr(x){return x.m?0:(+x.w||0)*(+x.r||0)}
-function lastFor(name){for(const w of sorted()){const e=w.ex.find(x=>x.n===name);if(e){const ws=e.sets.filter(s=>s.t!=='warmup');if(ws.length)return {w,sets:ws,eq:e.eq||[]}}}return null}
-function suggest(p){const r=hxSug(p,suggest0(p));if(!deloadOn()||!(+r.kg>0))return r;const inc=p[4]||2.5,kg=Math.max(inc,Math.round(r.kg*.85/inc)*inc);return {kg,txt:'Entlastung: '+fmtW(kg)+' kg, 1 Satz weniger, locker bleiben'}}
+function lastFor(name){for(const w of sorted()){const e=w.ex.find(x=>x.n===name);if(e){const ws=e.sets.filter(s=>s.t!=='warmup'&&!hxOld(name,s));if(ws.length)return {w,sets:ws,eq:e.eq||[]}}}return null}
+function suggest(p){const hq=hxU(p[0]),r=hxSug(p,suggest0(hq&&hq.q?[p[0],p[1],...hxGoal(hq,p),...p.slice(4)]:p));if(!deloadOn()||!(+r.kg>0))return r;const inc=p[4]||2.5,kg=Math.max(inc,Math.round(r.kg*.85/inc)*inc);return {kg,txt:'Entlastung: '+fmtW(kg)+' kg, 1 Satz weniger, locker bleiben'}}
 function progSt(p){const P=S.prog;if(!P||P.id!=='s55')return null;const G=PROGS.find(x=>x.id==='s55');if(!G||!Object.values(G.days).flat().some(x=>x[0]===p[0]))return null;const [n,ns,lo]=p,inc=/Overhead Press/.test(p[0])?Math.min(1.25,p[4]||1.25):p[4]||2.5,H=exHist(n).filter(h=>h.d>=P.start).reverse();if(!H.length)return null;
 let kg=Math.max(...H[0].sets.map(x=>+x.w||0)),fail=0,last=null;for(const h of H){const top=Math.max(...h.sets.map(x=>+x.w||0)),ok=top>=kg&&h.sets.filter(x=>(+x.w||0)>=kg&&+x.r>=lo).length>=Math.min(ns,5);last={ok,top};if(ok){kg=top+inc;fail=0}else{fail++;if(fail>=2){kg=Math.max(inc,Math.round(kg*.9/inc)*inc);fail=0}}}
 return {kg,txt:last.ok?'Programm 5×5: geschafft, heute '+fmtW(kg)+' kg':fail===1?'Programm 5×5: nochmals '+fmtW(kg)+' kg (2. Versuch)':'Programm 5×5: 2× nicht geschafft, 10 % leichter: '+fmtW(kg)+' kg',r:Array(ns).fill(lo),up:last.ok?1:0}}
@@ -324,7 +326,7 @@ Ski:['Beine für die Piste','Kraft und Ausdauer in den Oberschenkeln, Gleichgewi
 Fussball:['Verletzungsschutz für Ballsport','Beinbeuger, Waden und Rumpf, die häufigsten Schwachstellen im Teamsport.',[['Nordic Curl (Negative)',3,3,6,0],['Lunge',3,8,12,0],['Calf Raise',3,12,20,0],['Side Plank',3,20,40,0]]],
 Wandern:['Bergauf-Beine','Für steile Wege: Oberschenkel, Po und Waden.',[['Step-up',3,8,12,0],['Lunge',3,8,12,0],['Calf Raise',3,12,20,0],['Glute Bridge',3,12,20,0]]],
 Yoga:['Kraft-Basis','Ergänzt Beweglichkeit mit Kraft für Drücken, Ziehen und Beine.',[['Push-up',3,8,15,0],['Inverted Row',3,8,12,0],['Squat (Bodyweight)',3,12,20,0],['Dead Bug',3,10,16,0]]]};
-SUPTR.Hyrox=['Hyrox-Kraft','Kraft für die 8 Stationen: Beine, Griff, Schieben und Ziehen.',[['Wall Ball',3,15,25,0],['Walking Lunge (Sandbag)',3,10,20,1],['Farmers Carry',3,40,80,2.5],['Sled Push',3,20,40,10],['Burpee Broad Jump',3,8,12,0],['Kettlebell Swing',3,12,20,2]]];
+SUPTR.Hyrox=['Hyrox-Kraft','Kraft für die 8 Stationen: Beine, Griff, Schieben und Ziehen.',[['Wall Ball',3,15,25,0],['Walking Lunge (Sandbag)',3,20,50,1],['Farmers Carry',3,40,80,2.5],['Sled Push',3,20,40,10],['Burpee Broad Jump',3,10,20,0],['Kettlebell Swing',3,12,20,2]]];
 Object.assign(SUPTR,{Bouldern:SUPTR.Klettern,Snowboard:SUPTR.Ski,Langlauf:SUPTR.Ski,Unihockey:SUPTR.Fussball,Volleyball:SUPTR.Fussball,Pilates:SUPTR.Yoga,Tanzen:SUPTR.Yoga,Kampfsport:SUPTR.Yoga,Rudern:SUPTR.Yoga});
 const spMine=()=>{const c=Array.isArray(S.settings.sports)&&S.settings.sports.length?S.settings.sports:[];return [...new Set([...c,...(S.sport||[]).filter(x=>x.d>=shift(today(),-60)).map(x=>x.type)])]};
 function supTrHTML(){const L=[...new Set(spMine().filter(t=>SUPTR[t]).map(t=>SUPTR[t][0]))];if(!L.length)return '';const by=n=>Object.entries(SUPTR).find(([t,v])=>v[0]===n);
@@ -1417,14 +1419,14 @@ function wEdHTML(){const w=wEd;return `<div style="max-width:640px;margin:0 auto
 <div class="card" style="margin-top:12px;display:grid;gap:8px"><div class="trio"><label>Name<input id="we_t" value="${esc(w.title)}"></label><label>Datum<input type="date" id="we_d" value="${esc(dk(new Date(w.start)))}" max="${today()}"></label><label>Minuten<input id="we_m" inputmode="numeric" value="${Math.round((w.end-w.start)/6e4)}"></label></div>
 <textarea id="we_n" rows="2" placeholder="Notiz zum Training">${esc(w.note||'')}</textarea></div>
 ${w.ex.map((e,i)=>`<div class="card"><div class="row sb" style="flex-wrap:nowrap"><h2 style="margin:0">${exLbl(e.n)}</h2><button data-weexdel="${i}" style="min-height:34px">Übung entfernen</button></div>
-<div class="set mute ${hxU(e.n)?hxU(e.n).kg||hxLv(hxU(e.n).k)?'hxe':'hxe nk':''}" style="font-size:13px"><span>#</span><span>${hxU(e.n)&&!hxU(e.n).kg?hxLv(hxU(e.n).k)?'Stufe':'':'kg'}</span><span>${(hxU(e.n)||{}).m?'Meter':'Wdh.'}</span><span>${hxU(e.n)?'Zeit':'RPE'}</span><span></span><span></span></div>
+<div class="set mute ${hxU(e.n)?hxU(e.n).kg||hxLv(hxU(e.n).k)?'hxe':'hxe nk':''}" style="font-size:13px"><span>#</span><span>${hxU(e.n)&&!hxU(e.n).kg?hxLv(hxU(e.n).k)?'Stufe':'':'kg'}</span><span>${(hxU(e.n)||{}).m&&!e._r?'Meter':'Wdh.'}</span><span>${hxU(e.n)?'Zeit':'RPE'}</span><span></span><span></span></div>
 ${e.sets.map((s,j)=>`<div class="set ${hxU(e.n)?hxU(e.n).kg||hxLv(hxU(e.n).k)?'hxe':'hxe nk':''}"><span class="mute" style="text-align:center">${s.t==='warmup'?'A':s.t==='drop'?'D':s.t==='fail'?'V':j+1}</span>${hxU(e.n)&&!hxU(e.n).kg?hxLv(hxU(e.n).k)?`<input inputmode="numeric" data-we="${i}.${j}.lv" value="${s.lv||''}" placeholder="–" aria-label="Stufe">`:'<span></span>':`<input inputmode="decimal" data-we="${i}.${j}.w" value="${s.w==null?'':esc(s.w)}" aria-label="Gewicht">`}<input inputmode="numeric" data-we="${i}.${j}.r" value="${esc(s.r)}" aria-label="Wiederholungen">${hxU(e.n)?`<input inputmode="numeric" data-we="${i}.${j}.zt" value="${s.sec?mmss(s.sec):''}" placeholder="0:00" aria-label="Zeit" style="text-align:center;padding:10px 2px">`:`<input inputmode="decimal" data-we="${i}.${j}.rpe" value="${s.rpe==null?'':esc(s.rpe)}" placeholder="–" aria-label="RPE" style="text-align:center;padding:10px 2px">`}<span></span><button data-wesdel="${i}.${j}" aria-label="Satz löschen" style="padding:0;min-height:40px">×</button></div>`).join('')}
-<button data-weadd="${i}" style="margin-top:4px">+ Satz</button></div>`).join('')}
+<button data-weadd="${i}" style="margin-top:4px">+ Satz</button>${e._r?` <button data-wem="${i}" style="margin-top:4px">Das waren Meter</button>`:''}</div>`).join('')}
 <div class="row"><button class="pri" data-wesave="1" style="flex:1">Speichern</button></div>
 ${w._new?"":`<button data-wedel="1" style="width:100%;margin-top:14px;color:var(--acc)">Training löschen</button>`}</div>`}
 function wEdRead(){const v=id=>sheet.querySelector('#'+id);if(!wEd||!v('we_t'))return;wEd.title=v('we_t').value.trim().slice(0,40)||wEd.title;wEd._d=v('we_d').value;wEd._m=+v('we_m').value;wEd.note=v('we_n').value;
 sheet.querySelectorAll('[data-we]').forEach(inp=>{const [i,j,k]=inp.dataset.we.split('.'),s=wEd.ex[+i]&&wEd.ex[+i].sets[+j];if(!s)return;const t=inp.value.trim();if(k==='w')s.w=t===''?null:num(t);else if(k==='r')s.r=Math.max(0,Math.round(+t)||0);else if(k==='lv'){const z=hxLvIn(t);if(z)s.lv=z;else delete s.lv}else if(k==='zt'){const z=hxSec(t);if(z)s.sec=z;else delete s.sec}else{if(t==='')delete s.rpe;else s.rpe=num(t)}})}
-function openWEd(id){const w=S.workouts.find(x=>x.id===id);if(!w)return;wEd=JSON.parse(JSON.stringify(w));wEd._orig=id;sheet.innerHTML=wEdHTML();sheet.hidden=false;sheet.scrollTop=0;document.body.style.overflow='hidden'}
+function openWEd(id){const w=S.workouts.find(x=>x.id===id);if(!w)return;wEd=JSON.parse(JSON.stringify(w));wEd._orig=id;for(const e of wEd.ex)if(e.sets.some(s=>hxOld(e.n,s)))e._r=1;sheet.innerHTML=wEdHTML();sheet.hidden=false;sheet.scrollTop=0;document.body.style.overflow='hidden'}
 function closeWEd(){wEd=null;sheet.hidden=true;sheet.innerHTML='';document.body.style.overflow='';render()}
 setTimeout(()=>sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!wEd)return;
 if(b.dataset.wex){closeWEd();return}wEdRead();
@@ -1432,7 +1434,7 @@ if(b.dataset.weexdel!=null){if(b.textContent!=='Wirklich?'){b.textContent='Wirkl
 else if(b.dataset.wesdel){const [i,j]=b.dataset.wesdel.split('.').map(Number);wEd.ex[i].sets.splice(j,1)}
 else if(b.dataset.weadd!=null){const e=wEd.ex[+b.dataset.weadd],l=e.sets.at(-1);e.sets.push({w:l?l.w:null,r:0,t:'normal'})}
 else if(b.dataset.wedel){if(b.textContent!=='Wirklich löschen?'){b.textContent='Wirklich löschen?';return}S.workouts=S.workouts.filter(x=>x.id!==wEd._orig);save();toast('Training gelöscht');closeWEd();return}
-else if(b.dataset.wesave){const w=wEd,i=S.workouts.findIndex(x=>x.id===w._orig);if(i<0&&!w._new){closeWEd();return}w.ex=w.ex.map(e=>({...e,sets:e.sets.filter(s=>s.r>0).map(s=>(hxU(e.n)||{}).m?{...s,m:1}:s)})).filter(e=>e.sets.length);
+else if(b.dataset.wesave){const w=wEd,i=S.workouts.findIndex(x=>x.id===w._orig);if(i<0&&!w._new){closeWEd();return}w.ex=w.ex.map(e=>({...e,sets:e.sets.filter(s=>s.r>0).map(s=>(hxU(e.n)||{}).m&&!e._r?{...s,m:1}:s)})).map(({_r,...e})=>e).filter(e=>e.sets.length);
 if(!w.ex.length){toast('Ohne Sätze kann nicht gespeichert werden. Lösch das Training lieber.');return}
 const old=new Date(w.start);if(isDate(w._d)&&w._d!==dk(old)){const t=new Date(w._d+'T'+pad(old.getHours())+':'+pad(old.getMinutes()));if(!isNaN(t))w.start=t.getTime()}const mins=w._m>0&&w._m<600?w._m:Math.round((w.end-w.start)/6e4);w.end=w.start+mins*6e4;
 delete w._d;delete w._m;delete w._orig;if(!w.note)delete w.note;if(w._new){delete w._new;S.workouts.push(w);S.workouts.sort((a,b)=>a.start-b.start)}else{S.workouts[i]=w;if(lastDone===S.workouts[i].id)lastDone=w.id}save();toast('Training gespeichert');closeWEd();return}
@@ -1908,7 +1910,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='367';
+const APPV='368';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -6906,7 +6908,7 @@ pos.forEach((d,i)=>W[d]=seq[i]);const X={};if(comb){const K=WDO.filter(d=>W[d]==
 const RPPOOL={gym:{lo:[['Squat (Barbell)',2.5],['Romanian Deadlift (Barbell)',2.5],['Leg Press (Machine)',5],['Bulgarian Split Squat (Dumbbell)',1],['Hip Thrust (Barbell)',5],['Lying Leg Curl (Machine)',2.5],['Leg Extension (Machine)',2.5],['Hack Squat (Machine)',5]],up:[['Incline Bench Press (Dumbbell)',1],['Lat Pulldown (Cable)',2.5],['Shoulder Press (Dumbbell)',1],['Seated Cable Row - Bar Grip',2.5],['Chest Press (Machine)',2.5],['Chest Supported T Bar Row',2.5],['Lateral Raise (Dumbbell)',1],['Face Pull (Cable)',2.5],['Triceps Pushdown',2.5],['Bicep Curl (Cable)',2.5]]},
 db:{lo:[['Goblet Squat',1],['Romanian Deadlift (Dumbbell)',1],['Bulgarian Split Squat (Dumbbell)',1],['Hip Thrust (Dumbbell)',1],['Lunge',0],['Single Leg Romanian Deadlift (Dumbbell)',1]],up:[['Bench Press (Dumbbell)',1],['Dumbbell Row',1],['Shoulder Press (Dumbbell)',1],['Chest Supported Incline Row (Dumbbell)',1],['Lateral Raise (Dumbbell)',1],['Hammer Curl (Dumbbell)',1],['Triceps Extension (Dumbbell)',1]]},
 bw:{lo:[['Squat (Bodyweight)',0],['Bulgarian Split Squat',0],['Single Leg Hip Thrust',0],['Single Leg Romanian Deadlift',0],['Lunge',0]],up:[['Push-up',0],['Inverted Row',0],['Pike Push-up',0],['Decline Push-up',0]]}};
-const RPST=[['Wall Ball',3,15,25,0],['Walking Lunge (Sandbag)',3,10,20,1],['Farmers Carry',3,40,80,2.5],['Sled Push',3,20,40,10],['Burpee Broad Jump',3,8,12,0],['Kettlebell Swing',3,12,20,2]];
+const RPST=[['Wall Ball',3,15,25,0],['Walking Lunge (Sandbag)',3,20,50,1],['Farmers Carry',3,40,80,2.5],['Sled Push',3,20,40,10],['Burpee Broad Jump',3,10,20,0],['Kettlebell Swing',3,12,20,2]];
 function rpRoutine(i,isHy){const t=TP(),P=RPPOOL[t.eq]||RPPOOL.gym,n={30:4,45:5,60:6,75:7}[t.dur]||6,lo=Math.round(n*[1,.67,.5,.33,0][t.bf]),R={kraft:[4,4,6],muskeln:[3,8,12],fit:[3,8,12],straff:[3,12,15]}[t.kf]||[3,8,12],out=[];
 const st=isHy?Math.min(2,Math.max(1,n-4)):0,m=n-st,nl=Math.min(lo,m),nu=m-nl;
 for(let j=0;j<nl;j++){const e=P.lo[(i*2+j)%P.lo.length];out.push([e[0],R[0],R[1],R[2],e[1]])}
@@ -8826,10 +8828,10 @@ j.gym=j.gym.filter(g=>{const s=Date.parse(g.start),w=S.workouts.find(x=>Math.abs
 document.addEventListener('change',e=>{const t=e.target;if(t&&(t.id==='ghz'||t.id==='su_ghz')&&t.files&&t.files.length){const F=[...t.files];ghImport(F,t.id==='su_ghz').then(()=>{try{t.value=''}catch(x){}})}});
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-ghd]');if(!b)return;e.preventDefault();e.stopPropagation();Promise.resolve().then(()=>navigator.clipboard.writeText(ghDiagT)).then(()=>toast('Dateiliste kopiert')).catch(()=>toast('Kopieren ging nicht'))},true);
 /* Früher eingetragene Meter als Meter kennzeichnen, sonst zählen sie als Wiederholungen */
-for(const w of S.workouts||[])for(const e of w.ex||[])if((hxU(e.n)||{}).m)for(const x of e.sets||[])if(!x.m)x.m=1;
+for(const w of S.workouts||[])for(const e of w.ex||[])if((hxU(e.n)||{}).m&&!hxU(e.n).q)for(const x of e.sets||[])if(!x.m)x.m=1;
 /* v362: Stoppuhr pro Satz bei Hyrox-Geräten. Startzeit steht im Satz selbst und übersteht Neuladen */
 function hxStop(x){const s=Math.max(1,Math.round((Date.now()-x.t0)/1000));delete x.t0;x.zt=mmss(s)}
-function hxSum(n){const e=S.active&&S.active.ex.find(e=>e.n===n);return e?e.sets.filter(x=>x.d).map(x=>hxTx(n,x)||[x.r?x.r+'×':'',hxU(n).kg&&num(x.w)>0?fmtW(num(x.w))+' kg':''].filter(Boolean).join(' · ')).join(', '):''}
+function hxSum(n){const e=S.active&&S.active.ex.find(e=>e.n===n);return e?e.sets.filter(x=>x.d).map(x=>hxTx(n,{...x,m:hxU(n).m})||[x.r?x.r+'×':'',hxU(n).kg&&num(x.w)>0?fmtW(num(x.w))+' kg':''].filter(Boolean).join(' · ')).join(', '):''}
 function hxClkHTML(e,i){const j=e.sets.findIndex(x=>x.t0),k=e.sets.findIndex(x=>!x.d);if(j>=0)return `<div style="text-align:center;padding:10px 0 4px"><span class="mute">Satz ${j+1}</span><div class="num" data-hxclk="${e.sets[j].t0}" style="text-align:center;font-size:48px;font-weight:800;line-height:1.15">${mmss((Date.now()-e.sets[j].t0)/1000)}</div><button class="pri" data-hxz="stop|${i}|${j}" style="width:100%;min-height:52px;margin-top:6px">Satz fertig</button><button data-hxz="cancel|${i}|${j}" class="mute" style="width:100%;margin-top:4px;border:0;background:none!important">Abbrechen</button></div>`;return k<0?'':`<button data-hxz="go|${i}|${k}" style="width:100%;min-height:48px;margin-top:6px;color:var(--acc)!important;font-weight:600;opacity:1!important">▶ Satz ${k+1} mit Zeit starten</button>`}
 window.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest||!S.active)return;const f=T.closest('#finish');if(f&&S.active.ex.some(e=>e.sets.some(x=>x.t0))){e.stopPropagation();e.preventDefault();toast('Bei einem Satz läuft noch die Zeit. Tippe dort auf Satz fertig');document.querySelector('[data-hxclk]')?.scrollIntoView({block:'center'});return}
 const b=T.closest('[data-hxz]');if(!b)return;e.stopPropagation();e.preventDefault();const [a,i,j]=b.dataset.hxz.split('|'),E=S.active.ex[+i],x=E&&E.sets[+j];if(!x)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -8927,6 +8929,7 @@ return o.filter(Boolean).join('\n')}
 {const q0=aiSentInfo;aiSentInfo=function(q,img){const r=q0.apply(this,arguments);return pgAsk(q)&&pgHas()?r+', Läufe und Wettkampf-Stand':r}}
 /* Nochmals anfragen: letzte Antwort entfernen, gleiche Frage nochmals, mit Foto, falls es noch da ist */
 window.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-aiagain]');if(!b)return;e.stopPropagation();e.preventDefault();if(aiBusy)return;const C=S.chat||[],l=C.at(-1);if(!l||l.r!=='a'||!aiNone(l.t))return;const u=[...C].reverse().find(m=>m.r==='u');S.chat=C.slice(0,-1);if(!S.chat.length||S.chat.at(-1).r!=='u'){S.chat=C;return}save();aiRun(u&&u.img&&aiLast&&aiLast.img||null)},true);
+window.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-wem]');if(!b||!wEd)return;e.stopPropagation();e.preventDefault();wEdRead();const E=wEd.ex[+b.dataset.wem];if(E)delete E._r;const y=sheet.scrollTop;sheet.innerHTML=wEdHTML();sheet.scrollTop=y},true);
 render();
 }
 </script>
