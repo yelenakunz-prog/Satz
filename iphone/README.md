@@ -34,10 +34,10 @@ Mit einem Gratis-Konto läuft die App 7 Tage, danach nochmals auf den Startknopf
 ## Neue Version holen
 
 ```
-cd ~/Satz && git pull --rebase --autostash && cd iphone && npm ci && npm run iphone
+sh ~/Satz/iphone/neu.sh
 ```
 
-Auf dem Mac trägt Xcode das eigene Team in die Projektdatei ein. Das bleibt nur dort, `--autostash` behält es beim Aktualisieren.
+Auf dem Mac trägt Xcode das eigene Team in die Projektdatei ein. Das bleibt nur dort, das Skript behält es beim Aktualisieren. Xcode vorher schliessen.
 
 ## Was die Hülle macht (`native.js`, `health.js`, `Health.swift`)
 
@@ -46,6 +46,6 @@ Auf dem Mac trägt Xcode das eigene Team in die Projektdatei ein. Das bleibt nur
 - Sicherungskopie des Speichers als Datei in der App, ohne iCloud und ohne Gemini-Schlüssel. Fotos sind nicht dabei.
 - Lebensmittel, Karten- und Scan-Bibliothek liegen in der App
 
-- Apple Health lesen: einmal verbinden (400 Tage mit Vorschau), danach gleicht die App beim Öffnen ab, höchstens alle 5 Minuten. Eigene Einträge bleiben, Gelöschtes kommt nicht zurück. Geschrieben wird nichts.
+- Apple Health lesen: einmal verbinden (400 Tage mit Vorschau), danach gleicht die App beim Öffnen ab, höchstens alle 5 Minuten. Eigene Einträge bleiben, Gelöschtes kommt nicht zurück. Geschrieben wird nichts. Dazu gehören auch Lauftechnik, Anstrengung (1 bis 10), Blutungsstärke und Symptome. Kommen später neue Werte dazu, `V` in `health.js` erhöhen, dann fragt Satz einmal nach der Freigabe.
 
 Noch offen: Trainings nach Apple Health schreiben, Aufzeichnen bei gesperrtem iPhone, Coach, Aktionen und Spotify-Steuerung für die App-Store-Version ausblenden.

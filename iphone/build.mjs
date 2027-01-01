@@ -40,6 +40,9 @@ swap("(S.settings.lastSync?'<button data-hsclip", "(!window.SatzNative&&S.settin
 swap('Schlaf eintragen oder Apple Health importieren.', 'Schlaf eintragen oder Apple Health verbinden.');
 swap('Der Wert kommt über den Import aus Apple Health.', 'Der Wert kommt aus Apple Health.');
 swap('morgens eintragen oder im Kurzbefehl <code>bett=</code> und <code>auf=</code> ergänzen', 'morgens eintragen oder Apple Health verbinden');
+swap("if(x.rpe&&SPINTL[x.rpe])o.push(['Intensität',SPINTL[x.rpe]]);", "if(x.eff)o.push(['Anstrengung',x.eff+' / 10']);if(x.rpe&&SPINTL[x.rpe]&&!(x.eff&&x.rpeH))o.push(['Intensität',SPINTL[x.rpe]]);if(x.stp)o.push(['Schrittlänge',fmtW(x.stp)+' m']);if(x.gct)o.push(['Bodenkontakt',x.gct+' ms']);if(x.vos)o.push(['Auf und ab',fmtW(x.vos)+' cm']);");
+swap("['kcal',w.watch.kcal]].filter(", "['kcal',w.watch.kcal],['Anstrengung',w.watch.eff?w.watch.eff+' / 10':'']].filter(");
+swap('${D.per?`<div class="cyg">Blutung</div>', '${D.per||cy.fl?`<div class="cyg">Blutung</div>');
 swap('Zum Import ›', 'Verbinden ›');
 swap('<p><strong>Was das Handy verlässt:</strong></p>', '<p><strong>Apple Health:</strong> Satz liest nur, was du freigibst, und schreibt nichts hinein.</p><p><strong>Was das Handy verlässt:</strong></p>');
 swap('\nrender();\n}\n</script>', '\n' + readFileSync(join(here, 'health.js'), 'utf8') + '\nrender();\n}\n</script>');

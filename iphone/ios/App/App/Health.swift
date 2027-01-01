@@ -77,11 +77,44 @@ public class SatzHealth: CAPPlugin, CAPBridgedPlugin {
         HKQuantityType(.distanceSwimming), HKQuantityType(.distanceDownhillSnowSports)
     ]
 
+    /// Lauftechnik von der Watch, als Mittel pro Lauf.
+    private let running: [(key: String, type: HKQuantityType, unit: HKUnit)] = [
+        ("stride", HKQuantityType(.runningStrideLength), .meter()),
+        ("contact", HKQuantityType(.runningGroundContactTime), .secondUnit(with: .milli)),
+        ("bounce", HKQuantityType(.runningVerticalOscillation), .meterUnit(with: .centi)),
+        ("power", HKQuantityType(.runningPower), .watt())
+    ]
+
+    private let symptoms: [(name: String, type: HKCategoryType)] = [
+        ("IntermenstrualBleeding", HKCategoryType(.intermenstrualBleeding)),
+        ("AbdominalCramps", HKCategoryType(.abdominalCramps)),
+        ("Headache", HKCategoryType(.headache)),
+        ("BreastPain", HKCategoryType(.breastPain)),
+        ("Bloating", HKCategoryType(.bloating)),
+        ("Acne", HKCategoryType(.acne)),
+        ("Fatigue", HKCategoryType(.fatigue)),
+        ("AppetiteChanges", HKCategoryType(.appetiteChanges)),
+        ("LowerBackPain", HKCategoryType(.lowerBackPain)),
+        ("Nausea", HKCategoryType(.nausea))
+    ]
+
+    /// Anstrengung von 1 bis 10, selbst bewertet oder von der Watch geschätzt.
+    private lazy var efforts: [(name: String, type: HKQuantityType)] = {
+        guard #available(iOS 18.0, *) else { return [] }
+        return [
+            ("WorkoutEffortScore", HKQuantityType(.workoutEffortScore)),
+            ("EstimatedWorkoutEffortScore", HKQuantityType(.estimatedWorkoutEffortScore))
+        ]
+    }()
+
     private var readTypes: Set<HKObjectType> {
         var all = Set<HKObjectType>()
         daily.forEach { all.insert($0.type) }
         body.forEach { all.insert($0.type) }
         distances.forEach { all.insert($0) }
+        running.forEach { all.insert($0.type) }
+        symptoms.forEach { all.insert($0.type) }
+        efforts.forEach { all.insert($0.type) }
         all.insert(HKQuantityType(.heartRate))
         all.insert(HKCategoryType(.sleepAnalysis))
         all.insert(HKCategoryType(.menstrualFlow))
@@ -115,6 +148,7 @@ public class SatzHealth: CAPPlugin, CAPBridgedPlugin {
 
     /// Alle Zeiten in Millisekunden seit 1970.
     /// from: Tageswerte, Zyklus, Achtsamkeit. sleepFrom, bodyFrom und workoutFrom dürfen abweichen.
+    /// extra: nur Trainings, Anstrengung, Blutung und Symptome.
     @objc func read(_ call: CAPPluginCall) {
         guard let fromMs = call.getDouble("from") else {
             call.reject("from fehlt")
@@ -129,6 +163,36 @@ public class SatzHealth: CAPPlugin, CAPBridgedPlugin {
         let box = Box()
         let group = DispatchGroup()
 
+        samples(HKObjectType.workoutType(), from: date("workoutFrom"), to: now, box: box, group: group, into: .workouts) { sample in
+            guard let w = sample as? HKWorkout else { return nil }
+            return self.row(w)
+        }
+        samples(HKCategoryType(.menstrualFlow), from: from, to: now, box: box, group: group) { sample in
+            guard let s = sample as? HKCategorySample else { return nil }
+            return self.row(s, name: "MenstrualFlow", value: Double(s.value), unit: "")
+        }
+        for item in symptoms {
+            samples(item.type, from: from, to: now, box: box, group: group) { sample in
+                guard let s = sample as? HKCategorySample else { return nil }
+                return self.row(s, name: item.name, value: Double(s.value), unit: "")
+            }
+        }
+        if #available(iOS 18.0, *) {
+            for item in efforts {
+                samples(item.type, from: from, to: now, box: box, group: group) { sample in
+                    guard let s = sample as? HKQuantitySample, s.quantity.is(compatibleWith: .appleEffortScore()) else { return nil }
+                    return self.row(s, name: item.name, value: s.quantity.doubleValue(for: .appleEffortScore()), unit: "")
+                }
+            }
+        }
+        if call.getBool("extra") != true { readBasics(from: from, to: now, date: date, box: box, group: group) }
+
+        group.notify(queue: .global(qos: .userInitiated)) {
+            call.resolve(box.result)
+        }
+    }
+
+    private func readBasics(from: Date, to now: Date, date: (String) -> Date, box: Box, group: DispatchGroup) {
         for item in daily { readDaily(item, from: from, to: now, box: box, group: group) }
         for item in body {
             samples(item.type, from: date("bodyFrom"), to: now, box: box, group: group) { sample in
@@ -140,10 +204,6 @@ public class SatzHealth: CAPPlugin, CAPBridgedPlugin {
             guard let s = sample as? HKCategorySample else { return nil }
             return self.row(s, name: "SleepAnalysis", value: Double(s.value), unit: "")
         }
-        samples(HKCategoryType(.menstrualFlow), from: from, to: now, box: box, group: group) { sample in
-            guard let s = sample as? HKCategorySample else { return nil }
-            return self.row(s, name: "MenstrualFlow", value: Double(s.value), unit: "")
-        }
         samples(HKCategoryType(.mindfulSession), from: from, to: now, box: box, group: group) { sample in
             self.row(sample, name: "MindfulSession", value: 0, unit: "")
         }
@@ -151,15 +211,7 @@ public class SatzHealth: CAPPlugin, CAPBridgedPlugin {
             guard let s = sample as? HKCategorySample, s.value == HKCategoryValueAppleStandHour.stood.rawValue else { return nil }
             return self.row(s, name: "AppleStandHour", value: 0, unit: "")
         }
-        samples(HKObjectType.workoutType(), from: date("workoutFrom"), to: now, box: box, group: group, into: .workouts) { sample in
-            guard let w = sample as? HKWorkout else { return nil }
-            return self.row(w)
-        }
         readWatch(box: box, group: group)
-
-        group.notify(queue: .global(qos: .userInitiated)) {
-            call.resolve(box.result)
-        }
     }
 
     /// GPS-Punkte eines Trainings: [Breite, Länge, Höhe, Zeit in ms]
@@ -293,6 +345,12 @@ public class SatzHealth: CAPPlugin, CAPBridgedPlugin {
         if let heart = w.statistics(for: HKQuantityType(.heartRate)) {
             if let average = heart.averageQuantity() { out["hr"] = average.doubleValue(for: Self.perMinute) }
             if let maximum = heart.maximumQuantity() { out["hrmax"] = maximum.doubleValue(for: Self.perMinute) }
+        }
+        if w.workoutActivityType == .running {
+            for item in running {
+                guard let average = w.statistics(for: item.type)?.averageQuantity(), average.is(compatibleWith: item.unit) else { continue }
+                out[item.key] = average.doubleValue(for: item.unit)
+            }
         }
         return out
     }
