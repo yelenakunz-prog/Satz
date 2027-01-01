@@ -1,0 +1,27 @@
+{
+  "name": "satz-iphone",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "iphone": "node build.mjs && cap sync ios && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "fflate": "^0.8.2",
+    "html5-qrcode": "^2.3.8",
+    "leaflet": "^1.9.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

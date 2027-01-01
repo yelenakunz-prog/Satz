@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.yelenakunzprog.satz",
+  "appName": "Satz",
+  "webDir": "www",
+  "backgroundColor": "#0b0c10",
+  "ios": { "contentInset": "never", "scheme": "Satz" },
+  "plugins": { "LocalNotifications": { "presentationOptions": ["banner", "sound"] } }
+}
