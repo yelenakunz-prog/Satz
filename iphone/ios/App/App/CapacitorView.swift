@@ -5,6 +5,7 @@ import Capacitor
 class SatzViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SatzHealth())
+        bridge?.registerPluginInstance(SatzTrack())
     }
 }
 

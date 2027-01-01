@@ -1,5 +1,5 @@
 /* Brücke zwischen Satz und dem iPhone. Läuft nur in der App, vor dem Code der Web-App.
-   1. Mitteilungen  2. Dateien teilen  3. Sicherungskopie des Speichers */
+   1. Mitteilungen  2. Dateien teilen  3. Sicherungskopie des Speichers  4. GPS bei gesperrtem iPhone. Dazu kommen health.js und track.js */
 (() => {
   const cap = window.Capacitor;
   if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return;
@@ -11,6 +11,7 @@
   const idOf = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % 2000000000 + 1; };
   let perm = null;
   const allowed = () => perm || (perm = P.LocalNotifications.requestPermissions().then(r => r.display === 'granted').catch(() => false).then(ok => { if (!ok) perm = null; return ok; }));
+  N.notifyOk = () => allowed();
   let chain = Promise.resolve();
   const answer = ok => new Response('', { status: ok ? 200 : 503 });
   const secs = v => { const m = /^(\d+)\s*(s|m|h)?/.exec(v || ''); return m ? +m[1] * ({ m: 60, h: 3600 }[m[2]] || 1) : 1; };
@@ -22,7 +23,7 @@
         if (parts[2] === 'delete') { await P.LocalNotifications.cancel({ notifications: [{ id: idOf(seq) }] }); return answer(true); }
         if (!(await allowed())) return answer(false);
         if (at - Date.now() < 500) at.setTime(Date.now() + 1000);
-        await P.LocalNotifications.schedule({ notifications: [{ id: idOf(seq), title: u.searchParams.get('title') || 'Satz', body: String(body || '').trim() || ' ', schedule: { at } }] });
+        await P.LocalNotifications.schedule({ notifications: [{ id: idOf(seq), title: u.searchParams.get('title') || 'Satz', body: String(body || '').trim() || ' ', sound: 'default', schedule: { at } }] });
         return answer(true);
       } catch (e) { return answer(false); }
     }));
@@ -72,4 +73,39 @@
   setInterval(mirror, 15000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) mirror(); });
   try { P.App.addListener('pause', mirror); } catch (e) {}
+
+  /* GPS: ersetzt navigator.geolocation. Track.swift zählt die Punkte, hier wird abgeholt, was seit dem letzten Mal dazukam.
+     p.seq ist die Nummer des Punkts, p.old heisst: kam verspätet, weil die App nicht offen war. */
+  if (P.SatzTrack) {
+    const T = P.SatzTrack, W = new Map();
+    let nid = 1, cur = 0, keep = false, live = false, ready = Promise.resolve(), off = null, busyPull = null, shown = '';
+    const pos = r => ({ coords: { latitude: r[0], longitude: r[1], altitude: r[2] <= -9999 ? null : r[2], accuracy: r[4], altitudeAccuracy: null, heading: null, speed: null }, timestamp: r[3] });
+    const fail = (w, e) => { try { w.err && w.err({ code: e === 'denied' ? 1 : 2, message: e }); } catch (x) {} };
+    const pull = () => busyPull || (busyPull = (async () => {
+      if (!live) return;
+      await ready;
+      const a = await T.since({ seq: cur }), base = Math.min(cur, a.seq - a.pts.length);
+      a.pts.forEach((r, i) => {
+        const p = pos(r); p.seq = base + i + 1; p.old = Date.now() - r[3] > 5000;
+        for (const w of [...W.values()]) try { w.ok(p); } catch (x) { console.error(x); }
+      });
+      cur = a.seq;
+      if (a.pts.length) shown = '';
+      if (a.error && a.error !== shown) { shown = a.error; for (const w of [...W.values()]) fail(w, a.error); }
+    })().catch(() => {}).finally(() => { busyPull = null; }));
+    const geo = {
+      watchPosition(ok, err) {
+        const id = nid++; W.set(id, { ok, err }); clearTimeout(off);
+        if (!live) { live = true; shown = ''; if (!keep) cur = 0; ready = T.start({ keep }).catch(() => {}); keep = false; }
+        return id;
+      },
+      /* kurz warten: Die Web-App hängt das GPS beim Zurückkommen neu an, dabei darf nichts verloren gehen */
+      clearWatch(id) { W.delete(id); if (!W.size && live) { clearTimeout(off); off = setTimeout(() => { if (!W.size) { live = false; T.stop().catch(() => {}); } }, 3000); } },
+      getCurrentPosition(ok, err) { T.here().then(r => ok(pos(r.p))).catch(e => fail({ err }, /denied/.test(e && e.message) ? 'denied' : 'signal')); }
+    };
+    Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true });
+    setInterval(() => { if (live && !document.hidden) pull(); }, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+    N.gpsPull = pull; N.gpsLive = () => live; N.gpsResume = seq => { keep = true; cur = seq; };
+  }
 })();

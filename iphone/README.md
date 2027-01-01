@@ -39,7 +39,7 @@ sh ~/Satz/iphone/neu.sh
 
 Auf dem Mac trägt Xcode das eigene Team in die Projektdatei ein. Das bleibt nur dort, das Skript behält es beim Aktualisieren. Xcode vorher schliessen.
 
-## Was die Hülle macht (`native.js`, `health.js`, `Health.swift`)
+## Was die Hülle macht (`native.js`, `health.js`, `track.js`, `Health.swift`, `Track.swift`)
 
 - Timer-Mitteilungen direkt vom iPhone statt über ntfy
 - Backups und Dateien über das Teilen-Menü
@@ -47,5 +47,7 @@ Auf dem Mac trägt Xcode das eigene Team in die Projektdatei ein. Das bleibt nur
 - Lebensmittel, Karten- und Scan-Bibliothek liegen in der App
 
 - Apple Health lesen: einmal verbinden (400 Tage mit Vorschau), danach gleicht die App beim Öffnen ab, höchstens alle 5 Minuten. Eigene Einträge bleiben, Gelöschtes kommt nicht zurück. Geschrieben wird nichts. Dazu gehören auch Lauftechnik, Anstrengung (1 bis 10), Blutungsstärke und Symptome. Kommen später neue Werte dazu, `V` in `health.js` erhöhen, dann fragt Satz einmal nach der Freigabe.
+- Aufzeichnen bei gesperrtem iPhone: `Track.swift` sammelt GPS-Punkte und schreibt jeden sofort in eine Datei, `native.js` ersetzt damit `navigator.geolocation`. Die App holt die Punkte beim Entsperren nach. Standort nur während einer Aufzeichnung.
+- Dieselbe Einheit von Satz und Watch wird zusammengelegt, wenn sich die Zeiten zu über 60 % decken
 
-Noch offen: Trainings nach Apple Health schreiben, Aufzeichnen bei gesperrtem iPhone, Coach, Aktionen und Spotify-Steuerung für die App-Store-Version ausblenden.
+Noch offen: Satz-App für die Watch (gemeinsam starten, Live-Puls), Trainings nach Apple Health schreiben, Coach, Aktionen und Spotify-Steuerung für die App-Store-Version ausblenden.

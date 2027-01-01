@@ -31,7 +31,17 @@ swap("async function dlSave(name,blob){", "async function dlSave(name,blob){if(w
 swap("function safariHint(){", "function safariHint(){if(window.SatzNative)return '';");
 swap("const rtWeb=()=>", "const rtWeb=()=>!window.SatzNative&&");
 swap('<link rel="manifest" href="manifest.webmanifest">', '<script src="native.js"></script>');
-/* Apple Health direkt statt über Export oder Kurzbefehl. health.js braucht die Variablen der Web-App, darum kommt es in deren Skript. */
+/* Aufzeichnen läuft bei gesperrtem iPhone weiter (Track.swift, native.js, track.js). Verspätete Punkte zählen mit ihrer eigenen Uhrzeit. */
+swap("G.watch=navigator.geolocation.watchPosition(p=>{if(!G||!runT)return;", "G.watch=navigator.geolocation.watchPosition(p=>{if(!G||!runT)return;if(p.seq&&runT.rec)runT.rec.sq=p.seq;");
+swap("sp=Math.round((Date.now()-G.kT)/1000);G.kT=Date.now();G.nextK+=1000;setTimeout(", "sp=Math.round((q[3]-G.kT)/1000);G.kT=q[3];G.nextK+=1000;if(G.kms&&G.kms.length<k)G.kms.push(Math.max(0,Math.floor((q[3]-runT.t0-(runT.pTot||0))/1000)));if(!p.old)setTimeout(");
+swap("n-rkLast>30000)", "n-rkLast>30000&&!(window.SatzNative&&SatzNative.gpsLive&&SatzNative.gpsLive()&&runT.rec.gps))");
+swap("setTimeout(recRestore,0);", "setTimeout(()=>window.SatzNative&&SatzNative.recRestore?SatzNative.recRestore():recRestore(),0);");
+swap("T.i++;T.end=Date.now()+T.st[T.i][1]*1000;runSay(T.st[T.i][0]);return runDraw()", "T.i++;T.end+=T.st[T.i][1]*1000;if(T.end>Date.now())runSay(T.st[T.i][0]);return runDraw()");
+swap("min=Math.max(1,Math.round((Date.now()-T.t0)/60000));\nconst pb=runPRs();if(done||", "min=Math.max(1,Math.round(((done?T.end:Date.now())-T.t0)/60000));\nconst pb=runPRs();if(done||");
+swap("Bildschirm bleibt an. Sperr das Handy nicht, sonst stoppt das GPS.", "Läuft auch bei gesperrtem iPhone weiter.");
+swap(" insgesamt · Bildschirm bleibt an</p>", " insgesamt</p>");
+swap("TR.walk.push([me[0],me[1],p.coords.altitude!=null?Math.round(p.coords.altitude):null]);let best", "TR.walk.push([me[0],me[1],p.coords.altitude!=null?Math.round(p.coords.altitude):null]);if(p.old)return;let best");
+/* Apple Health direkt statt über Export oder Kurzbefehl. health.js und track.js brauchen die Variablen der Web-App, darum kommen sie in deren Skript. */
 swap("function importH(t){snap();", "function importH(t){if(!(window.SatzNative&&SatzNative.still))snap();");
 swap("function hsyncHTML(){return `", "function hsyncHTML(){if(window.SatzNative)return SatzNative.healthHTML();return `");
 swap('${HK_HOWTO}<input type="file" id="su_hk" accept=".zip,.xml,application/zip,text/xml"><p id="su_hkmsg" class="mute" style="margin:6px 0 0"></p>', '${SatzNative.healthHTML(1)}', 2);
@@ -45,7 +55,7 @@ swap("['kcal',w.watch.kcal]].filter(", "['kcal',w.watch.kcal],['Anstrengung',w.w
 swap('${D.per?`<div class="cyg">Blutung</div>', '${D.per||cy.fl?`<div class="cyg">Blutung</div>');
 swap('Zum Import ›', 'Verbinden ›');
 swap('<p><strong>Was das Handy verlässt:</strong></p>', '<p><strong>Apple Health:</strong> Satz liest nur, was du freigibst, und schreibt nichts hinein.</p><p><strong>Was das Handy verlässt:</strong></p>');
-swap('\nrender();\n}\n</script>', '\n' + readFileSync(join(here, 'health.js'), 'utf8') + '\nrender();\n}\n</script>');
+swap('\nrender();\n}\n</script>', '\n' + readFileSync(join(here, 'track.js'), 'utf8') + '\n' + readFileSync(join(here, 'health.js'), 'utf8') + '\nrender();\n}\n</script>');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'lib'), { recursive: true });
 writeFileSync(join(out, 'index.html'), t);

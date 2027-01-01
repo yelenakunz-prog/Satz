@@ -25,12 +25,31 @@
     if (w.kcal > 0) st.push({ type: 'HKQuantityTypeIdentifierActiveEnergyBurned', sum: w.kcal, unit: 'kcal' });
     return `<Workout ${attrs({ workoutActivityType: 'HKWorkoutActivityType' + w.ty, duration: w.dur, durationUnit: 's', sourceName: w.src, startDate: stamp(w.s), endDate: stamp(w.e) })}>${st.map(x => `<WorkoutStatistics ${attrs(x)}/>`).join('')}</Workout>`;
   };
-  const collect = (r, seen) => {
+  /* Dieselbe Einheit in Satz und auf der Watch: gleiche Zeit, auch wenn die Sportart anders heisst */
+  const twin = w => (S.sport || []).find(y => {
+    if (!y.t || !(+y.min > 0)) return false;
+    const a = y.t, b = a + (y.sec || y.min * 60) * 1000, both = Math.min(b, w.e) - Math.max(a, w.s);
+    return both > .6 * Math.max(b - a, w.e - w.s);
+  });
+  const join = (r, seen) => {
+    const gone = new Set();
+    for (const w of r.workouts) {
+      if (seen.has(w.id) || HK_GYM.has(w.ty)) continue;
+      const y = twin(w); if (!y) continue;
+      gone.add(w.id);
+      if (w.hr > 0 && !y.hr) y.hr = Math.round(w.hr);
+      if (w.hrmax > 0 && !y.hrmax) y.hrmax = Math.round(w.hrmax);
+      if (w.kcal > 0 && !y.kcal) y.kcal = Math.round(w.kcal);
+      if (w.km > 0 && !+y.km) y.km = Math.round(w.km * 100) / 100;
+    }
+    return gone;
+  };
+  const collect = (r, seen, gone) => {
     const C = hkCollector(), rows = [
       ...r.days.map(x => record(x, 'Apple Health')),
       ...r.samples.filter(x => !extra(x.n) && !(ONCE.has(x.n) && seen.has(x.id))).map(x => record(x, x.src)),
       /* Krafttrainings immer: Die Watch kann vor dem Training in Satz fertig sein, angehängt wird höchstens einmal */
-      ...r.workouts.filter(w => HK_GYM.has(w.ty) || !seen.has(w.id)).map(workout)];
+      ...r.workouts.filter(w => !gone.has(w.id) && (HK_GYM.has(w.ty) || !seen.has(w.id))).map(workout)];
     for (let i = 0; i < rows.length; i += 2000) C.feed(rows.slice(i, i + 2000).join('\n'), i + 2000 >= rows.length);
     const out = C.result();
     delete out.watch; if (r.watch && r.watch.t) out.watch = r.watch;
@@ -43,7 +62,7 @@
     const near = (a, b) => Math.abs(a - b) < 5 * 6e4, rd = (v, f) => Math.round(v * f) / f;
     for (const w of r.workouts) {
       const gym = HK_GYM.has(w.ty), y = gym ? (S.workouts || []).find(x => x.watch && Math.abs(x.start - w.s) < 90 * 6e4)
-        : (S.sport || []).find(x => x.type === HK_SPORT[w.ty] && x.t && Math.abs(x.t - w.s) < 15 * 6e4);
+        : twin(w) || (S.sport || []).find(x => x.type === HK_SPORT[w.ty] && x.t && Math.abs(x.t - w.s) < 15 * 6e4);
       if (!y) continue;
       const o = gym ? y.watch : y, c0 = JSON.stringify(o);
       const E = r.samples.filter(x => EFF.has(x.n) && x.v > 0 && near(x.s, w.s) && near(x.e, w.e)), own = E.filter(x => x.n === 'WorkoutEffortScore').at(-1), e = own || E.at(-1);
@@ -101,7 +120,7 @@
     const r = await P.SatzHealth.read({ from, sleepFrom: from - 6 * 36e5, bodyFrom: first ? 0 : from, workoutFrom: first ? +new Date(2024, 0, 1) : from });
     if (S !== S0) throw new Error('Der Stand in Satz hat sich inzwischen geändert.');
     if (!(r.days.length + r.samples.length + r.workouts.length)) { if (r.errors && r.errors.length) throw new Error(r.errors[0]); return { n: 0 }; }
-    const seen = new Set(S.hkSeen || []), out = collect(r, seen), k0 = dk(new Date(from)), cut = now - 14 * DAY, kc = dk(new Date(cut));
+    const seen = new Set(S.hkSeen || []), out = collect(r, seen, new Set(r.workouts.filter(w => !HK_GYM.has(w.ty) && twin(w)).map(w => w.id))), k0 = dk(new Date(from)), cut = now - 14 * DAY, kc = dk(new Date(cut));
     /* Die Nacht vor dem ersten Tag ist angeschnitten und gehört nicht dazu */
     for (const k of Object.keys(out.days)) if (k < k0 || k > today()) delete out.days[k];
     if (first && !confirm(hkPreview(out, 0))) return { n: -1 };
@@ -110,6 +129,7 @@
       if (v.hwater && D && D.water && +D.water === +String(D.hwater || '').replace(',', '.')) D.water = v.hwater;
       if (v.bps > 0 && seen.has('bp' + k) && !(S.bp || []).some(x => x.d === k)) { delete v.bps; delete v.bpd; }
     }
+    join(r, seen);
     let n; N.still = !first;
     try { n = importH(JSON.stringify(out)); } finally { N.still = false; }
     more(r, seen, false);
@@ -138,7 +158,7 @@
   /* Beim Öffnen, höchstens alle 5 Minuten. Neu gezeichnet wird nur, wenn es nicht stört. */
   const calm = () => { const a = document.activeElement; return S.onb && !S.active && !runT && view !== 'daten' && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
   const auto = async () => {
-    if (document.hidden || !conn() || Date.now() - lastTry < 3e5) return;
+    if (document.hidden || !conn() || runT || recD || Date.now() - lastTry < 3e5) return;
     lastTry = Date.now();
     try { const r = await sync(false); err = ''; if (r.n > 0 && calm()) { const y = scrollY; render(); scrollTo(0, y); } } catch (e) { err = String(e && e.message || e); }
   };
