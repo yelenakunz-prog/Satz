@@ -1910,7 +1910,7 @@ function areaSet(k,on){const a=AREAS.find(x=>x[0]===k);if(!a)return;if(a[3]==='m
 const areasHTML=attr=>AREAS.filter(a=>a[0]!=='cycle'||S.nut.sex!=='m').map(a=>`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" data-${attr}="${a[0]}" style="width:auto" ${areaOn(a)?'checked':''}> ${a[1]} ${a[2]}</label>`).join('');
 
 /* App teilen */
-const APPV='368';
+const APPV='369';
 const APP_URL='https://yelenakunz-prog.github.io/Satz/';
 const SHARE_TXT='Das ist meine Fitness-App „Satz“: Training, Essen und Fortschritt, gratis und ohne Werbung. Öffne den Link in Safari, tippe auf Teilen und dann auf „Add to Home Screen“.';
 async function appShare(){try{if(navigator.share){await navigator.share({title:'Satz',text:SHARE_TXT,url:APP_URL});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TXT+'\n'+APP_URL);toast('Link kopiert')}catch(e){toast(APP_URL)}}
@@ -7203,7 +7203,7 @@ const mk='<div class="row sb" style="margin:18px 0 6px;flex-wrap:nowrap"><h2 sty
 let j=r.indexOf('<h2 style="margin:22px 0 8px">Sport</h2>',i);if(j<0)j=r.indexOf('<h2 style="margin:22px 0 8px">Mehr</h2>',i);if(j<0)j=r.length;
 const af=rfAct(),pl=af&&af.plan,rest=r.slice(j),sm=rest.match(/<h2 style="margin:22px 0 8px">Sport<\/h2><div id="trsport">([\s\S]*?)<\/div>(?=<h2 style="margin:22px 0 8px">Mehr<\/h2>|$)/);
 if(sm&&(spAddOn||tTab==='sport'))return `<button class="bk" data-ttab-home="1" style="margin-bottom:6px">‹ Fitness</button><h1 style="margin:0 0 10px">Sport</h1><div id="trsport">${sm[1]}</div>`;
-let wk='';if(pl){rpWShow=true;try{wk=`<h2 style="margin:18px 0 6px">Diese Woche</h2><div class="card">${rpWeekHTML(af).replace(/^<div class="mute"[^>]*>[\s\S]*?<\/div>/,'').replace('border-top:.5px solid var(--line);','')}</div>`}finally{rpWShow=false}}
+const wk='';/* v369: Die Woche steht nur noch im Wochenplan */
 const top=r.slice(0,i),rc=rpCardHTML(),mh='<h2 style="margin:22px 0 8px">Mehr</h2>';
 return (rc?top.replace(rc,''):top)+wk+r.slice(i,j).replace(/<div class="card"[^>]*>\s*<\/div>/g,'')+'<div style="margin-top:14px">'+(sm?libHTML():rest.replace(mh,''))+'</div>'}}
 {const vt=vTraining;vTraining=function(){const A=wMin?null:S.active;if(!A&&!tSet&&!edT&&tTab==='wettkampf'&&ttab()==='wettkampf')return wkPageHTML();return vt.apply(this,arguments)}}
@@ -8930,6 +8930,9 @@ return o.filter(Boolean).join('\n')}
 /* Nochmals anfragen: letzte Antwort entfernen, gleiche Frage nochmals, mit Foto, falls es noch da ist */
 window.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-aiagain]');if(!b)return;e.stopPropagation();e.preventDefault();if(aiBusy)return;const C=S.chat||[],l=C.at(-1);if(!l||l.r!=='a'||!aiNone(l.t))return;const u=[...C].reverse().find(m=>m.r==='u');S.chat=C.slice(0,-1);if(!S.chat.length||S.chat.at(-1).r!=='u'){S.chat=C;return}save();aiRun(u&&u.img&&aiLast&&aiLast.img||null)},true);
 window.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-wem]');if(!b||!wEd)return;e.stopPropagation();e.preventDefault();wEdRead();const E=wEd.ex[+b.dataset.wem];if(E)delete E._r;const y=sheet.scrollTop;sheet.innerHTML=wEdHTML();sheet.scrollTop=y},true);
+/* v369: Hinweis zur Phase, Notiz vom Coach und Besprechen stehen im Wochenplan */
+{const q=vHeute;vHeute=function(){let h=q.apply(this,arguments);if(hMode!=='woche'||hWkOff!==0||typeof h!=='string')return h;const f=rfAct();if(!f||!f.plan)return h;let x='';try{rpWShow=true;const d=document.createElement('div');d.innerHTML=rpWeekHTML(f);x=[...d.children].filter(c=>c.tagName==='P'||c.matches('[data-rpai]')).map(c=>c.outerHTML).join('')}catch(e){}finally{rpWShow=false}return x?h+`<div class="card" id="wkcoach">${x}</div>`:h}}
+document.head.insertAdjacentHTML('beforeend','<style>#app input[type=date],#app input[type=time],#sheet input[type=date],#sheet input[type=time]{min-width:0;max-width:100%;box-sizing:border-box}#tdate{-webkit-appearance:none;appearance:none;display:block;width:100%;margin:6px 0 0!important}#wkcoach p:first-child{margin-top:0!important}</style>');
 render();
 }
 </script>
