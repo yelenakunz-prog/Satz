@@ -15,6 +15,12 @@ npm ci
 npm run iphone
 ```
 
+Meldet das Terminal „requires NodeJS >=24“, ist noch eine ältere Node-Version aktiv. Mit Homebrew hilft in diesem Fenster:
+
+```
+export PATH="$(brew --prefix node)/bin:$PATH"
+```
+
 Xcode geht auf. Danach:
 
 1. iPhone mit Kabel verbinden und vertrauen.
