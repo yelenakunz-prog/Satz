@@ -47,6 +47,8 @@
 	<string>Satz speichert Bilder, die du sichern willst.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Satz zeichnet damit die Strecke auf, wenn du einen Lauf oder eine Tour startest.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Satz liest Schlaf, Puls, Schritte, Gewicht, Trainings und Zyklus, damit du sie nicht von Hand eintragen musst. Die Werte werden auf deinem iPhone gespeichert.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

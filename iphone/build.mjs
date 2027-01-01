@@ -31,6 +31,18 @@ swap("async function dlSave(name,blob){", "async function dlSave(name,blob){if(w
 swap("function safariHint(){", "function safariHint(){if(window.SatzNative)return '';");
 swap("const rtWeb=()=>", "const rtWeb=()=>!window.SatzNative&&");
 swap('<link rel="manifest" href="manifest.webmanifest">', '<script src="native.js"></script>');
+/* Apple Health direkt statt über Export oder Kurzbefehl. health.js braucht die Variablen der Web-App, darum kommt es in deren Skript. */
+swap("function importH(t){snap();", "function importH(t){if(!(window.SatzNative&&SatzNative.still))snap();");
+swap("function hsyncHTML(){return `", "function hsyncHTML(){if(window.SatzNative)return SatzNative.healthHTML();return `");
+swap('${HK_HOWTO}<input type="file" id="su_hk" accept=".zip,.xml,application/zip,text/xml"><p id="su_hkmsg" class="mute" style="margin:6px 0 0"></p>', '${SatzNative.healthHTML(1)}', 2);
+swap('<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><strong>Apple Health</strong> <span class="mute">Schlaf, Puls, HRV, Schritte, Gewicht, Workouts, Zyklus</span>${HK_HOWTO}<input type="file" id="hkz" accept=".zip,.xml,application/zip,text/xml"><p id="hkmsg" class="mute" style="margin:6px 0 0"></p></div>${ghHTML(0)}', '${ghHTML(0)}');
+swap("(S.settings.lastSync?'<button data-hsclip", "(!window.SatzNative&&S.settings.lastSync?'<button data-hsclip");
+swap('Schlaf eintragen oder Apple Health importieren.', 'Schlaf eintragen oder Apple Health verbinden.');
+swap('Der Wert kommt über den Import aus Apple Health.', 'Der Wert kommt aus Apple Health.');
+swap('morgens eintragen oder im Kurzbefehl <code>bett=</code> und <code>auf=</code> ergänzen', 'morgens eintragen oder Apple Health verbinden');
+swap('Zum Import ›', 'Verbinden ›');
+swap('<p><strong>Was das Handy verlässt:</strong></p>', '<p><strong>Apple Health:</strong> Satz liest nur, was du freigibst, und schreibt nichts hinein.</p><p><strong>Was das Handy verlässt:</strong></p>');
+swap('\nrender();\n}\n</script>', '\n' + readFileSync(join(here, 'health.js'), 'utf8') + '\nrender();\n}\n</script>');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'lib'), { recursive: true });
 writeFileSync(join(out, 'index.html'), t);
